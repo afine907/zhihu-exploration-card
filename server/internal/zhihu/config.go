@@ -28,7 +28,7 @@ const (
 // 前端响应、URL 或日志中。仓库若转为公开，请改用环境变量注入。
 const (
 	BuiltinAppID        = "200"
-	BuiltinAppKey       = "" // 待填写：知乎赛事/开放平台下发的 App Key
+	BuiltinAppKey       = ""                                         // 待填写：知乎赛事/开放平台下发的 App Key
 	BuiltinAccessSecret = "3a0ac08091d0d125f1594f795de9838bd8c80347" // 开放平台 Access Secret（已验证可用）
 )
 
