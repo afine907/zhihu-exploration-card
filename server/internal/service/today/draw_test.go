@@ -46,7 +46,7 @@ func seedPool(t *testing.T, r *sqlitestore.Repo, bizDate string, size int, baseN
 	return ids
 }
 
-// newSvcAt 用固定时钟构造服务，避免测试依赖真实日期（日切边界 04:00）。
+// newSvcAt 用固定时钟构造服务，避免测试依赖真实日期（日切边界 00:00）。
 func newSvcAt(r *sqlitestore.Repo, bizDate string) *Svc {
 	t, err := time.Parse(time.RFC3339, bizDate+"T10:00:00+08:00")
 	if err != nil {
@@ -323,5 +323,33 @@ func TestBizDateRolloverResetsDailyState(t *testing.T) {
 	}
 	if v.PoolSize != 2 || v.Remaining != 2 {
 		t.Fatalf("want pool 2 remaining 2, got pool %d remaining %d", v.PoolSize, v.Remaining)
+	}
+}
+
+// 日切边界：Asia/Shanghai 自然日 0 点，而不是旧的 04:00。
+func TestBizDateCutAtMidnight(t *testing.T) {
+	cases := []struct {
+		now     string
+		bizDate string
+		resetAt string
+	}{
+		// 旧规则下 04:00 前算前一天；新规则下已进入新一天。
+		{"2026-12-05T00:00:00+08:00", "2026-12-05", "2026-12-06T00:00:00+08:00"},
+		{"2026-12-04T23:59:59+08:00", "2026-12-04", "2026-12-05T00:00:00+08:00"},
+		{"2026-12-04T10:00:00+08:00", "2026-12-04", "2026-12-05T00:00:00+08:00"},
+		{"2026-12-04T16:00:00Z", "2026-12-05", "2026-12-06T00:00:00+08:00"},
+	}
+	for _, tc := range cases {
+		at, err := time.Parse(time.RFC3339, tc.now)
+		if err != nil {
+			t.Fatalf("parse %s: %v", tc.now, err)
+		}
+		svc := New(nil).WithClock(func() time.Time { return at })
+		if got := svc.BizDate(); got != tc.bizDate {
+			t.Fatalf("BizDate(%s) = %s, want %s", tc.now, got, tc.bizDate)
+		}
+		if got := svc.NextResetAt().Format(time.RFC3339); got != tc.resetAt {
+			t.Fatalf("NextResetAt(%s) = %s, want %s", tc.now, got, tc.resetAt)
+		}
 	}
 }

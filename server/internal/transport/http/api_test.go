@@ -402,6 +402,28 @@ func TestDrawExhaustedBeatsRateLimit(t *testing.T) {
 	}
 }
 
+// 每日 20 张：连抽 20 次不能被 10 秒突发限流截断，第 21 次必须拿到 40904。
+func TestDrawTwentyThenExhaustedBeatsRateLimit(t *testing.T) {
+	e := newEnv(t, "2026-12-04", 20)
+	e.guestLogin(t)
+
+	for i := 1; i <= 20; i++ {
+		code, body := e.do(t, "POST", "/api/v1/today/draw", `{"client":"h5"}`,
+			map[string]string{"Idempotency-Key": "pool20-" + itoa(i)})
+		if code != 200 {
+			t.Fatalf("draw #%d failed: %d %v", i, code, body)
+		}
+	}
+	code, body := e.do(t, "POST", "/api/v1/today/draw", `{"client":"h5"}`,
+		map[string]string{"Idempotency-Key": "pool20-over"})
+	if code == http.StatusTooManyRequests {
+		t.Fatalf("rate limit shadowed exhaustion after 20 draws: 429 %v", body)
+	}
+	if code != http.StatusConflict || num(body, "code") != 40904 {
+		t.Fatalf("want 409/40904 on 21st draw, got %d %v", code, body)
+	}
+}
+
 // BUG-3 回归：启用同源限制后，跨站 Origin 的写请求必须被拒。
 // 原来的实现「Origin 为空则放行」，等于该校验形同虚设。
 func TestCrossOriginWriteRejected(t *testing.T) {

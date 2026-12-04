@@ -16,8 +16,10 @@ import (
 // BizDateLayout 业务日期格式。
 const BizDateLayout = "2006-01-02"
 
-// BizDayCutHour 日切小时（Asia/Shanghai 04:00，假设 A2）。
-const BizDayCutHour = 4
+// 日切按自然日 0 点（Asia/Shanghai）。早期方案曾定在 04:00 以避免跨零点阅读被切断，
+// 产品最终要求「每日 0 点重置」，因此 BizDate 与 NextResetAt 都以 00:00 为界。
+//
+// BizDateAt 由 main 的 seed 归属日与服务共用，避免两处各写一套时区逻辑。
 
 // Svc 当日卡组服务。
 type Svc struct {
@@ -46,23 +48,20 @@ func (s *Svc) WithClock(f func() time.Time) *Svc {
 	return s
 }
 
-// BizDate 返回业务日期。日切前 4 小时算前一天（假设 A2）。
+// BizDate 返回业务日期（Asia/Shanghai 自然日）。
 func (s *Svc) BizDate() string {
-	t := s.now().In(shanghai())
-	if t.Hour() < BizDayCutHour {
-		t = t.Add(-24 * time.Hour)
-	}
-	return t.Format(BizDateLayout)
+	return BizDateAt(s.now())
 }
 
-// NextResetAt 下一次日切时刻（Asia/Shanghai 04:00）。
+// BizDateAt 把任意时刻换算成 Asia/Shanghai 的业务日期。
+func BizDateAt(at time.Time) string {
+	return at.In(shanghai()).Format(BizDateLayout)
+}
+
+// NextResetAt 下一次日切时刻：Asia/Shanghai 次日 00:00。
 func (s *Svc) NextResetAt() time.Time {
 	t := s.now().In(shanghai())
-	next := time.Date(t.Year(), t.Month(), t.Day(), BizDayCutHour, 0, 0, 0, shanghai())
-	if !next.After(t) {
-		next = next.Add(24 * time.Hour)
-	}
-	return next
+	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, shanghai()).AddDate(0, 0, 1)
 }
 
 func shanghai() *time.Location {

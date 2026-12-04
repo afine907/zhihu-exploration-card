@@ -81,7 +81,8 @@ func requireIdempotencyKey() gin.HandlerFunc {
 
 // ---------- 限流 ----------
 
-// rateLimiter 固定窗口计数器。技术方案 3.5：抽卡 20 次/分 + 5 次/10 秒。
+// rateLimiter 固定窗口计数器。技术方案 3.5：抽卡 60 次/分 + 25 次/10 秒
+// （每日池 20 张后上调，保证连抽 20 次与抽空探测不会先撞 429）。
 type rateLimiter struct {
 	mu     sync.Mutex
 	hits   map[string][]time.Time

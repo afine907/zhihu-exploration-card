@@ -88,10 +88,10 @@ func main() {
 		}
 	}()
 
-	bizDate := time.Now().Format("2006-01-02")
+	bizDate := today.BizDateAt(time.Now())
 	if *fixedNow != "" {
 		if t, perr := time.Parse(time.RFC3339, *fixedNow); perr == nil {
-			bizDate = t.Format("2006-01-02")
+			bizDate = today.BizDateAt(t)
 		} else {
 			log.Printf("warning: -fixed-now 解析失败（%v），改用真实时间", perr)
 		}
@@ -101,7 +101,7 @@ func main() {
 		if err := seed.Load(ctx, st.seeder, bizDate); err != nil {
 			log.Fatalf("seed: %v", err)
 		}
-		log.Printf("seeded daily pool for %s (5 cards) + 3 historical cards", bizDate)
+		log.Printf("seeded daily pool for %s (up to 20 cards) + 3 historical cards", bizDate)
 	}
 
 	// 知乎 OAuth：凭证默认取自源码内置值，环境变量可覆盖（见 internal/zhihu/config.go）。
