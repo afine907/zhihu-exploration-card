@@ -1,0 +1,164 @@
+/** 与后端契约一一对应的类型（技术方案第 4 章）。枚举以字符串字面量收窄。 */
+
+export type Grade =
+  | 'verified' | 'consensus' | 'contested'
+  | 'speculative' | 'legend' | 'fiction'
+
+export type DrawState = 'not_ready' | 'fresh' | 'partial' | 'exhausted'
+
+export interface GradeMeta {
+  label: string
+  color: string
+}
+/** 设计系统硬约束：颜色不得单独表意，必须 icon + 文本 + 色三件套。 */
+export const GRADE_META: Record<Grade, GradeMeta> = {
+  verified: { label: '实证', color: '#1F7A5A' },
+  consensus: { label: '共识', color: '#2F6BFF' },
+  contested: { label: '争议', color: '#C77A00' },
+  speculative: { label: '推测', color: '#7A5AF8' },
+  legend: { label: '传说', color: '#8A8F99' },
+  fiction: { label: '虚构', color: '#D94F8A' },
+}
+
+export interface DrawnCard {
+  cardNo: number
+  cardNoLabel: string
+  drawSeq: number
+  drawnAt: string
+  grade: Grade
+  gradeLabel: string
+  discipline: string
+  subTopic?: string
+  title: string
+  summary: string
+  readingMinutes: number
+  verifier: string
+  verifiedAt: string
+  sourceCount: number
+  isCollected: boolean
+  isWithdrawn: boolean
+  progressMaxPct: number
+  completed: boolean
+}
+
+export interface JustDrawn {
+  cardNo: number
+  cardNoLabel: string
+  drawSeq: number
+  title: string
+}
+
+export interface TodayView {
+  bizDate: string
+  drawState: DrawState
+  poolSize: number
+  drawnCount: number
+  remaining: number
+  drawnCards: DrawnCard[]
+  justDrawn: JustDrawn | null
+  cardBack: { cardNoLabel: string; brandMark: string }
+  nextResetAt: string
+  nextReadyAt?: string
+  reason?: string
+  idempotentReplay?: boolean
+}
+
+export interface Block {
+  id: number
+  seq: number
+  type: 'lead' | 'paragraph' | 'mechanism_card' | 'conclusion' | 'inline_poll' | 'quote' | 'source_ref'
+  grade?: Grade
+  gradeLabel?: string
+  payload: Record<string, unknown>
+  userVote?: 'low' | 'optimal' | 'high'
+  distribution?: { total: number; low?: number; optimal?: number; high?: number } | null
+}
+
+export interface PollOption {
+  key: 'low' | 'optimal' | 'high'
+  label: string
+}
+
+export interface CardDetail {
+  cardNo: number
+  cardNoLabel: string
+  grade: Grade
+  gradeLabel: string
+  gradeRationale?: string
+  discipline: string
+  subTopic?: string
+  title: string
+  summary: string
+  verifier: string
+  verifiedAt: string
+  readingMinutes: number
+  readingBoundary: string
+  isCollected: boolean
+  isWithdrawn: boolean
+  blocks: Block[]
+  sources: { summary: string; count: number; items: { seq: number; citation: string; url?: string; peerReviewed: boolean }[] }
+  readingProgress: { maxPct: number; completed: boolean }
+}
+
+export interface Me {
+  userId: number
+  isGuest: boolean
+  nickname: string
+  avatarUrl: string
+  subtitle: string
+  capabilities: {
+    canDraw: boolean
+    canCollect: boolean
+    canSyncTrajectory: boolean
+    canManageTags: boolean
+  }
+}
+
+export interface LibraryItem {
+  cardNo: number
+  cardNoLabel: string
+  bizDate: string
+  grade: Grade
+  gradeLabel: string
+  discipline: string
+  title: string
+  summary: string
+  readingMinutes: number
+  isDrawn: boolean
+  isCollected: boolean
+}
+
+export interface LibraryResult {
+  items: LibraryItem[]
+  nextCursor: number | null
+  hasMore: boolean
+  gradeFacets: Partial<Record<Grade, number>>
+}
+
+export interface TrajectoryResult {
+  stats: {
+    cardsRead: number
+    disciplines: number
+    streakDays: number
+    totalDrawn: number
+    preferredGrades: { grade: Grade; gradeLabel: string; ratio: number }[]
+  }
+  timeline: {
+    cardNo: number
+    cardNoLabel: string
+    bizDate: string
+    title: string
+    grade: Grade
+    gradeLabel: string
+    maxPct: number
+  }[]
+  nextCursor: number | null
+  guestNotice?: string
+}
+
+export interface VoteResult {
+  userVote: 'low' | 'optimal' | 'high'
+  isCorrect: boolean
+  repeated?: boolean
+  distribution: { total: number; low?: number; optimal?: number; high?: number } | null
+}

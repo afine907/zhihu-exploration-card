@@ -1,0 +1,304 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>4-Direction Expansion — Mobile (375×812)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'zhihu-blue': '#0084FF',
+        'zhihu-blue-tint': '#ECF4FF',
+        'primary': '#0075E4',
+        'primary-text': '#006CD1',
+        'on-primary': '#FFFFFF',
+        'surface': '#F7F8FA',
+        'on-surface': '#1A1A1A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#1A1A1A',
+        'on-surface-variant': '#646464',
+        'outline': '#E8EBF0',
+        'outline-strong': '#D5DAE2',
+        'grade-verified': '#1F7A5A',
+        'grade-consensus': '#2F6BFF',
+        'grade-contested': '#C77A00',
+        'grade-speculative': '#7A5AF8',
+        'grade-legend': '#8A8F99',
+        'grade-fiction': '#D94F8A',
+      },
+      borderRadius: {
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'space-4': '4px',
+        'space-8': '8px',
+        'space-12': '12px',
+        'space-16': '16px',
+        'space-24': '24px',
+        'space-32': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Noto Sans SC"', 'sans-serif'],
+        'title': ['"Noto Sans SC"', 'sans-serif'],
+        'body': ['"Noto Sans SC"', 'sans-serif'],
+        'label': ['"Noto Sans SC"', 'sans-serif'],
+        'caption': ['"Noto Sans SC"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'card-flip': '650ms',
+        'card-expand': '420ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'card-flip': '0ms',
+        'card-expand': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'card-flip': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'card-expand': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+
+    .poker-card-paper {
+      background-color: #FFFFFF;
+      background-image:
+        radial-gradient(rgba(26, 26, 26, 0.022) 0.6px, transparent 0.6px),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(247, 248, 250, 0.35) 100%);
+      background-size: 6px 6px, 100% 100%;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.96),
+        inset 0 -2px 6px rgba(26, 26, 26, 0.025),
+        0 14px 32px -10px rgba(26, 26, 26, 0.09),
+        0 2px 6px rgba(26, 26, 26, 0.04);
+    }
+
+    /* Continuous paper unfolding transition (transform & opacity only) */
+    .unfold-card {
+      transform-origin: center center;
+      transition: transform 420ms cubic-bezier(0.2, 0, 0, 1), opacity 240ms ease-out;
+    }
+
+    .reduced-motion .unfold-card,
+    .reduced-motion * {
+      transition-duration: 150ms !important;
+      animation-duration: 1ms !important;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[884px] flex flex-col items-center" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <div id="exp-mobile-root" class="w-full max-w-[375px] min-h-[812px] bg-surface border-x border-outline flex flex-col justify-between relative overflow-hidden">
+
+    <!-- Top Bar -->
+    <header class="px-space-16 py-space-12 bg-surface-card border-b border-outline flex items-center justify-between z-20">
+      <div>
+        <h1 class="font-headline text-title-sm text-on-surface" data-design-text-token="title-sm">四向展开分镜</h1>
+        <p id="kf-caption" class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">KF 01 · 0ms · 落定今日卡</p>
+      </div>
+      <div class="flex items-center gap-space-4">
+        <button id="exp-motion-btn" type="button" onclick="toggleExpMotion()" aria-pressed="false" class="min-h-[44px] px-space-12 rounded-md border border-outline bg-surface text-on-surface-variant font-caption text-caption hover:border-zhihu-blue hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+          <span id="exp-motion-label" data-design-text-token="caption">减弱动态</span>
+        </button>
+        <button type="button" onclick="jumpToKeyframe(5)" class="min-h-[44px] px-space-12 rounded-md text-primary-text font-caption text-caption hover:bg-zhihu-blue-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+          <span data-design-text-token="caption">跳过动画 / Skip</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Stage Viewport -->
+    <main class="flex-1 relative flex flex-col items-center justify-center p-space-16">
+
+      <!-- Keyframe 1–4 Card Surface (Continuous unfolding) -->
+      <div id="unfold-stage-card" role="button" tabindex="0" onclick="playUnfoldSequence()" onkeydown="if(event.key===&#39;Enter&#39;||event.key===&#39; &#39;){event.preventDefault();playUnfoldSequence();}" class="unfold-card poker-card-paper w-[288px] min-h-[400px] rounded-lg border border-outline p-space-24 flex flex-col justify-between cursor-pointer z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+        <div class="flex items-center justify-between gap-space-8">
+          <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">NO. 042 · 今日唯一</span>
+          <span class="inline-flex items-center gap-space-8 px-space-12 py-space-4 rounded-md bg-surface border border-outline font-caption text-caption">
+            <svg class="text-grade-verified" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="currentColor"></rect></svg>
+            <span class="text-on-surface" data-design-text-token="caption">实证</span>
+          </span>
+        </div>
+
+        <div class="my-space-24">
+          <p class="font-caption text-caption text-primary-text mb-space-8" data-design-text-token="caption">认知科学 · 注意力机制</p>
+          <h2 class="font-headline text-headline-md text-on-surface mb-space-12 text-balance" data-design-text-token="headline-md">
+            为什么「心流」往往发生在难度略高 4% 的时刻？
+          </h2>
+          <p id="mid-expand-preview" class="font-body text-body-sm text-on-surface-variant transition-opacity duration-state-change" data-design-text-token="body-sm">
+            轻触卡片，由中心向四周展开为完整专题阅读页。
+          </p>
+        </div>
+
+        <div class="pt-space-12 border-t border-outline flex items-center justify-between">
+          <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">约 3 分钟深度阅读</span>
+          <span class="font-label text-label-md text-primary-text" data-design-text-token="label-md">轻触展开 →</span>
+        </div>
+      </div>
+
+      <!-- Keyframe 5: Full-Screen Scrollable Topic Content Page (Card frame dissolved) -->
+      <article id="full-topic-page" class="hidden absolute inset-0 bg-surface-card z-15 overflow-y-auto px-space-24 py-space-24 flex flex-col gap-space-16">
+        <div class="flex items-center justify-between pb-space-12 border-b border-outline">
+          <button type="button" onclick="jumpToKeyframe(1)" class="inline-flex items-center gap-space-4 min-h-[44px] px-space-12 rounded-md border border-outline text-on-surface font-label text-label-md hover:border-zhihu-blue hover:text-primary-text">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close_fullscreen</span>
+            <span data-design-text-token="label-md">收起</span>
+          </button>
+
+          <span class="inline-flex items-center gap-space-8 px-space-12 py-space-4 rounded-md bg-surface border border-outline font-caption text-caption">
+            <svg class="text-grade-verified" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="currentColor"></rect></svg>
+            <span class="text-on-surface" data-design-text-token="caption">实证</span>
+          </span>
+        </div>
+
+        <p class="font-caption text-caption text-primary-text" data-design-text-token="caption">NO. 042 · 认知科学 · 注意力机制</p>
+        <h2 class="font-headline text-headline-lg text-on-surface text-balance" data-design-text-token="headline-lg">
+          为什么「心流」往往发生在任务难度略高于能力 4% 的时刻？
+        </h2>
+        <p class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+          1975 年，心理学家米哈里·契克森米哈伊提出「心流（Flow）」概念时注意到一个反直觉的现象：人们最专注、最愉悦的时刻，很少出现在完全轻松的休息中，而是出现在「勉强够得着」的高强度挑战里。
+        </p>
+        <div class="bg-surface border border-outline rounded-md p-space-16">
+          <p class="font-label text-label-md text-on-surface mb-space-4" data-design-text-token="label-md">瞬态低额叶假说</p>
+          <p class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+            当任务难度比当前能力高出约 4% 时，工作记忆被充分占用，内侧前额叶皮层活动暂时下调，自我监控与焦虑退场。
+          </p>
+        </div>
+        <p class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+          卡框在此阶段完全消融于阅读页底色，让长文保持平稳、克制的编辑部阅读节奏。
+        </p>
+      </article>
+
+    </main>
+
+    <!-- Bottom 5-Keyframe Scrubber + Play Action -->
+    <footer class="bg-surface-card border-t border-outline p-space-16 flex flex-col gap-space-12 z-20">
+      <div class="grid grid-cols-5 gap-space-4" role="group" aria-label="5个关键帧选择">
+        <button type="button" onclick="jumpToKeyframe(1)" data-kf="1" class="kf-step min-h-[44px] rounded-md border border-zhihu-blue bg-zhihu-blue-tint text-primary-text font-caption text-caption">01 落定</button>
+        <button type="button" onclick="jumpToKeyframe(2)" data-kf="2" class="kf-step min-h-[44px] rounded-md border border-outline bg-surface text-on-surface-variant font-caption text-caption">02 轻按</button>
+        <button type="button" onclick="jumpToKeyframe(3)" data-kf="3" class="kf-step min-h-[44px] rounded-md border border-outline bg-surface text-on-surface-variant font-caption text-caption">03 四扩</button>
+        <button type="button" onclick="jumpToKeyframe(4)" data-kf="4" class="kf-step min-h-[44px] rounded-md border border-outline bg-surface text-on-surface-variant font-caption text-caption">04 渐显</button>
+        <button type="button" onclick="jumpToKeyframe(5)" data-kf="5" class="kf-step min-h-[44px] rounded-md border border-outline bg-surface text-on-surface-variant font-caption text-caption">05 全屏</button>
+      </div>
+
+      <button type="button" onclick="playUnfoldSequence()" class="w-full min-h-[44px] px-space-16 rounded-md bg-primary text-on-primary font-label text-label-md hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+        <span data-design-text-token="label-md">播放四向展开动画 / Play Unfold</span>
+      </button>
+    </footer>
+
+  </div>
+
+  <script>
+    var expReduced = false;
+
+    function jumpToKeyframe(step) {
+      var card = document.getElementById('unfold-stage-card');
+      var full = document.getElementById('full-topic-page');
+      var caption = document.getElementById('kf-caption');
+      var preview = document.getElementById('mid-expand-preview');
+
+      document.querySelectorAll('.kf-step').forEach(function (btn) {
+        var active = Number(btn.getAttribute('data-kf')) === step;
+        if (active) {
+          btn.classList.add('border-zhihu-blue', 'bg-zhihu-blue-tint', 'text-primary-text');
+          btn.classList.remove('border-outline', 'bg-surface', 'text-on-surface-variant');
+        } else {
+          btn.classList.remove('border-zhihu-blue', 'bg-zhihu-blue-tint', 'text-primary-text');
+          btn.classList.add('border-outline', 'bg-surface', 'text-on-surface-variant');
+        }
+      });
+
+      if (step < 5) {
+        full.classList.add('hidden');
+        card.classList.remove('hidden');
+      }
+
+      if (step === 1) {
+        caption.textContent = 'KF 01 · 0ms · 落定今日卡';
+        card.style.transform = 'scale(1)';
+        card.classList.remove('border-zhihu-blue');
+        card.classList.add('border-outline');
+        preview.textContent = '轻触卡片，由中心向四周展开为完整专题阅读页。';
+      } else if (step === 2) {
+        caption.textContent = 'KF 02 · 80ms · 轻按反馈与蓝边高亮';
+        card.style.transform = expReduced ? 'scale(1)' : 'scale(0.985)';
+        card.classList.remove('border-outline');
+        card.classList.add('border-zhihu-blue');
+      } else if (step === 3) {
+        caption.textContent = 'KF 03 · 180ms · 四边连续向外展开';
+        card.style.transform = expReduced ? 'scale(1)' : 'scale(1.08)';
+        card.classList.remove('border-outline');
+        card.classList.add('border-zhihu-blue');
+      } else if (step === 4) {
+        caption.textContent = 'KF 04 · 300ms · 接近满屏，正文渐显';
+        card.style.transform = expReduced ? 'scale(1)' : 'scale(1.22)';
+        preview.textContent = '正文与结构注释正在平稳浮现……';
+      } else if (step === 5) {
+        caption.textContent = 'KF 05 · 420ms · 全屏可滚动专题阅读页';
+        card.classList.add('hidden');
+        full.classList.remove('hidden');
+      }
+    }
+
+    function playUnfoldSequence() {
+      if (expReduced) {
+        jumpToKeyframe(5);
+        return;
+      }
+      jumpToKeyframe(2);
+      setTimeout(function () { jumpToKeyframe(3); }, 110);
+      setTimeout(function () { jumpToKeyframe(4); }, 240);
+      setTimeout(function () { jumpToKeyframe(5); }, 420);
+    }
+
+    function toggleExpMotion() {
+      expReduced = !expReduced;
+      var root = document.getElementById('exp-mobile-root');
+      var btn = document.getElementById('exp-motion-btn');
+      var label = document.getElementById('exp-motion-label');
+      if (expReduced) {
+        root.classList.add('reduced-motion');
+        btn.setAttribute('aria-pressed', 'true');
+        label.textContent = '已减弱动态';
+      } else {
+        root.classList.remove('reduced-motion');
+        btn.setAttribute('aria-pressed', 'false');
+        label.textContent = '减弱动态';
+      }
+    }
+  </script>
+
+
+</body></html>

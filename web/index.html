@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--
+      字体策略：优先使用系统自带的 PingFang SC / 微软雅黑（零网络请求、零阻塞），
+      仅在系统缺字体时才回落到 Google Fonts。
+      原实现无条件加载 Google Fonts，在离线或受限网络下会产生 7 条
+      ERR_CONNECTION_CLOSED 控制台错误，既有噪声也拖慢首屏。
+      media="print" + onload 让它成为非阻塞的渐进增强。
+    -->
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap"
+      />
+    </noscript>
+    <title>探索卡 / Exploration Card</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

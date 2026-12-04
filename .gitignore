@@ -1,0 +1,31 @@
+# ---- 依赖 ----
+node_modules/
+vendor/
+
+# ---- 构建产物 ----
+web/dist/
+dist/
+tsconfig.tsbuildinfo
+web/tsconfig.tsbuildinfo
+*.exe
+server/api
+*.test
+*.out
+
+# ---- 本地环境与密钥（.env.example 必须保留）----
+.env
+.env.*
+!.env.example
+deploy/.env
+
+# ---- 日志与临时文件 ----
+*.log
+.pull-*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# ---- 本地备份 ----
+.backup_*.tgz

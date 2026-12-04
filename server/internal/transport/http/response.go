@@ -1,0 +1,88 @@
+// Package httpapi 是 Gin 传输层：入参校验、鉴权、错误码映射，零业务逻辑。
+package httpapi
+
+import (
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+	"github.com/kanshan/exploration-card/server/internal/domain"
+	"github.com/kanshan/exploration-card/server/internal/store"
+)
+
+// Envelope 统一响应包（技术方案 4.0）。
+type Envelope struct {
+	Code    int    `json:"code"`
+	Message string `json:"message"`
+	Data    any    `json:"data"`
+	TraceID string `json:"traceId,omitempty"`
+}
+
+// 业务错误码（技术方案 4.4）。
+const (
+	CodeOK                = 0
+	CodeInvalidParam      = 40001
+	CodeInvalidCursor     = 40002
+	CodeUnauthenticated   = 40101
+	CodeOAuthFailed       = 40102
+	CodeOAuthStateInvalid = 40103
+	CodeGuestForbidden    = 40301
+	CodeCardNotUnlocked   = 40302
+	CodeCardNotFound      = 40401
+	CodeInProgress        = 40901
+	CodeAlreadyVoted      = 40902
+	CodeTodayNotReady     = 40903
+	CodePoolExhausted     = 40904
+	CodeIdemConflict      = 42201
+	CodeRateLimited       = 42901
+	CodeInternal          = 50000
+)
+
+type errMapping struct {
+	http int
+	code int
+	msg  string
+}
+
+// errTable 领域错误 → HTTP 状态 + 业务码的单点映射。
+var errTable = map[error]errMapping{
+	domain.ErrUnauthenticated: {http.StatusUnauthorized, CodeUnauthenticated, "登录状态已失效"},
+	domain.ErrGuestForbidden:  {http.StatusForbidden, CodeGuestForbidden, "该功能需绑定知乎账号"},
+	domain.ErrCardNotUnlocked: {http.StatusForbidden, CodeCardNotUnlocked, "这张卡还没抽到"},
+	domain.ErrCardNotFound:    {http.StatusNotFound, CodeCardNotFound, "卡片不存在或已下架"},
+	domain.ErrAlreadyVoted:    {http.StatusConflict, CodeAlreadyVoted, "已提交过选择"},
+	domain.ErrTodayNotReady:   {http.StatusConflict, CodeTodayNotReady, "今日卡组尚未发布"},
+	domain.ErrPoolExhausted:   {http.StatusConflict, CodePoolExhausted, "今日卡组已抽完，明日 04:00 更新"},
+	domain.ErrIdemConflict:    {http.StatusUnprocessableEntity, CodeIdemConflict, "请求冲突，请重试"},
+	domain.ErrIdemInProgress:  {http.StatusConflict, CodeInProgress, "操作处理中"},
+	domain.ErrInvalidOption:   {http.StatusBadRequest, CodeInvalidParam, "请求参数有误"},
+	domain.ErrInvalidParam:    {http.StatusBadRequest, CodeInvalidParam, "请求参数有误"},
+	domain.ErrMergedAccount:   {http.StatusUnauthorized, CodeUnauthenticated, "登录状态已失效"},
+	store.ErrDuplicateVote:    {http.StatusConflict, CodeAlreadyVoted, "已提交过选择"},
+}
+
+func ok(c *gin.Context, data any) {
+	c.JSON(http.StatusOK, Envelope{Code: CodeOK, Message: "ok", Data: data, TraceID: traceID(c)})
+}
+
+func fail(c *gin.Context, err error) {
+	if m, found := errTable[err]; found {
+		c.JSON(m.http, Envelope{Code: m.code, Message: m.msg, TraceID: traceID(c)})
+		return
+	}
+	c.JSON(http.StatusInternalServerError, Envelope{
+		Code: CodeInternal, Message: "服务异常，请稍后重试", TraceID: traceID(c),
+	})
+}
+
+func failWith(c *gin.Context, status, code int, msg string) {
+	c.JSON(status, Envelope{Code: code, Message: msg, TraceID: traceID(c)})
+}
+
+func traceID(c *gin.Context) string {
+	if v, exists := c.Get(ctxTraceID); exists {
+		if s, isStr := v.(string); isStr {
+			return s
+		}
+	}
+	return ""
+}

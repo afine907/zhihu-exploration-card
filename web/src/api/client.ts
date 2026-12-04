@@ -1,0 +1,133 @@
+/** HTTP 客户端：统一解包 { code, message, data, traceId }，把业务码翻成可判断的错误。 */
+
+export class ApiError extends Error {
+  code: number
+  status: number
+  traceId?: string
+  constructor(code: number, message: string, status: number, traceId?: string) {
+    super(message)
+    this.code = code
+    this.status = status
+    this.traceId = traceId
+  }
+}
+
+const BASE = '/api/v1'
+
+interface Envelope<T> {
+  code: number
+  message: string
+  data: T
+  traceId?: string
+}
+
+function uuid(): string {
+  const c = globalThis.crypto
+  if (c && typeof c.randomUUID === 'function') return c.randomUUID()
+  // jsdom / 旧浏览器兜底
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
+    const r = (Math.random() * 16) | 0
+    const v = ch === 'x' ? r : (r & 0x3) | 0x8
+    return v.toString(16)
+  })
+}
+
+export const newIdempotencyKey = uuid
+
+async function request<T>(
+  path: string,
+  init: RequestInit & { idemKey?: string } = {},
+): Promise<T> {
+  const headers = new Headers(init.headers)
+  headers.set('Content-Type', 'application/json')
+  headers.set('X-Client', 'web')
+  if (init.idemKey) headers.set('Idempotency-Key', init.idemKey)
+
+  const res = await fetch(BASE + path, {
+    ...init,
+    headers,
+    credentials: 'include',
+  })
+
+  let body: Envelope<T> | null = null
+  try {
+    body = (await res.json()) as Envelope<T>
+  } catch {
+    body = null
+  }
+
+  if (!res.ok || !body || body.code !== 0) {
+    throw new ApiError(
+      body?.code ?? -1,
+      body?.message ?? `请求失败（${res.status}）`,
+      res.status,
+      body?.traceId,
+    )
+  }
+  return body.data
+}
+
+import type {
+  CardDetail, LibraryResult, Me, TodayView, TrajectoryResult, VoteResult,
+} from './types'
+
+export const api = {
+  guestLogin: (deviceId: string) =>
+    request<Me>('/auth/guest', { method: 'POST', body: JSON.stringify({ deviceId }) }),
+
+  me: () => request<Me>('/me'),
+
+  // 会话探测：始终 200，用 authed 表达是否登录（BUG-4）
+  session: () => request<{ authed: boolean; me?: Me }>('/auth/session'),
+
+  logout: () =>
+    request<{ loggedOut: boolean }>('/auth/logout', { method: 'POST', idemKey: newIdempotencyKey() }),
+
+  zhihuAuthorize: () =>
+    request<{ authorizeUrl: string; state: string; stub?: boolean }>('/auth/zhihu/authorize'),
+
+  zhihuCallback: (code: string, state: string) =>
+    request<Me>('/auth/zhihu/callback', {
+      method: 'POST',
+      body: JSON.stringify({ code, state }),
+      idemKey: newIdempotencyKey(),
+    }),
+
+  today: () => request<TodayView>('/today'),
+
+  draw: (idemKey: string) =>
+    request<TodayView>('/today/draw', { method: 'POST', body: JSON.stringify({ client: 'h5' }), idemKey }),
+
+  card: (cardNo: number) => request<CardDetail>(`/cards/${cardNo}`),
+
+  library: (params: { grades?: string[]; cursor?: number | null; limit?: number } = {}) => {
+    const q = new URLSearchParams()
+    for (const g of params.grades ?? []) q.append('grade', g)
+    if (params.cursor) q.set('cursor', String(params.cursor))
+    q.set('limit', String(params.limit ?? 20))
+    return request<LibraryResult>(`/cards?${q.toString()}`)
+  },
+
+  vote: (cardNo: number, blockId: number, optionKey: string) =>
+    request<VoteResult>(`/cards/${cardNo}/poll`, {
+      method: 'POST',
+      body: JSON.stringify({ blockId, optionKey }),
+      idemKey: newIdempotencyKey(),
+    }),
+
+  collect: (cardNo: number) =>
+    request<{ isCollected: boolean }>(`/cards/${cardNo}/collect`, {
+      method: 'POST',
+      body: '{}',
+      idemKey: newIdempotencyKey(),
+    }),
+
+  progress: (cardNo: number, maxPct: number, dwellMs: number) =>
+    request<{ saved: boolean }>(`/cards/${cardNo}/progress`, {
+      method: 'PUT',
+      body: JSON.stringify({ maxPct, dwellMs }),
+      idemKey: newIdempotencyKey(),
+    }),
+
+  trajectory: () => request<TrajectoryResult>('/trajectory'),
+}

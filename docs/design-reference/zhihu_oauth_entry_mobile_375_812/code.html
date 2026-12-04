@@ -1,0 +1,183 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zhihu OAuth Entry — Mobile (375×812)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'zhihu-blue': '#0084FF',
+        'zhihu-blue-tint': '#ECF4FF',
+        'primary': '#0075E4',
+        'primary-text': '#006CD1',
+        'on-primary': '#FFFFFF',
+        'surface': '#F7F8FA',
+        'on-surface': '#1A1A1A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#1A1A1A',
+        'on-surface-variant': '#646464',
+        'outline': '#E8EBF0',
+        'outline-strong': '#D5DAE2',
+        'grade-verified': '#1F7A5A',
+        'grade-consensus': '#2F6BFF',
+        'grade-contested': '#C77A00',
+        'grade-speculative': '#7A5AF8',
+        'grade-legend': '#8A8F99',
+        'grade-fiction': '#D94F8A',
+      },
+      borderRadius: {
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'space-4': '4px',
+        'space-8': '8px',
+        'space-12': '12px',
+        'space-16': '16px',
+        'space-24': '24px',
+        'space-32': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Noto Sans SC"', 'sans-serif'],
+        'title': ['"Noto Sans SC"', 'sans-serif'],
+        'body': ['"Noto Sans SC"', 'sans-serif'],
+        'label': ['"Noto Sans SC"', 'sans-serif'],
+        'caption': ['"Noto Sans SC"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'card-flip': '650ms',
+        'card-expand': '420ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'card-flip': '0ms',
+        'card-expand': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'card-flip': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'card-expand': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    .poker-card-paper {
+      background-color: #FFFFFF;
+      background-image:
+        radial-gradient(rgba(26, 26, 26, 0.022) 0.6px, transparent 0.6px),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(247, 248, 250, 0.35) 100%);
+      background-size: 6px 6px, 100% 100%;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.96),
+        inset 0 -2px 6px rgba(26, 26, 26, 0.025),
+        1px 1px 0 #E0E3EA,
+        0 14px 32px -10px rgba(26, 26, 26, 0.09),
+        0 2px 6px rgba(26, 26, 26, 0.04);
+    }
+    .poker-card-back {
+      background-color: #FFFFFF;
+      background-image:
+        radial-gradient(rgba(0, 132, 255, 0.06) 0.75px, transparent 0.75px);
+      background-size: 8px 8px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.96),
+        1px 1px 0 #E0E3EA,
+        0 10px 24px -10px rgba(26, 26, 26, 0.07);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[884px] flex flex-col items-center justify-center" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <!-- Mobile H5 Frame (375×812) -->
+  <main class="w-full max-w-[375px] min-h-[812px] bg-surface border-x border-outline px-space-24 py-space-32 flex flex-col justify-between">
+
+    <!-- Top: Centered Brand Mark -->
+    <header class="flex flex-col items-center text-center pt-space-12 gap-space-12">
+      <div class="w-[44px] h-[44px] rounded-md bg-zhihu-blue flex items-center justify-center text-on-primary font-headline text-headline-md" aria-hidden="true">知</div>
+      <div>
+        <h1 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">探索卡</h1>
+        <p class="font-caption text-caption text-on-surface-variant mt-space-4" data-design-text-token="caption">知乎每日知识卡片 · Exploration Card</p>
+      </div>
+    </header>
+
+    <!-- Center: Floating Stack of Premium Poker-Like Exploration Cards -->
+    <section aria-label="探索卡示例堆叠" class="flex flex-col items-center justify-center py-space-16">
+      <div class="relative w-[240px] h-[330px] flex items-center justify-center">
+        <!-- Back Left Card -->
+        <div aria-hidden="true" class="poker-card-back absolute w-[204px] h-[288px] rounded-lg border border-outline" style="transform: translate(-14px, 6px) rotate(-6deg);"></div>
+
+        <!-- Back Right Card -->
+        <div aria-hidden="true" class="poker-card-back absolute w-[204px] h-[288px] rounded-lg border border-outline" style="transform: translate(14px, 4px) rotate(5deg);"></div>
+
+        <!-- Front Hero Exploration Card -->
+        <article class="poker-card-paper relative w-[216px] h-[304px] rounded-lg border border-outline p-space-24 flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-space-8">
+            <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">NO. 042</span>
+            <span class="inline-flex items-center gap-space-4 px-space-8 py-space-4 rounded-md bg-surface border border-outline font-caption text-caption">
+              <svg class="text-grade-verified" width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="currentColor"></rect></svg>
+              <span class="text-on-surface" data-design-text-token="caption">实证</span>
+            </span>
+          </div>
+
+          <div class="my-space-12">
+            <p class="font-caption text-caption text-primary-text mb-space-8" data-design-text-token="caption">认知科学 · 今日一卡</p>
+            <h2 class="font-headline text-title-sm text-on-surface text-balance" data-design-text-token="title-sm">
+              为什么「心流」往往发生在难度略高 4% 的时刻？
+            </h2>
+          </div>
+
+          <div class="pt-space-12 border-t border-outline flex items-center justify-between">
+            <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">2026.12.03</span>
+            <span class="font-caption text-caption text-primary-text" data-design-text-token="caption">每日一张</span>
+          </div>
+        </article>
+      </div>
+
+      <p class="font-body text-body-sm text-on-surface-variant text-center max-w-[280px] mt-space-16 text-pretty" data-design-text-token="body-sm">
+        每天只发一张经过事实核查的知识卡片，不设无限信息流。
+      </p>
+    </section>
+
+    <!-- Bottom: Optional Zhihu OAuth + Prominent Guest Entry + Consent -->
+    <footer class="flex flex-col gap-space-12">
+      <button type="button" data-component-id="button-zhihu-oauth" data-component-type="button" data-component-variant="primary" class="w-full min-h-[48px] px-space-24 py-space-12 rounded-md bg-zhihu-blue text-on-primary font-label text-label-md hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue focus-visible:ring-offset-2 transition-colors duration-state-change">
+        <span data-design-text-token="label-md">使用知乎账号登录 / Continue with Zhihu</span>
+      </button>
+
+      <button type="button" data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" class="w-full min-h-[48px] px-space-24 py-space-12 rounded-md bg-surface-card border border-outline text-primary-text font-label text-label-md hover:border-zhihu-blue hover:bg-zhihu-blue-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue transition-colors duration-state-change">
+        <span data-design-text-token="label-md">先看看今日卡 / Preview as guest</span>
+      </button>
+
+      <div class="flex items-center justify-center gap-space-4 pt-space-4">
+        <span class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">登录即同意</span>
+        <a href="#privacy" onclick="event.preventDefault()" class="inline-flex items-center min-h-[44px] px-space-4 font-caption text-caption text-primary-text underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue rounded-md" data-design-text-token="caption">隐私政策</a>
+        <span class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">与</span>
+        <a href="#terms" onclick="event.preventDefault()" class="inline-flex items-center min-h-[44px] px-space-4 font-caption text-caption text-primary-text underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue rounded-md" data-design-text-token="caption">用户协议</a>
+      </div>
+    </footer>
+
+  </main>
+
+
+
+</body></html>

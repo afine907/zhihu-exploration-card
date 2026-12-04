@@ -1,0 +1,240 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Motion Storyboard &amp; Keyframes — 探索卡 / Exploration Card</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'zhihu-blue': '#0084FF',
+        'zhihu-blue-tint': '#ECF4FF',
+        'primary': '#0075E4',
+        'primary-text': '#006CD1',
+        'on-primary': '#FFFFFF',
+        'surface': '#F7F8FA',
+        'on-surface': '#1A1A1A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#1A1A1A',
+        'on-surface-variant': '#646464',
+        'outline': '#E8EBF0',
+        'outline-strong': '#D5DAE2',
+        'grade-verified': '#1F7A5A',
+        'grade-consensus': '#2F6BFF',
+        'grade-contested': '#C77A00',
+        'grade-speculative': '#7A5AF8',
+        'grade-legend': '#8A8F99',
+        'grade-fiction': '#D94F8A',
+      },
+      borderRadius: {
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'space-4': '4px',
+        'space-8': '8px',
+        'space-12': '12px',
+        'space-16': '16px',
+        'space-24': '24px',
+        'space-32': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Noto Sans SC"', 'sans-serif'],
+        'title': ['"Noto Sans SC"', 'sans-serif'],
+        'body': ['"Noto Sans SC"', 'sans-serif'],
+        'label': ['"Noto Sans SC"', 'sans-serif'],
+        'caption': ['"Noto Sans SC"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'card-flip': '650ms',
+        'card-expand': '420ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'card-flip': '0ms',
+        'card-expand': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'card-flip': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'card-expand': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    .poker-card-paper {
+      background-color: #FFFFFF;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        inset 0 -1px 3px rgba(26, 26, 26, 0.03),
+        0 10px 24px -8px rgba(26, 26, 26, 0.08),
+        0 2px 6px rgba(26, 26, 26, 0.04);
+    }
+    .keyframe-stage {
+      perspective: 900px;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[1024px] p-space-32" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <div class="max-w-[1320px] mx-auto flex flex-col gap-space-32">
+
+    <header class="flex items-end justify-between pb-space-24 border-b border-outline">
+      <div>
+        <p class="font-caption text-caption text-primary-text mb-space-4" data-design-text-token="caption">MOTION SPECIFICATION · CALM &amp; PHYSICAL</p>
+        <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">探索卡动效分镜与关键帧（3D 翻牌 · 四向展开 · 减弱动效）</h1>
+      </div>
+      <div class="flex items-center gap-space-12">
+        <span class="px-space-12 py-space-8 rounded-md bg-surface-card border border-outline font-caption text-caption text-on-surface-variant" data-design-text-token="caption">仅动画 transform / opacity</span>
+        <span class="px-space-12 py-space-8 rounded-md bg-surface-card border border-outline font-caption text-caption text-on-surface-variant" data-design-text-token="caption">可见「跳过动画 / Skip」≥ 44×44px</span>
+      </div>
+    </header>
+
+    <!-- SEQUENCE 1: 3D DAILY DRAW FLIP -->
+    <section class="bg-surface-card border border-outline rounded-xl p-space-24 flex flex-col gap-space-24">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">01 · 每日抽卡 3D 翻牌仪式（650ms · cubic-bezier(0.22, 1, 0.36, 1)）</h2>
+          <p class="font-body text-body-sm text-on-surface-variant mt-space-4" data-design-text-token="body-sm">真实扑克牌厚度（2px 纸边）与克制 Z 轴微抬，无赌场眩光或弹跳。</p>
+        </div>
+        <span class="font-caption text-caption text-primary-text tabular-nums" data-design-text-token="caption">Duration: 650ms</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-space-24">
+        <!-- KF 1 -->
+        <div class="bg-surface border border-outline rounded-lg p-space-16 flex flex-col items-center gap-space-12">
+          <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">0ms · 牌背待抽取</span>
+          <div class="keyframe-stage h-[180px] flex items-center justify-center">
+            <div class="w-[116px] h-[160px] rounded-lg poker-card-paper border border-outline flex flex-col items-center justify-center">
+              <span class="font-headline text-headline-md text-primary-text" data-design-text-token="headline-md">知</span>
+              <span class="font-caption text-caption text-on-surface-variant mt-space-4" data-design-text-token="caption">FACE DOWN</span>
+            </div>
+          </div>
+          <p class="font-caption text-caption text-on-surface-variant text-center" data-design-text-token="caption">rotateY(180deg) · scale(0.96)</p>
+        </div>
+
+        <!-- KF 2 -->
+        <div class="bg-surface border border-outline rounded-lg p-space-16 flex flex-col items-center gap-space-12">
+          <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">220ms · 侧立显露厚度</span>
+          <div class="keyframe-stage h-[180px] flex items-center justify-center">
+            <div class="w-[116px] h-[160px] rounded-lg poker-card-paper border-r-4 border-outline-strong flex items-center justify-center" style="transform: rotateY(52deg) scale(1.02);">
+              <span class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">2px 纸边</span>
+            </div>
+          </div>
+          <p class="font-caption text-caption text-on-surface-variant text-center" data-design-text-token="caption">rotateY(90deg) · translateZ(24px)</p>
+        </div>
+
+        <!-- KF 3 -->
+        <div class="bg-surface border border-outline rounded-lg p-space-16 flex flex-col items-center gap-space-12">
+          <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">460ms · 牌面渐显</span>
+          <div class="keyframe-stage h-[180px] flex items-center justify-center">
+            <div class="w-[116px] h-[160px] rounded-lg poker-card-paper border border-outline p-space-12 flex flex-col justify-between" style="transform: rotateY(-18deg) scale(1.01);">
+              <span class="font-caption text-caption text-grade-verified" data-design-text-token="caption">■ 实证</span>
+              <span class="font-caption text-caption text-on-surface" data-design-text-token="caption">心流 4% 阈值</span>
+            </div>
+          </div>
+          <p class="font-caption text-caption text-on-surface-variant text-center" data-design-text-token="caption">rotateY(18deg) · 减速落位</p>
+        </div>
+
+        <!-- KF 4 -->
+        <div class="bg-surface border border-outline rounded-lg p-space-16 flex flex-col items-center gap-space-12">
+          <span class="font-caption text-caption text-primary-text tabular-nums" data-design-text-token="caption">650ms · 稳态今日卡</span>
+          <div class="keyframe-stage h-[180px] flex items-center justify-center">
+            <div class="w-[116px] h-[160px] rounded-lg poker-card-paper border border-zhihu-blue p-space-12 flex flex-col justify-between">
+              <span class="font-caption text-caption text-grade-verified" data-design-text-token="caption">■ 实证</span>
+              <span class="font-caption text-caption text-on-surface" data-design-text-token="caption">NO.042 今日唯一</span>
+            </div>
+          </div>
+          <p class="font-caption text-caption text-on-surface-variant text-center" data-design-text-token="caption">rotateY(0deg) · scale(1)</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEQUENCE 2: FOUR-DIRECTION EXPANSION -->
+    <section class="bg-surface-card border border-outline rounded-xl p-space-24 flex flex-col gap-space-24">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">02 · 卡片中心向四向平滑展开（420ms · cubic-bezier(0.2, 0, 0, 1)）</h2>
+          <p class="font-body text-body-sm text-on-surface-variant mt-space-4" data-design-text-token="body-sm">用户点击卡片后，卡片从中心向四边展开至铺满视口，并自然过渡为可滚动专题内容页。</p>
+        </div>
+        <span class="font-caption text-caption text-primary-text tabular-nums" data-design-text-token="caption">Duration: 420ms</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-space-24">
+        <div class="bg-surface border border-outline rounded-lg p-space-16 flex flex-col items-center gap-space-12">
+          <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">0ms · 中心锚点</span>
+          <div class="w-full h-[140px] rounded-md border border-outline bg-surface flex items-center justify-center">
+            <div class="w-[64px] h-[88px] rounded-lg bg-surface-card border border-outline"></div>
+          </div>
+          <p class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">transform-origin: center</p>
+        </div>
+
+        <div class="bg-surface border border-outline rounded-lg p-space-16 flex flex-col items-center gap-space-12">
+          <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">140ms · 四向扩张</span>
+          <div class="w-full h-[140px] rounded-md border border-outline bg-surface flex items-center justify-center">
+            <div class="w-[120px] h-[110px] rounded-lg bg-surface-card border border-zhihu-blue"></div>
+          </div>
+          <p class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">scale(0.88) · 圆角过渡</p>
+        </div>
+
+        <div class="bg-surface border border-outline rounded-lg p-space-16 flex flex-col items-center gap-space-12">
+          <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">280ms · 贴合视口</span>
+          <div class="w-full h-[140px] rounded-md border border-outline bg-surface flex items-center justify-center">
+            <div class="w-[92%] h-[92%] rounded-md bg-surface-card border border-outline"></div>
+          </div>
+          <p class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">scale(0.96) · 标题上移</p>
+        </div>
+
+        <div class="bg-surface border border-outline rounded-lg p-space-16 flex flex-col items-center gap-space-12">
+          <span class="font-caption text-caption text-primary-text tabular-nums" data-design-text-token="caption">420ms · 专题阅读页</span>
+          <div class="w-full h-[140px] rounded-md bg-surface-card border border-zhihu-blue p-space-12 flex flex-col justify-between">
+            <span class="font-caption text-caption text-primary-text" data-design-text-token="caption">← 收起</span>
+            <div class="flex flex-col gap-space-4">
+              <div class="h-[8px] w-3/4 bg-outline rounded-full"></div>
+              <div class="h-[8px] w-full bg-surface rounded-full"></div>
+              <div class="h-[8px] w-5/6 bg-surface rounded-full"></div>
+            </div>
+          </div>
+          <p class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">可滚动正文 · 44×44 收起按钮</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEQUENCE 3: SKIP & REDUCED MOTION -->
+    <section class="bg-surface-card border border-outline rounded-xl p-space-24 flex flex-col md:flex-row items-start md:items-center justify-between gap-space-24">
+      <div class="flex flex-col gap-space-8">
+        <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">03 · 减弱动态效果与无障碍控制（Reduced Motion &amp; Skip）</h2>
+        <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+          遵循系统 prefers-reduced-motion 及应用内开关：禁用 3D 旋转与四向缩放，降级为 150ms 纯透明度切换。
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-space-12">
+        <span class="inline-flex items-center justify-center min-h-[44px] px-space-16 rounded-md border border-outline bg-surface text-primary-text font-label text-label-md whitespace-nowrap" data-design-text-token="label-md">跳过动画 / Skip</span>
+        <span class="inline-flex items-center justify-center min-h-[44px] px-space-16 rounded-md bg-zhihu-blue-tint text-primary-text font-label text-label-md whitespace-nowrap" data-design-text-token="label-md">减弱动态效果：150ms 淡入</span>
+      </div>
+    </section>
+
+  </div>
+
+
+
+</body></html>

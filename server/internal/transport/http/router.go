@@ -1,0 +1,163 @@
+package httpapi
+
+import (
+	"context"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/kanshan/exploration-card/server/internal/service/card"
+	"github.com/kanshan/exploration-card/server/internal/service/today"
+	"github.com/kanshan/exploration-card/server/internal/service/trajectory"
+	"github.com/kanshan/exploration-card/server/internal/store"
+)
+
+// Deps 路由依赖。
+type Deps struct {
+	Repo store.Repo
+	// FixedNow 固定时钟（RFC3339），仅测试/演示用；为空则用真实时间。
+	FixedNow string
+	// AllowedOrigins 为空表示不做同源限制（本地开发）。
+	AllowedOrigins []string
+	// CookieSecure 生产置 true。
+	CookieSecure bool
+	// Sessions 会话存储；为空时用内存实现（单机/测试）。
+	Sessions SessionStore
+	// IdemStore 幂等存储；为空时用进程内实现。
+	IdemStore today.IdemStore
+	// WebDir 前端静态产物目录；非空时由本服务同源托管（单端口部署）。
+	WebDir string
+}
+
+type api struct {
+	repo     store.Repo
+	today    *today.Svc
+	card     *card.Svc
+	traj     *trajectory.Svc
+	sessions SessionStore
+	secure   bool
+}
+
+// originsOrDefault 未配置时只在开发模式放行所有来源，生产缺配置则一律拒绝，
+// 避免「忘了配 ALLOWED_ORIGINS」静默变成不校验。
+func originsOrDefault(d Deps) []string {
+	if len(d.AllowedOrigins) > 0 {
+		return d.AllowedOrigins
+	}
+	if os.Getenv("APP_ENV") == "production" {
+		return []string{"__deny_all__"}
+	}
+	return nil
+}
+
+// NewRouter 装配中间件链与路由（技术方案 3.5 中间件顺序）。
+func NewRouter(d Deps) *gin.Engine {
+	gin.SetMode(gin.ReleaseMode)
+
+	todaySvc := today.New(d.Repo).WithIdemStore(d.IdemStore)
+	cardSvc := card.New(d.Repo)
+	if d.FixedNow != "" {
+		if t, err := time.Parse(time.RFC3339, d.FixedNow); err == nil {
+			clock := func() time.Time { return t }
+			todaySvc = todaySvc.WithClock(clock)
+			cardSvc = cardSvc.WithClock(clock)
+		}
+	}
+
+	sessions := d.Sessions
+	if sessions == nil {
+		sessions = NewSessionStore()
+	}
+	a := &api{
+		repo: d.Repo, today: todaySvc, card: cardSvc,
+		traj: trajectory.New(d.Repo), sessions: sessions, secure: d.CookieSecure,
+	}
+
+	r := gin.New()
+	r.Use(gin.Recovery(), traceMW())
+
+	// 存活探针：只表达进程活着，不碰依赖，避免依赖抖动引发无谓重启。
+	r.GET("/healthz", func(c *gin.Context) { ok(c, map[string]any{"status": "up"}) })
+	// 就绪探针：数据库 ping 失败即返回 503，让编排层摘掉该副本。
+	r.GET("/readyz", func(c *gin.Context) {
+		pingCtx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
+		defer cancel()
+		if p, isPinger := d.Repo.(interface{ Ping(context.Context) error }); isPinger {
+			if err := p.Ping(pingCtx); err != nil {
+				c.JSON(http.StatusServiceUnavailable, Envelope{
+					Code: CodeInternal, Message: "依赖未就绪", TraceID: traceID(c),
+				})
+				return
+			}
+		}
+		ok(c, map[string]any{"status": "ready"})
+	})
+
+	v1 := r.Group("/api/v1")
+
+	// 公开：建立会话
+	// 同源校验的允许来源在生产必须显式配置：Nginx 反代后 Origin 是站点域名，
+	// 留空等于放行任意来源，CSRF 双保险就名存实亡。
+	pub := v1.Group("")
+	pub.Use(sameOriginMW(originsOrDefault(d)))
+	pub.POST("/auth/guest", requireIdempotencyKeyOptional(), a.guestLogin)
+	pub.POST("/auth/zhihu/callback", a.zhihuCallback)
+	pub.GET("/auth/zhihu/authorize", a.zhihuAuthorize)
+	// BUG-4 修复：会话探测用 200 + authed=false，而不是让前端吃 401。
+	// 401 是「需要登录」的语义，但「尚未登录」是正常初始态，不该在控制台报错。
+	pub.GET("/auth/session", a.sessionProbe)
+
+	// 需会话
+	auth := v1.Group("")
+	auth.Use(sameOriginMW(originsOrDefault(d)), requireSession(a.sessions))
+	auth.GET("/me", a.me)
+	auth.POST("/auth/logout", a.logout)
+	auth.GET("/today", a.getToday)
+	auth.POST("/today/draw",
+		requireIdempotencyKey(),
+		// BUG-2 修复：突发阈值必须大于池容量，否则用户抽完 N 张后立即点第 N+1 次
+		// 会先撞 429 而拿不到 40904，前端无法切到「已抽完」形态。
+		// 池容量默认 5 [假设 A8]，这里给 2 倍余量容纳网络重试与池空探测。
+		rateLimitMW(newRateLimiter(30, time.Minute), newRateLimiter(12, 10*time.Second)),
+		a.drawToday)
+	auth.GET("/cards", a.listCards)
+	auth.GET("/cards/:cardNo", a.getCard)
+	auth.POST("/cards/:cardNo/poll", requireIdempotencyKey(), a.vote)
+	auth.POST("/cards/:cardNo/collect", requireIdempotencyKey(), a.collect)
+	auth.PUT("/cards/:cardNo/progress", requireIdempotencyKey(), a.saveProgress)
+	auth.GET("/trajectory", a.trajectory)
+
+	// 前端同源托管：/assets 静态资源 + SPA 回退到 index.html。
+	// 只有非 /api 前缀才回退，避免把未知接口吃成 HTML（前端会解析失败且难以排查）。
+	if d.WebDir != "" {
+		if st, serr := os.Stat(d.WebDir); serr == nil && st.IsDir() {
+			r.Static("/assets", filepath.Join(d.WebDir, "assets"))
+			index := filepath.Join(d.WebDir, "index.html")
+			r.NoRoute(func(c *gin.Context) {
+				if strings.HasPrefix(c.Request.URL.Path, "/api/") {
+					failWith(c, http.StatusNotFound, CodeCardNotFound, "资源不存在")
+					return
+				}
+				if c.Request.Method != http.MethodGet {
+					failWith(c, http.StatusNotFound, CodeCardNotFound, "资源不存在")
+					return
+				}
+				c.File(index)
+			})
+			return r
+		}
+	}
+
+	r.NoRoute(func(c *gin.Context) {
+		failWith(c, http.StatusNotFound, CodeCardNotFound, "资源不存在")
+	})
+	return r
+}
+
+// 游客建会话允许不带幂等键（设备维度本身幂等：device_id 唯一索引复用账号）。
+func requireIdempotencyKeyOptional() gin.HandlerFunc {
+	return func(c *gin.Context) { c.Next() }
+}

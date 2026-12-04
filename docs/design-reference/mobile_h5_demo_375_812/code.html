@@ -1,0 +1,642 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>探索卡 / Exploration Card — Mobile H5 (375×812)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'zhihu-blue': '#0084FF',
+        'zhihu-blue-tint': '#ECF4FF',
+        'primary': '#0075E4',
+        'primary-text': '#006CD1',
+        'on-primary': '#FFFFFF',
+        'surface': '#F7F8FA',
+        'on-surface': '#1A1A1A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#1A1A1A',
+        'on-surface-variant': '#646464',
+        'outline': '#E8EBF0',
+        'outline-strong': '#D5DAE2',
+        'grade-verified': '#1F7A5A',
+        'grade-consensus': '#2F6BFF',
+        'grade-contested': '#C77A00',
+        'grade-speculative': '#7A5AF8',
+        'grade-legend': '#8A8F99',
+        'grade-fiction': '#D94F8A',
+      },
+      borderRadius: {
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'space-4': '4px',
+        'space-8': '8px',
+        'space-12': '12px',
+        'space-16': '16px',
+        'space-24': '24px',
+        'space-32': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Noto Sans SC"', 'sans-serif'],
+        'title': ['"Noto Sans SC"', 'sans-serif'],
+        'body': ['"Noto Sans SC"', 'sans-serif'],
+        'label': ['"Noto Sans SC"', 'sans-serif'],
+        'caption': ['"Noto Sans SC"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'card-flip': '650ms',
+        'card-expand': '420ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'card-flip': '0ms',
+        'card-expand': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'card-flip': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'card-expand': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+
+    /* Tactile playing-card craft: fine 1px border, paper micro-grain, inner highlight, soft ambient shadow */
+    .poker-card-paper {
+      background-color: #FFFFFF;
+      background-image:
+        radial-gradient(rgba(26, 26, 26, 0.022) 0.6px, transparent 0.6px),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(247, 248, 250, 0.35) 100%);
+      background-size: 6px 6px, 100% 100%;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.96),
+        inset 0 -2px 6px rgba(26, 26, 26, 0.025),
+        0 14px 32px -10px rgba(26, 26, 26, 0.09),
+        0 2px 6px rgba(26, 26, 26, 0.04);
+    }
+
+    /* 3D Card Perspective & Thickness */
+    .card-scene {
+      perspective: 1200px;
+    }
+    .card-3d {
+      transform-style: preserve-3d;
+      transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .card-3d.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .card-3d.is-drawing {
+      animation: cardDrawFlip 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes cardDrawFlip {
+      0% { transform: rotateY(180deg) translateZ(0px) scale(0.96); }
+      45% { transform: rotateY(90deg) translateZ(24px) scale(1.03); }
+      100% { transform: rotateY(0deg) translateZ(0px) scale(1); }
+    }
+
+    .card-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .card-face-back {
+      transform: rotateY(180deg);
+    }
+    /* Subtle 3D card edge thickness */
+    .card-edge-thickness {
+      box-shadow:
+        1px 0 0 #E0E3EA,
+        2px 1px 0 #D5DAE2,
+        inset 0 0 0 1px #E8EBF0;
+    }
+
+    /* Four-direction expansion */
+    .expand-overlay {
+      transition: transform 420ms cubic-bezier(0.2, 0, 0, 1), opacity 280ms ease-out;
+      transform-origin: center center;
+    }
+    .expand-overlay.is-entering {
+      animation: expandFourDirs 420ms cubic-bezier(0.2, 0, 0, 1) forwards;
+    }
+    @keyframes expandFourDirs {
+      0% {
+        transform: scale(0.84);
+        opacity: 0.4;
+        border-radius: 16px;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+        border-radius: 0px;
+      }
+    }
+
+    /* Reduced motion override */
+    .reduced-motion *,
+    .reduced-motion *::before,
+    .reduced-motion *::after {
+      animation-duration: 1ms !important;
+      transition-duration: 150ms !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .card-3d.is-drawing,
+      .expand-overlay.is-entering {
+        animation-duration: 1ms !important;
+      }
+      .card-3d {
+        transition-duration: 150ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[884px] flex flex-col items-center justify-start" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <!-- Mobile H5 Viewport Shell (375×812) -->
+  <div id="app-root" class="w-full max-w-[375px] min-h-[812px] bg-surface relative flex flex-col border-x border-outline">
+
+    <!-- Top Header -->
+    <header class="px-space-16 pt-space-16 pb-space-12 flex items-center justify-between border-b border-outline bg-surface-card">
+      <div class="flex items-center gap-space-8">
+        <div class="w-[28px] h-[28px] rounded-md bg-primary flex items-center justify-center text-on-primary font-headline text-label-md" aria-hidden="true">知</div>
+        <div>
+          <h1 class="font-headline text-title-sm text-on-surface" data-design-text-token="title-sm">探索卡</h1>
+          <p class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">2026.12.03 · 每日一卡</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-space-4">
+        <button id="btn-motion-toggle" type="button" onclick="toggleReducedMotion()" aria-pressed="false" class="inline-flex items-center justify-center gap-space-4 min-h-[44px] px-space-12 rounded-md border border-outline bg-surface text-on-surface-variant font-caption text-caption hover:border-zhihu-blue hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">motion_photos_paused</span>
+          <span id="motion-label" data-design-text-token="caption">动效正常</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col px-space-16 py-space-16 pb-[88px] overflow-y-auto">
+
+      <!-- 1. OPTIONAL AUTH ENTRY VIEW -->
+      <section id="view-auth" class="flex-1 flex flex-col justify-between py-space-16">
+        <div class="flex flex-col items-center text-center pt-space-24">
+          <div class="w-[64px] h-[88px] rounded-lg poker-card-paper border border-outline flex flex-col items-center justify-center mb-space-24">
+            <span class="font-headline text-headline-md text-primary-text" data-design-text-token="headline-md">知</span>
+            <span class="font-caption text-caption text-on-surface-variant mt-space-4" data-design-text-token="caption">NO.042</span>
+          </div>
+          <h2 class="font-headline text-headline-lg text-on-surface mb-space-12 text-balance" data-design-text-token="headline-lg">每天一张知乎探索卡</h2>
+          <p class="font-body text-body-md text-on-surface-variant max-w-[290px] text-pretty" data-design-text-token="body-md">
+            在喧嚣之外，以一张实体卡片的仪式感，阅读一个经过事实核查的知识切片。
+          </p>
+        </div>
+
+        <div class="flex flex-col gap-space-12 pt-space-24">
+          <button type="button" onclick="enterFlow(&#39;zhihu&#39;)" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full min-h-[48px] px-space-24 py-space-12 rounded-md bg-primary text-on-primary font-label text-label-md hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue focus-visible:ring-offset-2 transition-colors duration-state-change">
+            <span data-design-text-token="label-md">使用知乎账号登录 / Continue with Zhihu</span>
+          </button>
+
+          <button type="button" onclick="enterFlow(&#39;guest&#39;)" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="w-full min-h-[48px] px-space-24 py-space-12 rounded-md bg-surface-card text-on-surface border border-outline font-label text-label-md hover:border-zhihu-blue hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue transition-colors duration-state-change">
+            <span data-design-text-token="label-md">先看看今日卡 / Preview as guest</span>
+          </button>
+
+          <div class="flex items-center justify-center gap-space-8 pt-space-8">
+            <span class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">登录即代表同意</span>
+            <a href="#privacy" onclick="event.preventDefault()" class="inline-flex items-center min-h-[44px] font-caption text-caption text-primary-text underline underline-offset-2" data-design-text-token="caption">隐私协议</a>
+            <span class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">与</span>
+            <a href="#terms" onclick="event.preventDefault()" class="inline-flex items-center min-h-[44px] font-caption text-caption text-primary-text underline underline-offset-2" data-design-text-token="caption">服务条款</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. TODAY TAB (DAILY DRAW RITUAL + SETTLED SINGLE CARD) -->
+      <section id="tab-today" class="hidden flex-1 flex flex-col justify-between">
+        <!-- Status Bar -->
+        <div class="flex items-center justify-between mb-space-12">
+          <span id="user-badge-status" class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">访客预览模式 · 仅今日一卡</span>
+          <button id="btn-skip-anim" type="button" onclick="skipDrawAnimation()" class="inline-flex items-center justify-center min-h-[44px] px-space-12 rounded-md text-primary-text font-caption text-caption hover:bg-zhihu-blue-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+            <span data-design-text-token="caption">跳过动画 / Skip</span>
+          </button>
+        </div>
+
+        <!-- 3D Card Stage -->
+        <div class="flex-1 flex flex-col items-center justify-center py-space-8">
+          <div class="card-scene w-[312px] h-[432px]">
+            <div id="today-card-3d" class="card-3d is-flipped relative w-full h-full">
+
+              <!-- CARD BACK (Face-down Ritual Deck) -->
+              <div class="card-face card-face-back card-edge-thickness poker-card-paper absolute inset-0 rounded-lg border border-outline p-space-24 flex flex-col items-center justify-between">
+                <div class="w-full flex items-center justify-between">
+                  <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">2026.12.03</span>
+                  <span class="font-caption text-caption text-primary-text" data-design-text-token="caption">ZHIHU · EXPLORE</span>
+                </div>
+
+                <div class="w-[180px] h-[240px] rounded-md border border-outline flex flex-col items-center justify-center gap-space-12 bg-surface">
+                  <div class="w-[44px] h-[44px] rounded-full border border-zhihu-blue flex items-center justify-center text-primary-text font-headline text-headline-md" data-design-text-token="headline-md">知</div>
+                  <p class="font-caption text-caption text-on-surface-variant text-center px-space-16" data-design-text-token="caption">今日知识卡片已就绪</p>
+                </div>
+
+                <button type="button" onclick="triggerCardDraw()" class="w-full min-h-[44px] px-space-16 py-space-12 rounded-md bg-primary text-on-primary font-label text-label-md hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+                  <span data-design-text-token="label-md">抽取今日探索卡</span>
+                </button>
+              </div>
+
+              <!-- CARD FRONT (Settled Single Today Card) -->
+              <div role="button" tabindex="0" onclick="expandCardToTopic()" onkeydown="if(event.key===&#39;Enter&#39;||event.key===&#39; &#39;){event.preventDefault();expandCardToTopic();}" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="card-face card-edge-thickness poker-card-paper absolute inset-0 rounded-lg border border-outline p-space-24 flex flex-col justify-between text-left cursor-pointer hover:border-zhihu-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+                <div class="flex items-center justify-between gap-space-8">
+                  <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">NO. 042 · 今日唯一卡片</span>
+                  <!-- Grade Badge: Icon + Text -->
+                  <span data-component-id="badge-grade-verified" data-component-type="badge" data-component-variant="status" class="inline-flex items-center gap-space-8 px-space-12 py-space-4 rounded-md bg-surface border border-outline text-grade-verified font-caption text-caption">
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="currentColor"></rect></svg>
+                    <span data-design-text-token="caption">实证</span>
+                  </span>
+                </div>
+
+                <div class="my-space-16">
+                  <p class="font-caption text-caption text-primary-text mb-space-8" data-design-text-token="caption">认知科学 · 注意力机制</p>
+                  <h2 class="font-headline text-headline-md text-on-surface mb-space-12 text-balance" data-design-text-token="headline-md">
+                    为什么「心流」往往发生在任务难度略高于能力 4% 的时刻？
+                  </h2>
+                  <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+                    前额叶皮层在恰到好处的挑战下会进入「瞬态低额叶」状态，自我监控退场，时间感随之压缩。
+                  </p>
+                </div>
+
+                <div class="pt-space-16 border-t border-outline flex items-center justify-between">
+                  <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">约 3 分钟深度阅读</span>
+                  <span class="font-label text-label-md text-primary-text" data-design-text-token="label-md">轻触展开 →</span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- Visible Button Equivalent for Card Tap Gesture -->
+        <div class="pt-space-12 flex items-center justify-between gap-space-12">
+          <button id="btn-draw-or-expand" type="button" onclick="handlePrimaryStageAction()" class="w-full min-h-[48px] px-space-24 py-space-12 rounded-md bg-zhihu-blue-tint text-primary-text font-label text-label-md hover:bg-zhihu-blue hover:text-on-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue transition-colors duration-state-change">
+            <span id="stage-cta-label" data-design-text-token="label-md">抽取今日探索卡</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. LIBRARY TAB (卡片库) -->
+      <section id="tab-library" class="hidden flex-1 flex flex-col gap-space-16">
+        <div>
+          <h2 class="font-headline text-headline-md text-on-surface mb-space-4" data-design-text-token="headline-md">卡片库</h2>
+          <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">按可信度分级整理的往期知识切片</p>
+        </div>
+
+        <div class="flex flex-col gap-space-12">
+          <!-- Item 1: 实证 -->
+          <article class="poker-card-paper rounded-lg border border-outline p-space-16 flex flex-col gap-space-8">
+            <div class="flex items-center justify-between">
+              <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">NO. 042 · 今日</span>
+              <span class="inline-flex items-center gap-space-8 px-space-12 py-space-4 rounded-md bg-surface border border-outline text-grade-verified font-caption text-caption">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="currentColor"></rect></svg>
+                <span data-design-text-token="caption">实证</span>
+              </span>
+            </div>
+            <h3 class="font-headline text-title-sm text-on-surface" data-design-text-token="title-sm">为什么「心流」往往发生在难度略高 4% 的时刻？</h3>
+          </article>
+
+          <!-- Item 2: 共识 -->
+          <article class="poker-card-paper rounded-lg border border-outline p-space-16 flex flex-col gap-space-8">
+            <div class="flex items-center justify-between">
+              <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">NO. 041 · 12.02</span>
+              <span class="inline-flex items-center gap-space-8 px-space-12 py-space-4 rounded-md bg-surface border border-outline text-grade-consensus font-caption text-caption">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="currentColor"></rect></svg>
+                <span data-design-text-token="caption">共识</span>
+              </span>
+            </div>
+            <h3 class="font-headline text-title-sm text-on-surface" data-design-text-token="title-sm">为什么睡眠剥夺会像酒精一样削弱前额叶判断？</h3>
+          </article>
+
+          <!-- Item 3: 争议 -->
+          <article class="poker-card-paper rounded-lg border border-outline p-space-16 flex flex-col gap-space-8">
+            <div class="flex items-center justify-between">
+              <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">NO. 040 · 12.01</span>
+              <span class="inline-flex items-center gap-space-8 px-space-12 py-space-4 rounded-md bg-surface border border-outline text-grade-contested font-caption text-caption">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="2" y="2" width="8" height="8" rx="1" stroke="currentColor" stroke-width="1.75"></rect></svg>
+                <span data-design-text-token="caption">争议</span>
+              </span>
+            </div>
+            <h3 class="font-headline text-title-sm text-on-surface" data-design-text-token="title-sm">「10000 小时定律」在非标准化领域还成立吗？</h3>
+          </article>
+
+          <!-- Item 4: 推测 -->
+          <article class="poker-card-paper rounded-lg border border-outline p-space-16 flex flex-col gap-space-8">
+            <div class="flex items-center justify-between">
+              <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">NO. 039 · 11.30</span>
+              <span class="inline-flex items-center gap-space-8 px-space-12 py-space-4 rounded-md bg-surface border border-outline text-grade-speculative font-caption text-caption">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="2" y="2" width="8" height="8" rx="1" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.2 1.8"></rect></svg>
+                <span data-design-text-token="caption">推测</span>
+              </span>
+            </div>
+            <h3 class="font-headline text-title-sm text-on-surface" data-design-text-token="title-sm">宇宙暴胀期的量子涨落如何塑造今天的星系分布？</h3>
+          </article>
+
+          <!-- Item 5: 传说 -->
+          <article class="poker-card-paper rounded-lg border border-outline p-space-16 flex flex-col gap-space-8">
+            <div class="flex items-center justify-between">
+              <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">NO. 038 · 11.29</span>
+              <span class="inline-flex items-center gap-space-8 px-space-12 py-space-4 rounded-md bg-surface border border-outline text-grade-legend font-caption text-caption">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M1.5 6C2.6 4.2 3.8 4.2 4.9 6C6 7.8 7.2 7.8 8.3 6C9.1 4.7 9.8 4.5 10.5 5.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
+                <span data-design-text-token="caption">传说</span>
+              </span>
+            </div>
+            <h3 class="font-headline text-title-sm text-on-surface" data-design-text-token="title-sm">阿基米德「死亡射线」聚光镜烧毁罗马舰队的真实性</h3>
+          </article>
+
+          <!-- Item 6: 虚构 -->
+          <article class="poker-card-paper rounded-lg border border-outline p-space-16 flex flex-col gap-space-8">
+            <div class="flex items-center justify-between">
+              <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">NO. 037 · 11.28</span>
+              <span class="inline-flex items-center gap-space-8 px-space-12 py-space-4 rounded-md bg-surface border border-outline text-grade-fiction font-caption text-caption">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 9.5L9.5 2.5M2 5.5L5.5 2M6.5 10L10 6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>
+                <span data-design-text-token="caption">虚构</span>
+              </span>
+            </div>
+            <h3 class="font-headline text-title-sm text-on-surface" data-design-text-token="title-sm">《沙丘》中的「蒸馏服」在热力学上可行吗？</h3>
+          </article>
+        </div>
+      </section>
+
+      <!-- 4. TRAJECTORY TAB (我的轨迹) -->
+      <section id="tab-trajectory" class="hidden flex-1 flex flex-col gap-space-16">
+        <div>
+          <h2 class="font-headline text-headline-md text-on-surface mb-space-4" data-design-text-token="headline-md">我的轨迹</h2>
+          <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">安静记录你的阅读足迹，不设连胜惩罚</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-space-12">
+          <div class="bg-surface-card border border-outline rounded-lg p-space-16">
+            <p class="font-caption text-caption text-on-surface-variant mb-space-4" data-design-text-token="caption">已阅读卡片</p>
+            <p class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">14 张</p>
+          </div>
+          <div class="bg-surface-card border border-outline rounded-lg p-space-16">
+            <p class="font-caption text-caption text-on-surface-variant mb-space-4" data-design-text-token="caption">涉及领域</p>
+            <p class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">5 个</p>
+          </div>
+        </div>
+
+        <div class="bg-surface-card border border-outline rounded-lg p-space-16 flex flex-col gap-space-12">
+          <h3 class="font-headline text-title-sm text-on-surface" data-design-text-token="title-sm">近期翻阅记录</h3>
+          <div class="flex items-center justify-between py-space-8 border-b border-outline">
+            <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">NO.042 心流与 4% 挑战阈值</span>
+            <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">今日</span>
+          </div>
+          <div class="flex items-center justify-between py-space-8 border-b border-outline">
+            <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">NO.041 睡眠剥夺与前额叶判断</span>
+            <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">12.02</span>
+          </div>
+          <div class="flex items-center justify-between py-space-8">
+            <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">NO.040 10000 小时定律边界</span>
+            <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">12.01</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. PROFILE TAB (我的) -->
+      <section id="tab-profile" class="hidden flex-1 flex flex-col gap-space-16">
+        <div class="bg-surface-card border border-outline rounded-lg p-space-16 flex items-center justify-between">
+          <div>
+            <h2 id="profile-name" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">访客读者</h2>
+            <p id="profile-sub" class="font-body text-body-sm text-on-surface-variant mt-space-4" data-design-text-token="body-sm">未绑定知乎账号 · 可随时登录同步轨迹</p>
+          </div>
+          <button type="button" onclick="showAuthView()" class="min-h-[44px] px-space-16 rounded-md bg-primary text-on-primary font-label text-label-md hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+            <span data-design-text-token="label-md">切换登录</span>
+          </button>
+        </div>
+
+        <div class="bg-surface-card border border-outline rounded-lg p-space-16 flex items-center justify-between">
+          <div>
+            <p class="font-label text-label-md text-on-surface" data-design-text-token="label-md">减弱动态效果 / Reduced Motion</p>
+            <p class="font-caption text-caption text-on-surface-variant mt-space-4" data-design-text-token="caption">以柔和淡入替代 3D 翻牌与四向展开</p>
+          </div>
+          <button type="button" onclick="toggleReducedMotion()" class="min-h-[44px] px-space-16 rounded-md border border-outline text-primary-text font-label text-label-md hover:border-zhihu-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+            <span id="profile-motion-btn" data-design-text-token="label-md">开启</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- EXPANDED TOPIC CONTENT OVERLAY (4-Direction Expansion Target) -->
+    <div id="expanded-topic-view" class="hidden expand-overlay absolute inset-0 z-30 bg-surface-card flex flex-col overflow-y-auto">
+      <header class="sticky top-0 z-10 bg-surface-card border-b border-outline px-space-16 py-space-12 flex items-center justify-between">
+        <button type="button" onclick="collapseTopicToCard()" aria-label="收起返回今日卡" class="inline-flex items-center gap-space-4 min-h-[44px] px-space-12 rounded-md border border-outline text-on-surface font-label text-label-md hover:border-zhihu-blue hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close_fullscreen</span>
+          <span data-design-text-token="label-md">收起</span>
+        </button>
+
+        <span class="inline-flex items-center gap-space-8 px-space-12 py-space-4 rounded-md bg-surface border border-outline text-grade-verified font-caption text-caption">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="currentColor"></rect></svg>
+          <span data-design-text-token="caption">实证</span>
+        </span>
+      </header>
+
+      <article class="px-space-24 py-space-24 flex flex-col gap-space-16 max-w-prose">
+        <div class="flex items-center gap-space-8">
+          <span class="font-caption text-caption text-primary-text" data-design-text-token="caption">认知科学 · 注意力机制</span>
+          <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">NO.042</span>
+        </div>
+
+        <h2 class="font-headline text-headline-lg text-on-surface text-balance" data-design-text-token="headline-lg">
+          为什么「心流」往往发生在任务难度略高于能力 4% 的时刻？
+        </h2>
+
+        <p class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+          1975 年，心理学家米哈里·契克森米哈伊提出「心流（Flow）」概念时注意到一个反直觉的现象：人们最专注、最愉悦的时刻，很少出现在完全轻松的休息中，而是出现在「勉强够得着」的高强度挑战里。
+        </p>
+
+        <div class="bg-surface border border-outline rounded-md p-space-16">
+          <p class="font-label text-label-md text-on-surface mb-space-4" data-design-text-token="label-md">核心机制：瞬态低额叶假说</p>
+          <p class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+            当任务难度比当前能力高出约 4% 时，大脑的工作记忆被完全占满，内侧前额叶皮层（负责自我评价与焦虑的脑区）活动暂时下调，执行控制网络接管注意力。
+          </p>
+        </div>
+
+        <p class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+          如果难度过高（如超出能力 20%），杏仁核会触发挫败与回避反应；如果难度过低，默认模式网络（DMN）则会重新上线，让人开始走神。4% 的微弱张力，恰好把意识锚定在「当下」。
+        </p>
+
+        <div class="pt-space-16 border-t border-outline flex flex-col gap-space-8">
+          <p class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">文献来源 · 知乎专业编辑部核查</p>
+          <p class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">
+            Dietrich, A. (2004). Neurocognitive mechanisms underlying the experience of flow. Consciousness and Cognition.
+          </p>
+        </div>
+      </article>
+    </div>
+
+    <!-- Bottom Tab Bar (4 Isomorphic Items, Hidden on Auth) -->
+    <nav id="mobile-tab-bar" aria-label="主导航" class="hidden fixed bottom-0 w-full max-w-[375px] bg-surface-card border-t border-outline px-space-8 py-space-4 z-20">
+      <div role="tablist" class="grid grid-cols-4 gap-space-4">
+        <button role="tab" data-tab="today" onclick="switchTab(&#39;today&#39;)" aria-selected="true" class="nav-tab flex flex-col items-center justify-center min-h-[48px] py-space-4 rounded-md text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">style</span>
+          <span class="font-caption text-caption mt-space-4" data-design-text-token="caption">今日</span>
+        </button>
+
+        <button role="tab" data-tab="library" onclick="switchTab(&#39;library&#39;)" aria-selected="false" class="nav-tab flex flex-col items-center justify-center min-h-[48px] py-space-4 rounded-md text-on-surface-variant hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">collections_bookmark</span>
+          <span class="font-caption text-caption mt-space-4" data-design-text-token="caption">卡片库</span>
+        </button>
+
+        <button role="tab" data-tab="trajectory" onclick="switchTab(&#39;trajectory&#39;)" aria-selected="false" class="nav-tab flex flex-col items-center justify-center min-h-[48px] py-space-4 rounded-md text-on-surface-variant hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">timeline</span>
+          <span class="font-caption text-caption mt-space-4" data-design-text-token="caption">我的轨迹</span>
+        </button>
+
+        <button role="tab" data-tab="profile" onclick="switchTab(&#39;profile&#39;)" aria-selected="false" class="nav-tab flex flex-col items-center justify-center min-h-[48px] py-space-4 rounded-md text-on-surface-variant hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
+          <span class="font-caption text-caption mt-space-4" data-design-text-token="caption">我的</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    var cardDrawn = false;
+    var reducedMotion = false;
+
+    function enterFlow(mode) {
+      document.getElementById('view-auth').classList.add('hidden');
+      document.getElementById('mobile-tab-bar').classList.remove('hidden');
+      switchTab('today');
+      if (mode === 'zhihu') {
+        document.getElementById('user-badge-status').textContent = '知乎账号已连接 · 仅今日一卡';
+        document.getElementById('profile-name').textContent = '知乎探索者';
+        document.getElementById('profile-sub').textContent = '已绑定知乎账号 · 轨迹自动保存';
+      } else {
+        document.getElementById('user-badge-status').textContent = '访客预览模式 · 仅今日一卡';
+      }
+    }
+
+    function showAuthView() {
+      document.getElementById('mobile-tab-bar').classList.add('hidden');
+      ['tab-today', 'tab-library', 'tab-trajectory', 'tab-profile'].forEach(function (id) {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById('view-auth').classList.remove('hidden');
+    }
+
+    function switchTab(tabName) {
+      ['today', 'library', 'trajectory', 'profile'].forEach(function (name) {
+        var el = document.getElementById('tab-' + name);
+        if (name === tabName) {
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+
+      document.querySelectorAll('.nav-tab').forEach(function (btn) {
+        var active = btn.getAttribute('data-tab') === tabName;
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        if (active) {
+          btn.classList.remove('text-on-surface-variant');
+          btn.classList.add('text-primary-text');
+        } else {
+          btn.classList.remove('text-primary-text');
+          btn.classList.add('text-on-surface-variant');
+        }
+      });
+    }
+
+    function triggerCardDraw() {
+      var card = document.getElementById('today-card-3d');
+      card.classList.remove('is-flipped');
+      if (!reducedMotion) {
+        card.classList.add('is-drawing');
+      }
+      cardDrawn = true;
+      document.getElementById('stage-cta-label').textContent = '展开今日探索卡阅读';
+      document.getElementById('btn-skip-anim').classList.add('hidden');
+    }
+
+    function skipDrawAnimation() {
+      var card = document.getElementById('today-card-3d');
+      card.classList.remove('is-drawing');
+      card.classList.remove('is-flipped');
+      cardDrawn = true;
+      document.getElementById('stage-cta-label').textContent = '展开今日探索卡阅读';
+      document.getElementById('btn-skip-anim').classList.add('hidden');
+    }
+
+    function handlePrimaryStageAction() {
+      if (!cardDrawn) {
+        triggerCardDraw();
+      } else {
+        expandCardToTopic();
+      }
+    }
+
+    function expandCardToTopic() {
+      if (!cardDrawn) return;
+      var overlay = document.getElementById('expanded-topic-view');
+      overlay.classList.remove('hidden');
+      if (!reducedMotion) {
+        overlay.classList.add('is-entering');
+      }
+    }
+
+    function collapseTopicToCard() {
+      var overlay = document.getElementById('expanded-topic-view');
+      overlay.classList.remove('is-entering');
+      overlay.classList.add('hidden');
+    }
+
+    function toggleReducedMotion() {
+      reducedMotion = !reducedMotion;
+      var root = document.getElementById('app-root');
+      var btn = document.getElementById('btn-motion-toggle');
+      var label = document.getElementById('motion-label');
+      var profileBtn = document.getElementById('profile-motion-btn');
+      if (reducedMotion) {
+        root.classList.add('reduced-motion');
+        btn.setAttribute('aria-pressed', 'true');
+        label.textContent = '已减弱动效';
+        profileBtn.textContent = '已开启';
+      } else {
+        root.classList.remove('reduced-motion');
+        btn.setAttribute('aria-pressed', 'false');
+        label.textContent = '动效正常';
+        profileBtn.textContent = '开启';
+      }
+    }
+  </script>
+
+
+</body></html>

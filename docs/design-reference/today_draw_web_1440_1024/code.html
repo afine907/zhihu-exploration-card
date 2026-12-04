@@ -1,0 +1,373 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Today Draw — Web (1440×1024)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'zhihu-blue': '#0084FF',
+        'zhihu-blue-tint': '#ECF4FF',
+        'primary': '#0075E4',
+        'primary-text': '#006CD1',
+        'on-primary': '#FFFFFF',
+        'surface': '#F7F8FA',
+        'on-surface': '#1A1A1A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#1A1A1A',
+        'on-surface-variant': '#646464',
+        'outline': '#E8EBF0',
+        'outline-strong': '#D5DAE2',
+        'grade-verified': '#1F7A5A',
+        'grade-consensus': '#2F6BFF',
+        'grade-contested': '#C77A00',
+        'grade-speculative': '#7A5AF8',
+        'grade-legend': '#8A8F99',
+        'grade-fiction': '#D94F8A',
+      },
+      borderRadius: {
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'space-4': '4px',
+        'space-8': '8px',
+        'space-12': '12px',
+        'space-16': '16px',
+        'space-24': '24px',
+        'space-32': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Noto Sans SC"', 'sans-serif'],
+        'title': ['"Noto Sans SC"', 'sans-serif'],
+        'body': ['"Noto Sans SC"', 'sans-serif'],
+        'label': ['"Noto Sans SC"', 'sans-serif'],
+        'caption': ['"Noto Sans SC"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'card-flip': '650ms',
+        'card-expand': '420ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'card-flip': '0ms',
+        'card-expand': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'card-flip': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'card-expand': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+
+    .poker-card-paper {
+      background-color: #FFFFFF;
+      background-image:
+        radial-gradient(rgba(26, 26, 26, 0.022) 0.6px, transparent 0.6px),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(247, 248, 250, 0.35) 100%);
+      background-size: 6px 6px, 100% 100%;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.96),
+        inset 0 -2px 6px rgba(26, 26, 26, 0.025),
+        1px 1px 0 #E0E3EA,
+        2px 2px 0 #D5DAE2,
+        0 18px 40px -12px rgba(26, 26, 26, 0.09),
+        0 2px 8px rgba(26, 26, 26, 0.04);
+    }
+
+    .poker-card-back {
+      background-color: #FFFFFF;
+      background-image:
+        radial-gradient(rgba(0, 132, 255, 0.055) 0.75px, transparent 0.75px);
+      background-size: 8px 8px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.96),
+        1px 1px 0 #E0E3EA,
+        2px 2px 0 #D5DAE2,
+        0 12px 28px -10px rgba(26, 26, 26, 0.08);
+    }
+
+    .card-scene {
+      perspective: 1400px;
+    }
+    .card-3d {
+      transform-style: preserve-3d;
+      transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .card-3d.state-idle { transform: rotateY(180deg); }
+    .card-3d.state-settled { transform: rotateY(0deg); }
+    .card-3d.is-flipping {
+      animation: webDrawFlip180 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes webDrawFlip180 {
+      0% { transform: rotateY(180deg) translateZ(0px) scale(0.98); }
+      45% { transform: rotateY(90deg) translateZ(28px) scale(1.03); }
+      100% { transform: rotateY(0deg) translateZ(0px) scale(1); }
+    }
+
+    .card-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .card-face-back {
+      transform: rotateY(180deg);
+    }
+
+    .reduced-motion *,
+    .reduced-motion *::before,
+    .reduced-motion *::after {
+      animation-duration: 1ms !important;
+      transition-duration: 150ms !important;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <div id="web-draw-root" class="min-h-[1024px] grid grid-cols-1 lg:grid-cols-[240px_1fr]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Left Navigation Rail -->
+    <aside class="bg-surface-card border-b lg:border-b-0 lg:border-r border-outline p-space-24 flex flex-col justify-between min-h-0 lg:min-h-[1024px]" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
+      <div class="flex flex-col gap-space-32">
+        <div class="flex items-center gap-space-12">
+          <div class="w-[36px] h-[36px] rounded-md bg-zhihu-blue flex items-center justify-center text-on-primary font-headline text-headline-md" aria-hidden="true">知</div>
+          <div>
+            <p class="font-headline text-title-sm text-on-surface" data-design-text-token="title-sm">探索卡</p>
+            <p class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">Exploration Card</p>
+          </div>
+        </div>
+
+        <nav aria-label="主导航" class="flex flex-wrap lg:flex-col gap-space-8">
+          <button type="button" aria-current="page" class="flex items-center gap-space-12 min-h-[44px] px-space-12 lg:px-space-16 py-space-8 rounded-md bg-zhihu-blue-tint text-primary-text font-label text-label-md whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">style</span>
+            <span data-design-text-token="label-md">今日</span>
+          </button>
+          <button type="button" class="flex items-center gap-space-12 min-h-[44px] px-space-12 lg:px-space-16 py-space-8 rounded-md text-on-surface-variant hover:bg-surface hover:text-on-surface font-label text-label-md whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">collections_bookmark</span>
+            <span data-design-text-token="label-md">卡片库</span>
+          </button>
+          <button type="button" class="flex items-center gap-space-12 min-h-[44px] px-space-12 lg:px-space-16 py-space-8 rounded-md text-on-surface-variant hover:bg-surface hover:text-on-surface font-label text-label-md whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">timeline</span>
+            <span data-design-text-token="label-md">我的轨迹</span>
+          </button>
+          <button type="button" class="flex items-center gap-space-12 min-h-[44px] px-space-12 lg:px-space-16 py-space-8 rounded-md text-on-surface-variant hover:bg-surface hover:text-on-surface font-label text-label-md whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
+            <span data-design-text-token="label-md">我的</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="hidden lg:flex flex-col gap-space-8 pt-space-24 border-t border-outline">
+        <button type="button" onclick="toggleWebDrawMotion()" aria-pressed="false" id="web-draw-motion-btn" class="flex items-center justify-between min-h-[44px] px-space-12 rounded-md border border-outline bg-surface text-on-surface-variant font-caption text-caption hover:border-zhihu-blue hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+          <span data-design-text-token="caption">减弱动态效果</span>
+          <span id="web-draw-motion-label" data-design-text-token="caption">关闭</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Centered Card Stage with Generous Negative Space -->
+    <main class="p-space-32 flex flex-col justify-between max-w-[1160px] w-full mx-auto">
+
+      <header class="flex items-center justify-between pb-space-16 border-b border-outline">
+        <div>
+          <p class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">2026年12月3日 · 每日一卡</p>
+          <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">今日探索卡</h1>
+        </div>
+
+        <button id="web-draw-skip" type="button" onclick="skipWebDraw()" class="inline-flex items-center justify-center min-h-[44px] px-space-16 rounded-md border border-outline bg-surface-card text-primary-text font-label text-label-md whitespace-nowrap hover:border-zhihu-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+          <span data-design-text-token="label-md">跳过动画 / Skip</span>
+        </button>
+      </header>
+
+      <!-- Centered Stage -->
+      <section aria-label="今日抽卡主舞台" class="flex-1 flex flex-col items-center justify-center py-space-24 gap-space-24">
+        <div class="relative w-[320px] h-[420px] flex items-center justify-center">
+          <div id="web-stack-2" aria-hidden="true" class="poker-card-back absolute w-[280px] h-[396px] rounded-lg border border-outline" style="transform: translate(-10px, 10px) rotate(-3deg);"></div>
+          <div id="web-stack-1" aria-hidden="true" class="poker-card-back absolute w-[280px] h-[396px] rounded-lg border border-outline" style="transform: translate(8px, 5px) rotate(2.5deg);"></div>
+
+          <div class="card-scene w-[288px] h-[408px] relative z-10">
+            <div id="web-draw-card-3d" class="card-3d state-idle relative w-full h-full">
+
+              <!-- Card Back -->
+              <div id="web-draw-back" role="button" tabindex="0" onclick="triggerWebDraw()" onkeydown="if(event.key===&#39;Enter&#39;||event.key===&#39; &#39;){event.preventDefault();triggerWebDraw();}" class="card-face card-face-back poker-card-back absolute inset-0 rounded-lg border border-outline p-space-24 flex flex-col items-center justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+                <div class="w-full flex items-center justify-between">
+                  <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">NO. 042</span>
+                  <span class="font-caption text-caption text-primary-text" data-design-text-token="caption">ZHIHU</span>
+                </div>
+                <div class="w-[172px] h-[232px] rounded-md border border-outline bg-surface flex flex-col items-center justify-center gap-space-12">
+                  <div class="w-[48px] h-[48px] rounded-full border border-zhihu-blue flex items-center justify-center text-primary-text font-headline text-headline-md" data-design-text-token="headline-md">知</div>
+                  <span class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">今日唯一探索卡</span>
+                </div>
+                <span class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">点击牌面或下方按钮抽取</span>
+              </div>
+
+              <!-- Card Front (Settled Face-Up Card) -->
+              <article id="web-draw-front" class="card-face poker-card-paper opacity-0 pointer-events-none absolute inset-0 rounded-lg border border-outline p-space-24 flex flex-col justify-between">
+                <div class="flex items-center justify-between gap-space-8">
+                  <span class="inline-flex items-center gap-space-8 px-space-12 py-space-4 rounded-md bg-surface border border-outline font-caption text-caption">
+                    <svg class="text-grade-verified" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="currentColor"></rect></svg>
+                    <span class="text-on-surface" data-design-text-token="caption">实证</span>
+                  </span>
+                  <span class="inline-flex items-center px-space-8 py-space-4 rounded-md bg-surface border border-outline font-caption text-caption text-on-surface-variant" data-design-text-token="caption">
+                    知乎编辑部核查
+                  </span>
+                </div>
+
+                <div class="my-space-24">
+                  <p class="font-caption text-caption text-primary-text mb-space-8" data-design-text-token="caption">NO. 042 · 今日唯一</p>
+                  <h2 class="font-headline text-headline-md text-on-surface text-balance" data-design-text-token="headline-md">
+                    为什么「心流」总在难度略高 4% 时出现？
+                  </h2>
+                </div>
+
+                <div class="pt-space-16 border-t border-outline flex items-center justify-between">
+                  <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">2026.12.03</span>
+                  <span class="font-caption text-caption text-primary-text" data-design-text-token="caption">点击展开阅读 →</span>
+                </div>
+              </article>
+
+            </div>
+          </div>
+        </div>
+
+        <button id="web-draw-cta" type="button" onclick="triggerWebDraw()" data-component-id="button-zhihu-oauth" data-component-type="button" data-component-variant="primary" class="min-h-[48px] px-space-32 py-space-12 rounded-md bg-zhihu-blue text-on-primary font-label text-label-md hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue focus-visible:ring-offset-2 transition-colors duration-state-change">
+          <span id="web-draw-cta-label" data-design-text-token="label-md">抽今日卡 / Draw today&#39;s card</span>
+        </button>
+      </section>
+
+      <!-- Keyframe States Strip: Idle Stack, Flip Mid-State, Settled Card, Reduced Motion -->
+      <section aria-label="关键帧状态参考" class="bg-surface-card border border-outline rounded-xl p-space-16">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-space-16">
+          <div class="bg-surface border border-outline rounded-lg p-space-12 flex items-center gap-space-12">
+            <div class="w-[40px] h-[56px] rounded-md poker-card-back border border-outline flex items-center justify-center shrink-0">
+              <span class="font-caption text-caption text-primary-text" data-design-text-token="caption">知</span>
+            </div>
+            <div>
+              <p class="font-label text-label-md text-on-surface" data-design-text-token="label-md">01 · Idle Stack</p>
+              <p class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">牌堆待抽 · 1px 细边</p>
+            </div>
+          </div>
+
+          <div class="bg-surface border border-outline rounded-lg p-space-12 flex items-center gap-space-12">
+            <div class="w-[40px] h-[56px] rounded-md poker-card-paper border-r-4 border-outline-strong flex items-center justify-center shrink-0" style="transform: rotateY(48deg);">
+              <span class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">90°</span>
+            </div>
+            <div>
+              <p class="font-label text-label-md text-on-surface" data-design-text-token="label-md">02 · Flip Mid-State</p>
+              <p class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">180° 翻转 · 纸边厚度</p>
+            </div>
+          </div>
+
+          <div class="bg-surface border border-outline rounded-lg p-space-12 flex items-center gap-space-12">
+            <div class="w-[40px] h-[56px] rounded-md poker-card-paper border border-zhihu-blue flex items-center justify-center shrink-0">
+              <span class="font-caption text-caption text-grade-verified" data-design-text-token="caption">■</span>
+            </div>
+            <div>
+              <p class="font-label text-label-md text-on-surface" data-design-text-token="label-md">03 · Settled Card</p>
+              <p class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">今日单卡 · 无再抽</p>
+            </div>
+          </div>
+
+          <div class="bg-surface border border-outline rounded-lg p-space-12 flex items-center gap-space-12">
+            <div class="w-[40px] h-[56px] rounded-md bg-zhihu-blue-tint border border-outline flex items-center justify-center shrink-0">
+              <span class="font-caption text-caption text-primary-text" data-design-text-token="caption">150ms</span>
+            </div>
+            <div>
+              <p class="font-label text-label-md text-on-surface" data-design-text-token="label-md">04 · Reduced Motion</p>
+              <p class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">淡入替代 3D 旋转</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+  <script>
+    var webDrawReduced = false;
+
+    function triggerWebDraw() {
+      var card = document.getElementById('web-draw-card-3d');
+      var back = document.getElementById('web-draw-back');
+      var front = document.getElementById('web-draw-front');
+      card.classList.remove('state-idle', 'state-settled');
+      back.classList.add('opacity-0', 'pointer-events-none');
+      front.classList.remove('opacity-0', 'pointer-events-none');
+      if (!webDrawReduced) {
+        card.classList.add('is-flipping');
+      } else {
+        card.classList.add('state-settled');
+      }
+      document.getElementById('web-stack-1').classList.add('opacity-0');
+      document.getElementById('web-stack-2').classList.add('opacity-0');
+      document.getElementById('web-draw-cta-label').textContent = '今日探索卡已落定';
+      document.getElementById('web-draw-skip').classList.add('hidden');
+    }
+
+    function skipWebDraw() {
+      var card = document.getElementById('web-draw-card-3d');
+      var back = document.getElementById('web-draw-back');
+      var front = document.getElementById('web-draw-front');
+      card.classList.remove('state-idle', 'is-flipping');
+      card.classList.add('state-settled');
+      back.classList.add('opacity-0', 'pointer-events-none');
+      front.classList.remove('opacity-0', 'pointer-events-none');
+      document.getElementById('web-stack-1').classList.add('opacity-0');
+      document.getElementById('web-stack-2').classList.add('opacity-0');
+      document.getElementById('web-draw-cta-label').textContent = '今日探索卡已落定';
+      document.getElementById('web-draw-skip').classList.add('hidden');
+    }
+
+    function toggleWebDrawMotion() {
+      webDrawReduced = !webDrawReduced;
+      var root = document.getElementById('web-draw-root');
+      var btn = document.getElementById('web-draw-motion-btn');
+      var label = document.getElementById('web-draw-motion-label');
+      if (webDrawReduced) {
+        root.classList.add('reduced-motion');
+        btn.setAttribute('aria-pressed', 'true');
+        label.textContent = '已开启';
+      } else {
+        root.classList.remove('reduced-motion');
+        btn.setAttribute('aria-pressed', 'false');
+        label.textContent = '关闭';
+      }
+    }
+  </script>
+
+
+</body></html>

@@ -1,0 +1,23 @@
+# 构建上下文是仓库根目录，因此这里排除一切「本地有、镜像不需要」的东西。
+
+.git
+.gitignore
+.github
+docs
+*.md
+deploy/.env
+deploy/*.md
+
+**/node_modules
+**/dist
+**/*.tgz
+**/*.log
+**/.pull-*.log
+
+server/api.exe
+server/api
+web/tsconfig.tsbuildinfo
+
+# 设计稿与截图不参与构建
+docs/design-reference
+docs/assets

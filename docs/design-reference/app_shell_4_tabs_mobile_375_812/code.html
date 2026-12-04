@@ -1,0 +1,279 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>App Shell (4 Tabs) — Mobile (375×812)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'zhihu-blue': '#0084FF',
+        'zhihu-blue-tint': '#ECF4FF',
+        'primary': '#0075E4',
+        'primary-text': '#006CD1',
+        'on-primary': '#FFFFFF',
+        'surface': '#F7F8FA',
+        'on-surface': '#1A1A1A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#1A1A1A',
+        'on-surface-variant': '#646464',
+        'outline': '#E8EBF0',
+        'outline-strong': '#D5DAE2',
+        'grade-verified': '#1F7A5A',
+        'grade-consensus': '#2F6BFF',
+        'grade-contested': '#C77A00',
+        'grade-speculative': '#7A5AF8',
+        'grade-legend': '#8A8F99',
+        'grade-fiction': '#D94F8A',
+      },
+      borderRadius: {
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'space-4': '4px',
+        'space-8': '8px',
+        'space-12': '12px',
+        'space-16': '16px',
+        'space-24': '24px',
+        'space-32': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Noto Sans SC"', 'sans-serif'],
+        'title': ['"Noto Sans SC"', 'sans-serif'],
+        'body': ['"Noto Sans SC"', 'sans-serif'],
+        'label': ['"Noto Sans SC"', 'sans-serif'],
+        'caption': ['"Noto Sans SC"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'card-flip': '650ms',
+        'card-expand': '420ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'card-flip': '0ms',
+        'card-expand': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'card-flip': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'card-expand': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .poker-card-paper {
+      background-color: #FFFFFF;
+      background-image:
+        radial-gradient(rgba(26, 26, 26, 0.022) 0.6px, transparent 0.6px),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(247, 248, 250, 0.35) 100%);
+      background-size: 6px 6px, 100% 100%;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.96),
+        inset 0 -2px 6px rgba(26, 26, 26, 0.025),
+        1px 1px 0 #E0E3EA,
+        0 14px 32px -10px rgba(26, 26, 26, 0.09),
+        0 2px 6px rgba(26, 26, 26, 0.04);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[884px] flex flex-col items-center" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <div class="w-full max-w-[375px] min-h-[812px] bg-surface border-x border-outline flex flex-col justify-between relative">
+
+    <!-- Top Shell Header -->
+    <header class="px-space-16 py-space-12 bg-surface-card border-b border-outline flex items-center justify-between">
+      <div class="flex items-center gap-space-8">
+        <div class="w-[28px] h-[28px] rounded-md bg-primary flex items-center justify-center text-on-primary font-headline text-label-md" aria-hidden="true">知</div>
+        <h1 id="shell-mob-title" class="font-headline text-title-sm text-on-surface" data-design-text-token="title-sm">今日</h1>
+      </div>
+      <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">2026.12.03</span>
+    </header>
+
+    <!-- Main Tab Panels -->
+    <main class="flex-1 px-space-16 py-space-16 pb-[88px] flex flex-col">
+
+      <!-- TAB 1: 今日 (Active by default — Draw State OR Single Settled Card, NEVER a feed) -->
+      <section id="shell-mob-today" class="flex-1 flex flex-col justify-between">
+        <div class="flex items-center justify-center gap-space-8" role="group" aria-label="今日状态切换">
+          <button type="button" onclick="setTodayMode(&#39;draw&#39;)" id="mob-mode-draw" class="min-h-[44px] px-space-12 rounded-md border border-zhihu-blue bg-zhihu-blue-tint text-primary-text font-caption text-caption">
+            <span data-design-text-token="caption">待抽取状态</span>
+          </button>
+          <button type="button" onclick="setTodayMode(&#39;settled&#39;)" id="mob-mode-settled" class="min-h-[44px] px-space-12 rounded-md border border-outline bg-surface-card text-on-surface-variant font-caption text-caption">
+            <span data-design-text-token="caption">已落定单卡</span>
+          </button>
+        </div>
+
+        <!-- Draw State -->
+        <div id="mob-state-draw" class="flex-1 flex flex-col items-center justify-center gap-space-16 py-space-16">
+          <div class="poker-card-paper w-[240px] h-[336px] rounded-lg border border-outline p-space-24 flex flex-col items-center justify-between">
+            <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">NO. 042 · 今日一卡</span>
+            <div class="w-[48px] h-[48px] rounded-full border border-zhihu-blue flex items-center justify-center text-primary-text font-headline text-headline-md" data-design-text-token="headline-md">知</div>
+            <span class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">等待翻开今日探索卡</span>
+          </div>
+          <button type="button" onclick="setTodayMode(&#39;settled&#39;)" class="w-full max-w-[240px] min-h-[48px] px-space-24 rounded-md bg-primary text-on-primary font-label text-label-md hover:bg-primary">
+            <span data-design-text-token="label-md">抽今日卡 / Draw today&#39;s card</span>
+          </button>
+        </div>
+
+        <!-- Single Settled Today Card (No feed, no second card) -->
+        <div id="mob-state-settled" class="hidden flex-1 flex flex-col items-center justify-center gap-space-16 py-space-16">
+          <article class="poker-card-paper w-[264px] h-[368px] rounded-lg border border-outline p-space-24 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-space-8">
+              <span class="inline-flex items-center gap-space-8 px-space-12 py-space-4 rounded-md bg-surface border border-outline font-caption text-caption">
+                <svg class="text-grade-verified" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="currentColor"></rect></svg>
+                <span class="text-on-surface" data-design-text-token="caption">实证</span>
+              </span>
+              <span class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">知乎编辑部核查</span>
+            </div>
+            <div>
+              <p class="font-caption text-caption text-primary-text mb-space-8" data-design-text-token="caption">NO. 042 · 今日唯一</p>
+              <h2 class="font-headline text-headline-md text-on-surface text-balance" data-design-text-token="headline-md">
+                为什么「心流」往往发生在难度略高 4% 的时刻？
+              </h2>
+            </div>
+            <div class="pt-space-12 border-t border-outline flex items-center justify-between">
+              <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">2026.12.03</span>
+              <span class="font-caption text-caption text-primary-text" data-design-text-token="caption">轻触展开阅读 →</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- TAB 2: 卡片库 (Placeholder Screen) -->
+      <section id="shell-mob-library" class="hidden flex-1 flex flex-col items-center justify-center text-center gap-space-12">
+        <div class="w-[48px] h-[48px] rounded-lg bg-surface-card border border-outline flex items-center justify-center text-primary-text">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">collections_bookmark</span>
+        </div>
+        <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">卡片库</h2>
+        <p class="font-body text-body-sm text-on-surface-variant max-w-[260px]" data-design-text-token="body-sm">
+          按实证、共识、争议、推测、传说与虚构六级可信度归档的历史探索卡（演示占位页）。
+        </p>
+      </section>
+
+      <!-- TAB 3: 我的轨迹 (Placeholder Screen) -->
+      <section id="shell-mob-trajectory" class="hidden flex-1 flex flex-col items-center justify-center text-center gap-space-12">
+        <div class="w-[48px] h-[48px] rounded-lg bg-surface-card border border-outline flex items-center justify-center text-primary-text">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">timeline</span>
+        </div>
+        <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">我的轨迹</h2>
+        <p class="font-body text-body-sm text-on-surface-variant max-w-[260px]" data-design-text-token="body-sm">
+          静默记录已翻阅的知识卡片与学科分布，不设打卡连胜压力（演示占位页）。
+        </p>
+      </section>
+
+      <!-- TAB 4: 我的 (Placeholder Screen) -->
+      <section id="shell-mob-profile" class="hidden flex-1 flex flex-col items-center justify-center text-center gap-space-12">
+        <div class="w-[48px] h-[48px] rounded-lg bg-surface-card border border-outline flex items-center justify-center text-primary-text">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">person</span>
+        </div>
+        <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">我的</h2>
+        <p class="font-body text-body-sm text-on-surface-variant max-w-[260px]" data-design-text-token="body-sm">
+          管理知乎账号授权、访客状态与减弱动态效果偏好（演示占位页）。
+        </p>
+      </section>
+
+    </main>
+
+    <!-- Bottom Tab Bar (4 Isomorphic Items, 今日 Active by Default) -->
+    <nav aria-label="主导航" class="fixed bottom-0 w-full max-w-[375px] bg-surface-card border-t border-outline px-space-8 py-space-4 z-20">
+      <div role="tablist" class="grid grid-cols-4 gap-space-4">
+        <button role="tab" data-mob-tab="today" onclick="switchShellMob(&#39;today&#39;)" aria-selected="true" class="mob-tab flex flex-col items-center justify-center min-h-[48px] py-space-4 rounded-md text-zhihu-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">style</span>
+          <span class="font-caption text-caption mt-space-4" data-design-text-token="caption">今日</span>
+        </button>
+        <button role="tab" data-mob-tab="library" onclick="switchShellMob(&#39;library&#39;)" aria-selected="false" class="mob-tab flex flex-col items-center justify-center min-h-[48px] py-space-4 rounded-md text-on-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">collections_bookmark</span>
+          <span class="font-caption text-caption mt-space-4" data-design-text-token="caption">卡片库</span>
+        </button>
+        <button role="tab" data-mob-tab="trajectory" onclick="switchShellMob(&#39;trajectory&#39;)" aria-selected="false" class="mob-tab flex flex-col items-center justify-center min-h-[48px] py-space-4 rounded-md text-on-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">timeline</span>
+          <span class="font-caption text-caption mt-space-4" data-design-text-token="caption">我的轨迹</span>
+        </button>
+        <button role="tab" data-mob-tab="profile" onclick="switchShellMob(&#39;profile&#39;)" aria-selected="false" class="mob-tab flex flex-col items-center justify-center min-h-[48px] py-space-4 rounded-md text-on-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
+          <span class="font-caption text-caption mt-space-4" data-design-text-token="caption">我的</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    function switchShellMob(tab) {
+      var titles = { today: '今日', library: '卡片库', trajectory: '我的轨迹', profile: '我的' };
+      document.getElementById('shell-mob-title').textContent = titles[tab];
+      ['today', 'library', 'trajectory', 'profile'].forEach(function (name) {
+        var el = document.getElementById('shell-mob-' + name);
+        if (name === tab) el.classList.remove('hidden');
+        else el.classList.add('hidden');
+      });
+      document.querySelectorAll('.mob-tab').forEach(function (btn) {
+        var active = btn.getAttribute('data-mob-tab') === tab;
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        if (active) {
+          btn.classList.add('text-zhihu-blue');
+          btn.classList.remove('text-on-surface-variant');
+        } else {
+          btn.classList.remove('text-zhihu-blue');
+          btn.classList.add('text-on-surface-variant');
+        }
+      });
+    }
+
+    function setTodayMode(mode) {
+      var drawBtn = document.getElementById('mob-mode-draw');
+      var settledBtn = document.getElementById('mob-mode-settled');
+      var drawBox = document.getElementById('mob-state-draw');
+      var settledBox = document.getElementById('mob-state-settled');
+      if (mode === 'draw') {
+        drawBox.classList.remove('hidden');
+        settledBox.classList.add('hidden');
+        drawBtn.classList.add('border-zhihu-blue', 'bg-zhihu-blue-tint', 'text-primary-text');
+        drawBtn.classList.remove('border-outline', 'bg-surface-card', 'text-on-surface-variant');
+        settledBtn.classList.remove('border-zhihu-blue', 'bg-zhihu-blue-tint', 'text-primary-text');
+        settledBtn.classList.add('border-outline', 'bg-surface-card', 'text-on-surface-variant');
+      } else {
+        drawBox.classList.add('hidden');
+        settledBox.classList.remove('hidden');
+        settledBtn.classList.add('border-zhihu-blue', 'bg-zhihu-blue-tint', 'text-primary-text');
+        settledBtn.classList.remove('border-outline', 'bg-surface-card', 'text-on-surface-variant');
+        drawBtn.classList.remove('border-zhihu-blue', 'bg-zhihu-blue-tint', 'text-primary-text');
+        drawBtn.classList.add('border-outline', 'bg-surface-card', 'text-on-surface-variant');
+      }
+    }
+  </script>
+
+
+</body></html>

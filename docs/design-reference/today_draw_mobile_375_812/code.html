@@ -1,0 +1,391 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Today Draw — Mobile (375×812)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'zhihu-blue': '#0084FF',
+        'zhihu-blue-tint': '#ECF4FF',
+        'primary': '#0075E4',
+        'primary-text': '#006CD1',
+        'on-primary': '#FFFFFF',
+        'surface': '#F7F8FA',
+        'on-surface': '#1A1A1A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#1A1A1A',
+        'on-surface-variant': '#646464',
+        'outline': '#E8EBF0',
+        'outline-strong': '#D5DAE2',
+        'grade-verified': '#1F7A5A',
+        'grade-consensus': '#2F6BFF',
+        'grade-contested': '#C77A00',
+        'grade-speculative': '#7A5AF8',
+        'grade-legend': '#8A8F99',
+        'grade-fiction': '#D94F8A',
+      },
+      borderRadius: {
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'space-4': '4px',
+        'space-8': '8px',
+        'space-12': '12px',
+        'space-16': '16px',
+        'space-24': '24px',
+        'space-32': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Noto Sans SC"', 'sans-serif'],
+        'title': ['"Noto Sans SC"', 'sans-serif'],
+        'body': ['"Noto Sans SC"', 'sans-serif'],
+        'label': ['"Noto Sans SC"', 'sans-serif'],
+        'caption': ['"Noto Sans SC"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'card-flip': '650ms',
+        'card-expand': '420ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'card-flip': '0ms',
+        'card-expand': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'card-flip': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'card-expand': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+
+    .poker-card-paper {
+      background-color: #FFFFFF;
+      background-image:
+        radial-gradient(rgba(26, 26, 26, 0.022) 0.6px, transparent 0.6px),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(247, 248, 250, 0.35) 100%);
+      background-size: 6px 6px, 100% 100%;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.96),
+        inset 0 -2px 6px rgba(26, 26, 26, 0.025),
+        1px 1px 0 #E0E3EA,
+        2px 2px 0 #D5DAE2,
+        0 14px 32px -10px rgba(26, 26, 26, 0.09),
+        0 2px 6px rgba(26, 26, 26, 0.04);
+    }
+
+    .poker-card-back {
+      background-color: #FFFFFF;
+      background-image:
+        radial-gradient(rgba(0, 132, 255, 0.055) 0.75px, transparent 0.75px);
+      background-size: 8px 8px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.96),
+        1px 1px 0 #E0E3EA,
+        2px 2px 0 #D5DAE2,
+        0 12px 28px -10px rgba(26, 26, 26, 0.08);
+    }
+
+    .card-scene {
+      perspective: 1200px;
+    }
+    .card-3d {
+      transform-style: preserve-3d;
+      transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .card-3d.state-idle {
+      transform: rotateY(180deg);
+    }
+    .card-3d.state-mid {
+      transform: rotateY(90deg) translateZ(20px) scale(1.03);
+    }
+    .card-3d.state-settled {
+      transform: rotateY(0deg);
+    }
+    .card-3d.is-flipping {
+      animation: drawFlip180 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes drawFlip180 {
+      0% { transform: rotateY(180deg) translateZ(0px) scale(0.98); }
+      45% { transform: rotateY(90deg) translateZ(24px) scale(1.03); }
+      100% { transform: rotateY(0deg) translateZ(0px) scale(1); }
+    }
+
+    .card-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .card-face-back {
+      transform: rotateY(180deg);
+    }
+
+    .reduced-motion *,
+    .reduced-motion *::before,
+    .reduced-motion *::after {
+      animation-duration: 1ms !important;
+      transition-duration: 150ms !important;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[884px] flex flex-col items-center" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <!-- Mobile H5 Viewport (375×812) -->
+  <div id="mobile-draw-root" class="w-full max-w-[375px] min-h-[812px] bg-surface border-x border-outline flex flex-col justify-between relative">
+
+    <!-- Top Header -->
+    <header class="px-space-16 py-space-12 bg-surface-card border-b border-outline flex items-center justify-between">
+      <div>
+        <h1 class="font-headline text-title-sm text-on-surface" data-design-text-token="title-sm">今日探索卡</h1>
+        <p class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">2026.12.03 · 每日一卡</p>
+      </div>
+
+      <div class="flex items-center gap-space-4">
+        <button id="mobile-motion-toggle" type="button" onclick="toggleMobileMotion()" aria-pressed="false" class="inline-flex items-center justify-center min-h-[44px] px-space-12 rounded-md border border-outline bg-surface text-on-surface-variant font-caption text-caption hover:border-zhihu-blue hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+          <span id="mobile-motion-text" data-design-text-token="caption">减弱动态</span>
+        </button>
+
+        <button id="mobile-skip-btn" type="button" onclick="skipMobileDraw()" class="inline-flex items-center justify-center min-h-[44px] px-space-12 rounded-md text-primary-text font-caption text-caption hover:bg-zhihu-blue-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+          <span data-design-text-token="caption">跳过动画 / Skip</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Center Stage -->
+    <main class="flex-1 px-space-24 py-space-16 pb-[84px] flex flex-col items-center justify-between">
+
+      <!-- Keyframe Inspector Pill (Idle / Mid / Settled) -->
+      <div class="w-full flex items-center justify-center gap-space-8 pt-space-4" role="group" aria-label="关键帧状态切换">
+        <button type="button" onclick="setMobileState(&#39;idle&#39;)" class="kf-btn min-h-[44px] px-space-12 rounded-md border border-zhihu-blue bg-zhihu-blue-tint text-primary-text font-caption text-caption" data-kf="idle">
+          <span data-design-text-token="caption">牌堆待抽</span>
+        </button>
+        <button type="button" onclick="setMobileState(&#39;mid&#39;)" class="kf-btn min-h-[44px] px-space-12 rounded-md border border-outline bg-surface-card text-on-surface-variant font-caption text-caption" data-kf="mid">
+          <span data-design-text-token="caption">翻转中态</span>
+        </button>
+        <button type="button" onclick="setMobileState(&#39;settled&#39;)" class="kf-btn min-h-[44px] px-space-12 rounded-md border border-outline bg-surface-card text-on-surface-variant font-caption text-caption" data-kf="settled">
+          <span data-design-text-token="caption">今日落定</span>
+        </button>
+      </div>
+
+      <!-- 3D Poker Card Stack Stage -->
+      <div class="relative w-[272px] h-[388px] flex items-center justify-center my-space-8">
+        <!-- Underlying Stack Card 2 -->
+        <div id="stack-layer-2" aria-hidden="true" class="poker-card-back absolute w-[248px] h-[356px] rounded-lg border border-outline transition-opacity duration-state-change" style="transform: translate(-8px, 8px) rotate(-3deg);"></div>
+
+        <!-- Underlying Stack Card 1 -->
+        <div id="stack-layer-1" aria-hidden="true" class="poker-card-back absolute w-[248px] h-[356px] rounded-lg border border-outline transition-opacity duration-state-change" style="transform: translate(6px, 4px) rotate(2.5deg);"></div>
+
+        <!-- Active 3D Flipping Card -->
+        <div class="card-scene w-[256px] h-[368px] relative z-10">
+          <div id="mobile-card-3d" class="card-3d state-idle relative w-full h-full">
+
+            <!-- Card Back (Idle Stack Top) -->
+            <div id="mobile-card-back" role="button" tabindex="0" onclick="drawMobileCard()" onkeydown="if(event.key===&#39;Enter&#39;||event.key===&#39; &#39;){event.preventDefault();drawMobileCard();}" class="card-face card-face-back poker-card-back absolute inset-0 rounded-lg border border-outline p-space-24 flex flex-col items-center justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+              <div class="w-full flex items-center justify-between">
+                <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">NO. 042</span>
+                <span class="font-caption text-caption text-primary-text" data-design-text-token="caption">ZHIHU</span>
+              </div>
+
+              <div class="w-[152px] h-[204px] rounded-md border border-outline bg-surface flex flex-col items-center justify-center gap-space-12">
+                <div class="w-[44px] h-[44px] rounded-full border border-zhihu-blue flex items-center justify-center text-primary-text font-headline text-headline-md" data-design-text-token="headline-md">知</div>
+                <span class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">探索卡 · 今日牌堆</span>
+              </div>
+
+              <span class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">轻触或点击下方按钮翻开</span>
+            </div>
+
+            <!-- Card Front (Settled Single Today Card: One-line hook + Grade badge + Source badge) -->
+            <article id="mobile-card-front" class="card-face poker-card-paper opacity-0 pointer-events-none absolute inset-0 rounded-lg border border-outline p-space-24 flex flex-col justify-between">
+              <div class="flex items-center justify-between gap-space-8">
+                <!-- Grade Badge (Icon + Text) -->
+                <span class="inline-flex items-center gap-space-8 px-space-12 py-space-4 rounded-md bg-surface border border-outline font-caption text-caption">
+                  <svg class="text-grade-verified" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="currentColor"></rect></svg>
+                  <span class="text-on-surface" data-design-text-token="caption">实证</span>
+                </span>
+
+                <!-- Source Badge -->
+                <span class="inline-flex items-center gap-space-4 px-space-8 py-space-4 rounded-md bg-surface border border-outline font-caption text-caption text-on-surface-variant" data-design-text-token="caption">
+                  知乎编辑部核查
+                </span>
+              </div>
+
+              <div class="my-space-24">
+                <p class="font-caption text-caption text-primary-text mb-space-8" data-design-text-token="caption">NO. 042 · 今日唯一</p>
+                <!-- One-line hook -->
+                <h2 class="font-headline text-headline-md text-on-surface text-balance" data-design-text-token="headline-md">
+                  为什么「心流」总在难度略高 4% 时出现？
+                </h2>
+              </div>
+
+              <div class="pt-space-12 border-t border-outline flex items-center justify-between">
+                <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">2026.12.03</span>
+                <span class="font-caption text-caption text-primary-text" data-design-text-token="caption">点击展开正文 →</span>
+              </div>
+            </article>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Action (Single Draw CTA, disappears / settles once drawn — NO "draw again") -->
+      <div class="w-full flex flex-col items-center gap-space-8">
+        <button id="mobile-draw-cta" type="button" onclick="drawMobileCard()" data-component-id="button-zhihu-oauth" data-component-type="button" data-component-variant="primary" class="w-full min-h-[48px] px-space-24 py-space-12 rounded-md bg-zhihu-blue text-on-primary font-label text-label-md hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue focus-visible:ring-offset-2 transition-colors duration-state-change">
+          <span id="mobile-draw-cta-label" data-design-text-token="label-md">抽今日卡 / Draw today&#39;s card</span>
+        </button>
+        <p id="mobile-draw-hint" class="font-caption text-caption text-on-surface-variant text-center" data-design-text-token="caption">
+          每天仅抽取一张，不设重复抽取
+        </p>
+      </div>
+
+    </main>
+
+    <!-- Bottom Tab Bar (4 Isomorphic Items: 今日 active by default) -->
+    <nav aria-label="主导航" class="fixed bottom-0 w-full max-w-[375px] bg-surface-card border-t border-outline px-space-8 py-space-4 z-20">
+      <div role="tablist" class="grid grid-cols-4 gap-space-4">
+        <button role="tab" aria-selected="true" class="flex flex-col items-center justify-center min-h-[48px] py-space-4 rounded-md text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">style</span>
+          <span class="font-caption text-caption mt-space-4" data-design-text-token="caption">今日</span>
+        </button>
+        <button role="tab" aria-selected="false" class="flex flex-col items-center justify-center min-h-[48px] py-space-4 rounded-md text-on-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">collections_bookmark</span>
+          <span class="font-caption text-caption mt-space-4" data-design-text-token="caption">卡片库</span>
+        </button>
+        <button role="tab" aria-selected="false" class="flex flex-col items-center justify-center min-h-[48px] py-space-4 rounded-md text-on-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">timeline</span>
+          <span class="font-caption text-caption mt-space-4" data-design-text-token="caption">我的轨迹</span>
+        </button>
+        <button role="tab" aria-selected="false" class="flex flex-col items-center justify-center min-h-[48px] py-space-4 rounded-md text-on-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
+          <span class="font-caption text-caption mt-space-4" data-design-text-token="caption">我的</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    var mobileReduced = false;
+
+    function updateKfButtons(state) {
+      document.querySelectorAll('.kf-btn').forEach(function (btn) {
+        var active = btn.getAttribute('data-kf') === state;
+        if (active) {
+          btn.classList.add('border-zhihu-blue', 'bg-zhihu-blue-tint', 'text-primary-text');
+          btn.classList.remove('border-outline', 'bg-surface-card', 'text-on-surface-variant');
+        } else {
+          btn.classList.remove('border-zhihu-blue', 'bg-zhihu-blue-tint', 'text-primary-text');
+          btn.classList.add('border-outline', 'bg-surface-card', 'text-on-surface-variant');
+        }
+      });
+    }
+
+    function setMobileState(state) {
+      var card = document.getElementById('mobile-card-3d');
+      var back = document.getElementById('mobile-card-back');
+      var front = document.getElementById('mobile-card-front');
+      var cta = document.getElementById('mobile-draw-cta');
+      var ctaLabel = document.getElementById('mobile-draw-cta-label');
+      var stack1 = document.getElementById('stack-layer-1');
+      var stack2 = document.getElementById('stack-layer-2');
+
+      card.classList.remove('is-flipping', 'state-idle', 'state-mid', 'state-settled');
+      updateKfButtons(state);
+
+      if (state === 'idle') {
+        card.classList.add('state-idle');
+        back.classList.remove('opacity-0', 'pointer-events-none');
+        front.classList.add('opacity-0', 'pointer-events-none');
+        stack1.classList.remove('opacity-0');
+        stack2.classList.remove('opacity-0');
+        cta.disabled = false;
+        cta.classList.remove('opacity-60');
+        ctaLabel.textContent = "抽今日卡 / Draw today's card";
+      } else if (state === 'mid') {
+        card.classList.add('state-mid');
+        back.classList.remove('opacity-0', 'pointer-events-none');
+        front.classList.remove('opacity-0', 'pointer-events-none');
+      } else if (state === 'settled') {
+        card.classList.add('state-settled');
+        back.classList.add('opacity-0', 'pointer-events-none');
+        front.classList.remove('opacity-0', 'pointer-events-none');
+        stack1.classList.add('opacity-0');
+        stack2.classList.add('opacity-0');
+        ctaLabel.textContent = '今日探索卡已落定';
+      }
+    }
+
+    function drawMobileCard() {
+      var card = document.getElementById('mobile-card-3d');
+      var back = document.getElementById('mobile-card-back');
+      var front = document.getElementById('mobile-card-front');
+      card.classList.remove('state-idle', 'state-mid', 'state-settled');
+      back.classList.add('opacity-0', 'pointer-events-none');
+      front.classList.remove('opacity-0', 'pointer-events-none');
+      if (!mobileReduced) {
+        card.classList.add('is-flipping');
+      } else {
+        card.classList.add('state-settled');
+      }
+      document.getElementById('stack-layer-1').classList.add('opacity-0');
+      document.getElementById('stack-layer-2').classList.add('opacity-0');
+      document.getElementById('mobile-draw-cta-label').textContent = '今日探索卡已落定';
+      updateKfButtons('settled');
+    }
+
+    function skipMobileDraw() {
+      setMobileState('settled');
+    }
+
+    function toggleMobileMotion() {
+      mobileReduced = !mobileReduced;
+      var root = document.getElementById('mobile-draw-root');
+      var btn = document.getElementById('mobile-motion-toggle');
+      var text = document.getElementById('mobile-motion-text');
+      if (mobileReduced) {
+        root.classList.add('reduced-motion');
+        btn.setAttribute('aria-pressed', 'true');
+        text.textContent = '已减弱动态';
+      } else {
+        root.classList.remove('reduced-motion');
+        btn.setAttribute('aria-pressed', 'false');
+        text.textContent = '减弱动态';
+      }
+    }
+  </script>
+
+
+</body></html>

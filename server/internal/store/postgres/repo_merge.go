@@ -1,0 +1,58 @@
+package postgres
+
+import (
+	"context"
+	"time"
+)
+
+func timeNow() time.Time { return time.Now().UTC() }
+
+// MergeGuestInto 游客 → 正式账号的一次性轨迹合并，整事务。
+// 语义与 SQLite 适配器完全一致：卡级并集、进度取大、冲突保留正式账号。
+func (r *Repo) MergeGuestInto(ctx context.Context, guestID, realID int64) error {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	// 1) 抽卡记录：冲突保留正式账号已有记录
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO user_card_draws (user_id, biz_date, card_id, pool_seq, drawn_at, client)
+		SELECT $1, biz_date, card_id, pool_seq, drawn_at, client
+		  FROM user_card_draws WHERE user_id=$2
+		ON CONFLICT (user_id, card_id) DO NOTHING`, realID, guestID); err != nil {
+		return err
+	}
+	// 2) 收藏
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO user_card_collections (user_id, card_id, collected_at)
+		SELECT $1, card_id, collected_at FROM user_card_collections WHERE user_id=$2
+		ON CONFLICT (user_id, card_id) DO NOTHING`, realID, guestID); err != nil {
+		return err
+	}
+	// 3) 阅读进度：取大
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO reading_progress (user_id, card_id, max_pct, dwell_ms, completed_at, updated_at)
+		SELECT $1, card_id, max_pct, dwell_ms, completed_at, updated_at
+		  FROM reading_progress WHERE user_id=$2
+		ON CONFLICT (user_id, card_id) DO UPDATE SET
+			max_pct = GREATEST(reading_progress.max_pct, EXCLUDED.max_pct),
+			dwell_ms = GREATEST(reading_progress.dwell_ms, EXCLUDED.dwell_ms),
+			completed_at = COALESCE(reading_progress.completed_at, EXCLUDED.completed_at)`,
+		realID, guestID); err != nil {
+		return err
+	}
+	// 4) 投票
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO user_card_polls (user_id, card_id, block_id, option_key, voted_at)
+		SELECT $1, card_id, block_id, option_key, voted_at FROM user_card_polls WHERE user_id=$2
+		ON CONFLICT (user_id, block_id) DO NOTHING`, realID, guestID); err != nil {
+		return err
+	}
+	// 5) 标记游客已合并
+	if _, err := tx.ExecContext(ctx, `UPDATE users SET merged_into=$1 WHERE id=$2`, realID, guestID); err != nil {
+		return err
+	}
+	return tx.Commit()
+}

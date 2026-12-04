@@ -1,0 +1,348 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Topic Content Page — Web (1440×1024)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'zhihu-blue': '#0084FF',
+        'zhihu-blue-tint': '#ECF4FF',
+        'primary': '#0075E4',
+        'primary-text': '#006CD1',
+        'on-primary': '#FFFFFF',
+        'surface': '#F7F8FA',
+        'on-surface': '#1A1A1A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#1A1A1A',
+        'on-surface-variant': '#646464',
+        'outline': '#E8EBF0',
+        'outline-strong': '#D5DAE2',
+        'grade-verified': '#1F7A5A',
+        'grade-consensus': '#2F6BFF',
+        'grade-contested': '#C77A00',
+        'grade-speculative': '#7A5AF8',
+        'grade-legend': '#8A8F99',
+        'grade-fiction': '#D94F8A',
+      },
+      borderRadius: {
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'space-4': '4px',
+        'space-8': '8px',
+        'space-12': '12px',
+        'space-16': '16px',
+        'space-24': '24px',
+        'space-32': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Noto Sans SC"', 'sans-serif'],
+        'title': ['"Noto Sans SC"', 'sans-serif'],
+        'body': ['"Noto Sans SC"', 'sans-serif'],
+        'label': ['"Noto Sans SC"', 'sans-serif'],
+        'caption': ['"Noto Sans SC"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'card-flip': '650ms',
+        'card-expand': '420ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'card-flip': '0ms',
+        'card-expand': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'card-flip': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'card-expand': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+
+    .card-origin-hero {
+      background-color: #FFFFFF;
+      background-image:
+        radial-gradient(rgba(26, 26, 26, 0.02) 0.6px, transparent 0.6px),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(247, 248, 250, 0.45) 100%);
+      background-size: 6px 6px, 100% 100%;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.96),
+        0 10px 28px -12px rgba(26, 26, 26, 0.06);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- 1) Top Bar with Back/Close and Small Card-Origin Label -->
+  <header class="sticky top-0 z-20 bg-surface-card border-b border-outline px-space-32 py-space-12">
+    <div class="max-w-[1060px] mx-auto flex items-center justify-between">
+      <button type="button" aria-label="收起返回今日探索卡" class="inline-flex items-center gap-space-8 min-h-[44px] px-space-16 rounded-md border border-outline bg-surface text-on-surface font-label text-label-md hover:border-zhihu-blue hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close_fullscreen</span>
+        <span data-design-text-token="label-md">收起返回今日卡</span>
+      </button>
+
+      <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">
+        来自今日探索卡 · NO. 042 · 2026.12.03
+      </span>
+    </div>
+  </header>
+
+  <!-- Web Layout: Centered Content (max-width 720px) + Calm Side Rail (280px) -->
+  <main class="flex-1 w-full max-w-[1060px] mx-auto px-space-32 py-space-32 grid grid-cols-1 lg:grid-cols-[720px_280px] gap-space-32 items-start">
+
+    <!-- Main 720px Editorial Reading Column -->
+    <article class="flex flex-col gap-space-24">
+
+      <!-- Card-Origin Top Hero (Subtle trace of the unfolded exploration card) -->
+      <section class="card-origin-hero rounded-lg border border-outline p-space-32 flex flex-col gap-space-16">
+        <!-- 2) Hook headline -->
+        <h1 class="font-headline text-headline-lg text-on-surface text-balance" data-design-text-token="headline-lg">
+          为什么「心流」往往发生在任务难度略高于能力 4% 的时刻？
+        </h1>
+
+        <!-- 3) Grade badge + source badge row -->
+        <div class="flex flex-wrap items-center gap-space-8">
+          <span class="inline-flex items-center gap-space-8 px-space-12 py-space-4 rounded-md bg-surface border border-outline font-caption text-caption">
+            <svg class="text-grade-verified" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="currentColor"></rect></svg>
+            <span class="text-on-surface" data-design-text-token="caption">实证</span>
+          </span>
+          <span class="inline-flex items-center px-space-12 py-space-4 rounded-md bg-surface border border-outline font-caption text-caption text-on-surface-variant" data-design-text-token="caption">
+            知乎专业编辑部核查 · 认知科学
+          </span>
+        </div>
+
+        <!-- 4) Short intro paragraph -->
+        <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+          1975 年，心理学家米哈里·契克森米哈伊提出「心流（Flow）」概念时注意到一个反直觉的现象：人们最专注、最愉悦的时刻，很少出现在完全轻松的休息中，而总在「勉强够得着」的高强度挑战里出现。
+        </p>
+      </section>
+
+      <!-- 5) Embedded interaction section (styled as part of the card) -->
+      <section aria-label="思考互动" class="rounded-lg border border-outline bg-surface-card p-space-24 flex flex-col gap-space-16">
+        <p class="font-caption text-caption text-primary-text" data-design-text-token="caption">卡片内嵌思考 · 选一项直觉</p>
+        <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">
+          练习一项新技能时，哪种难度设定最容易让你忘记时间？
+        </h2>
+
+        <div class="grid grid-cols-1 gap-space-8" role="radiogroup" aria-label="难度选择">
+          <button type="button" onclick="selectWebDecision(&#39;low&#39;)" data-web-choice="low" class="web-choice text-left min-h-[44px] px-space-16 py-space-12 rounded-md border border-outline bg-surface text-on-surface font-body text-body-md hover:border-zhihu-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+            <span data-design-text-token="body-md">A. 低于当前能力 15%，轻松完成</span>
+          </button>
+          <button type="button" onclick="selectWebDecision(&#39;optimal&#39;)" data-web-choice="optimal" class="web-choice text-left min-h-[44px] px-space-16 py-space-12 rounded-md border border-zhihu-blue bg-zhihu-blue-tint text-on-surface font-body text-body-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+            <span data-design-text-token="body-md">B. 高于当前能力约 4%，需要全力以赴</span>
+          </button>
+          <button type="button" onclick="selectWebDecision(&#39;high&#39;)" data-web-choice="high" class="web-choice text-left min-h-[44px] px-space-16 py-space-12 rounded-md border border-outline bg-surface text-on-surface font-body text-body-md hover:border-zhihu-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+            <span data-design-text-token="body-md">C. 高于当前能力 30%，充满未知挑战</span>
+          </button>
+        </div>
+
+        <!-- 6) Reveal / result section -->
+        <div class="pt-space-16 border-t border-outline flex flex-col gap-space-8">
+          <p id="web-reveal-title" class="font-label text-label-md text-primary-text" data-design-text-token="label-md">实验结果吻合：4% 是最佳张力区间</p>
+          <p id="web-reveal-body" class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+            当挑战仅高出能力约 4% 时，工作记忆被完全占满，内侧前额叶皮层（负责自我评判与焦虑的脑区）活动暂时下调，执行控制网络接管注意力。
+          </p>
+        </div>
+      </section>
+
+      <!-- 7) Key conclusions with per-sentence grade tags -->
+      <section aria-label="核心结论与分级标注" class="rounded-lg border border-outline bg-surface-card p-space-24 flex flex-col gap-space-16">
+        <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">核心结论（逐句可信度标注）</h2>
+
+        <div class="flex flex-col gap-space-16">
+          <div class="flex items-start gap-space-12 pb-space-16 border-b border-outline">
+            <span class="shrink-0 inline-flex items-center gap-space-8 px-space-12 py-space-4 rounded-md bg-surface border border-outline font-caption text-caption">
+              <svg class="text-grade-verified" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="currentColor"></rect></svg>
+              <span class="text-on-surface" data-design-text-token="caption">实证</span>
+            </span>
+            <p class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+              心流状态下，前额叶皮层背外侧与内侧活动呈现「瞬态低额叶」特征，时间知觉明显压缩。
+            </p>
+          </div>
+
+          <div class="flex items-start gap-space-12 pb-space-16 border-b border-outline">
+            <span class="shrink-0 inline-flex items-center gap-space-8 px-space-12 py-space-4 rounded-md bg-surface border border-outline font-caption text-caption">
+              <svg class="text-grade-consensus" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="currentColor"></rect></svg>
+              <span class="text-on-surface" data-design-text-token="caption">共识</span>
+            </span>
+            <p class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+              清晰、即时的反馈闭环与略高于现有技能的挑战，是触发心流的两个必要条件。
+            </p>
+          </div>
+
+          <div class="flex items-start gap-space-12">
+            <span class="shrink-0 inline-flex items-center gap-space-8 px-space-12 py-space-4 rounded-md bg-surface border border-outline font-caption text-caption">
+              <svg class="text-grade-contested" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="2" y="2" width="8" height="8" rx="1" stroke="currentColor" stroke-width="1.75"></rect></svg>
+              <span class="text-on-surface" data-design-text-token="caption">争议</span>
+            </span>
+            <p class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+              「4%」这一具体比例来自部分运动与学习实验的经验估计，不同复杂任务之间仍存在个体差异。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8) "查看溯源 / View sources" entry with short source summary -->
+      <section id="web-sources-section" aria-label="文献溯源" class="rounded-lg border border-outline bg-surface-card p-space-24 flex flex-col gap-space-12">
+        <div class="flex items-center justify-between gap-space-16">
+          <div>
+            <h2 class="font-headline text-title-sm text-on-surface" data-design-text-token="title-sm">查看溯源 / View sources</h2>
+            <p class="font-body text-body-sm text-on-surface-variant mt-space-4" data-design-text-token="body-sm">
+              本卡结论基于 2 篇经同行评审的认知神经科学文献，由知乎专业编辑部完成交叉核查。
+            </p>
+          </div>
+          <button type="button" onclick="toggleWebSources()" class="shrink-0 min-h-[44px] px-space-16 rounded-md border border-outline bg-surface text-primary-text font-label text-label-md hover:border-zhihu-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+            <span id="web-src-btn-text" data-design-text-token="label-md">展开文献</span>
+          </button>
+        </div>
+
+        <div id="web-sources-detail" class="pt-space-12 border-t border-outline flex flex-col gap-space-8">
+          <p class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">
+            1. Dietrich, A. (2004). Neurocognitive mechanisms underlying the experience of flow. Consciousness and Cognition, 13(4), 746–761.
+          </p>
+          <p class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">
+            2. Csikszentmihalyi, M. (1990). Flow: The Psychology of Optimal Experience. Harper &amp; Row.
+          </p>
+        </div>
+      </section>
+
+      <!-- 9) Bottom actions: 收藏 and 查看溯源 -->
+      <footer class="pt-space-8 flex items-center justify-between gap-space-16">
+        <button id="web-bookmark-btn" type="button" onclick="toggleWebBookmark()" aria-pressed="false" class="inline-flex items-center justify-center gap-space-8 min-h-[48px] px-space-24 rounded-md border border-outline bg-surface-card text-on-surface font-label text-label-md hover:border-zhihu-blue hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">bookmark</span>
+          <span id="web-bookmark-label" data-design-text-token="label-md">收藏</span>
+        </button>
+
+        <button type="button" onclick="document.getElementById(&#39;web-sources-section&#39;).scrollIntoView({ behavior: &#39;smooth&#39; })" class="inline-flex items-center justify-center gap-space-8 min-h-[48px] px-space-24 rounded-md bg-primary text-on-primary font-label text-label-md hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu_book</span>
+          <span data-design-text-token="label-md">查看溯源</span>
+        </button>
+      </footer>
+
+    </article>
+
+    <!-- Calm Side Rail (280px) for Grade & Source Context -->
+    <aside aria-label="可信度与来源说明" class="bg-surface-card border border-outline rounded-lg p-space-24 flex flex-col gap-space-24 lg:sticky lg:top-[84px]">
+      <div class="flex flex-col gap-space-8">
+        <p class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">卡片原始分级</p>
+        <div class="flex items-center gap-space-8">
+          <span class="inline-flex items-center gap-space-8 px-space-12 py-space-4 rounded-md bg-surface border border-outline font-caption text-caption">
+            <svg class="text-grade-verified" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="currentColor"></rect></svg>
+            <span class="text-on-surface" data-design-text-token="caption">实证</span>
+          </span>
+        </div>
+        <p class="font-body text-body-sm text-on-surface-variant mt-space-4 text-pretty" data-design-text-token="body-sm">
+          核心机制拥有脑成像与行为实验双重支持，局部经验比例仍存在讨论空间。
+        </p>
+      </div>
+
+      <div class="pt-space-16 border-t border-outline flex flex-col gap-space-8">
+        <p class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">来源与核查</p>
+        <p class="font-label text-label-md text-on-surface" data-design-text-token="label-md">知乎专业编辑部</p>
+        <p class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">核查日期：2026.12.02</p>
+      </div>
+
+      <div class="pt-space-16 border-t border-outline flex flex-col gap-space-8">
+        <p class="font-caption text-caption text-on-surface-variant" data-design-text-token="caption">阅读边界</p>
+        <p class="font-caption text-caption text-on-surface-variant text-pretty" data-design-text-token="caption">
+          本页由今日探索卡展开而成，不含评论区或「下一张」连续推送。
+        </p>
+      </div>
+    </aside>
+
+  </main>
+
+  <script>
+    var webBookmarked = false;
+
+    function selectWebDecision(choice) {
+      document.querySelectorAll('.web-choice').forEach(function (btn) {
+        var active = btn.getAttribute('data-web-choice') === choice;
+        if (active) {
+          btn.classList.add('border-zhihu-blue', 'bg-zhihu-blue-tint');
+          btn.classList.remove('border-outline', 'bg-surface');
+        } else {
+          btn.classList.remove('border-zhihu-blue', 'bg-zhihu-blue-tint');
+          btn.classList.add('border-outline', 'bg-surface');
+        }
+      });
+
+      var title = document.getElementById('web-reveal-title');
+      var body = document.getElementById('web-reveal-body');
+      if (choice === 'low') {
+        title.textContent = '较低难度容易引发「走神」';
+        body.textContent = '当任务低于能力 15% 时，工作记忆未被占满，大脑默认模式网络（DMN）接管，反而容易分心或感到无聊。';
+      } else if (choice === 'optimal') {
+        title.textContent = '实验结果吻合：4% 是最佳张力区间';
+        body.textContent = '当挑战仅高出能力约 4% 时，工作记忆被完全占满，内侧前额叶皮层（负责自我评判与焦虑的脑区）活动暂时下调，执行控制网络接管注意力。';
+      } else {
+        title.textContent = '过高难度容易触发焦虑反应';
+        body.textContent = '超出能力 30% 时，不确定性与挫败感会激活杏仁核，使注意力从任务本身转向对失败的担忧。';
+      }
+    }
+
+    function toggleWebSources() {
+      var detail = document.getElementById('web-sources-detail');
+      var label = document.getElementById('web-src-btn-text');
+      if (detail.classList.contains('hidden')) {
+        detail.classList.remove('hidden');
+        label.textContent = '收起文献';
+      } else {
+        detail.classList.add('hidden');
+        label.textContent = '展开文献';
+      }
+    }
+
+    function toggleWebBookmark() {
+      webBookmarked = !webBookmarked;
+      var btn = document.getElementById('web-bookmark-btn');
+      var label = document.getElementById('web-bookmark-label');
+      if (webBookmarked) {
+        btn.setAttribute('aria-pressed', 'true');
+        btn.classList.add('border-zhihu-blue', 'bg-zhihu-blue-tint', 'text-primary-text');
+        label.textContent = '已收藏';
+      } else {
+        btn.setAttribute('aria-pressed', 'false');
+        btn.classList.remove('border-zhihu-blue', 'bg-zhihu-blue-tint', 'text-primary-text');
+        label.textContent = '收藏';
+      }
+    }
+  </script>
+
+
+</body></html>
