@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/kanshan/exploration-card/server/internal/domain"
-	"github.com/kanshan/exploration-card/server/internal/store"
+	"github.com/afine907/zhihu-exploration-card/server/internal/domain"
+	"github.com/afine907/zhihu-exploration-card/server/internal/store"
 )
 
 type cardSpec struct {

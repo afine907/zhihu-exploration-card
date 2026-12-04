@@ -11,9 +11,9 @@ import (
 	"os"
 	"sync/atomic"
 
+	"github.com/afine907/zhihu-exploration-card/server/internal/domain"
+	"github.com/afine907/zhihu-exploration-card/server/internal/store"
 	_ "github.com/glebarez/sqlite"
-	"github.com/kanshan/exploration-card/server/internal/domain"
-	"github.com/kanshan/exploration-card/server/internal/store"
 )
 
 // dbSeq 保证同进程内每个内存库名唯一（见 NewInMemory 的 BUG-7 注释）。

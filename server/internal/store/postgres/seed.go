@@ -3,8 +3,8 @@ package postgres
 import (
 	"context"
 
-	"github.com/kanshan/exploration-card/server/internal/domain"
-	"github.com/kanshan/exploration-card/server/internal/store"
+	"github.com/afine907/zhihu-exploration-card/server/internal/domain"
+	"github.com/afine907/zhihu-exploration-card/server/internal/store"
 )
 
 // ---------- 内容装载（Seeder 端口）----------

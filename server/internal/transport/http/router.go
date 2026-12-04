@@ -8,12 +8,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/afine907/zhihu-exploration-card/server/internal/service/card"
+	"github.com/afine907/zhihu-exploration-card/server/internal/service/today"
+	"github.com/afine907/zhihu-exploration-card/server/internal/service/trajectory"
+	"github.com/afine907/zhihu-exploration-card/server/internal/store"
+	"github.com/afine907/zhihu-exploration-card/server/internal/zhihu"
 	"github.com/gin-gonic/gin"
-	"github.com/kanshan/exploration-card/server/internal/service/card"
-	"github.com/kanshan/exploration-card/server/internal/service/today"
-	"github.com/kanshan/exploration-card/server/internal/service/trajectory"
-	"github.com/kanshan/exploration-card/server/internal/store"
-	"github.com/kanshan/exploration-card/server/internal/zhihu"
 )
 
 // Deps 路由依赖。

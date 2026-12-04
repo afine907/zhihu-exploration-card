@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/afine907/zhihu-exploration-card/server/internal/store"
 	_ "github.com/jackc/pgx/v5/stdlib"
-	"github.com/kanshan/exploration-card/server/internal/store"
 )
 
 // Repo 是 PostgreSQL 实现。

@@ -7,9 +7,9 @@
 #     不需要 Nginx 反代、不需要 CORS、不需要在构建期注入任何域名。
 #
 # 构建（上下文必须是仓库根目录）：
-#   docker build -f deploy/Dockerfile -t exploration-card:latest .
+#   docker build -f deploy/Dockerfile -t zhihu-exploration-card:latest .
 # 运行：
-#   docker run --rm -p 8080:8080 -e STORAGE=sqlite exploration-card:latest
+#   docker run --rm -p 8080:8080 -e STORAGE=sqlite zhihu-exploration-card:latest
 #
 # 云托管要求：镜像 amd64、容器监听端口与 --port 一致（默认 8080）。
 

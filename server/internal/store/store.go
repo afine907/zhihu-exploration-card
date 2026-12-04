@@ -6,7 +6,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/kanshan/exploration-card/server/internal/domain"
+	"github.com/afine907/zhihu-exploration-card/server/internal/domain"
 )
 
 // Repo 聚合仓储。TDD 阶段先定义接口，实现由适配器补。

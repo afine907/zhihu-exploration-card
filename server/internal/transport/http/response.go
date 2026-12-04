@@ -4,9 +4,9 @@ package httpapi
 import (
 	"net/http"
 
+	"github.com/afine907/zhihu-exploration-card/server/internal/domain"
+	"github.com/afine907/zhihu-exploration-card/server/internal/store"
 	"github.com/gin-gonic/gin"
-	"github.com/kanshan/exploration-card/server/internal/domain"
-	"github.com/kanshan/exploration-card/server/internal/store"
 )
 
 // Envelope 统一响应包（技术方案 4.0）。

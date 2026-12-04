@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 
-	"github.com/kanshan/exploration-card/server/internal/domain"
+	"github.com/afine907/zhihu-exploration-card/server/internal/domain"
 )
 
 // UpdateUserProfile 刷新昵称/头像；空字符串表示「上游没给」，保留原值。

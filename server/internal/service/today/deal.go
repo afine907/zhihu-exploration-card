@@ -3,7 +3,7 @@ package today
 import (
 	"sort"
 
-	"github.com/kanshan/exploration-card/server/internal/domain"
+	"github.com/afine907/zhihu-exploration-card/server/internal/domain"
 )
 
 // deal 从当日池中选出「seq 最小且该用户未抽过」的一张。

@@ -1,6 +1,10 @@
 # 部署到腾讯云开发 CloudBase
 
-本项目是「Go API + React 静态产物」的一体化应用，部署形态选择 **云托管（CloudBase Run）+ CloudBase PostgreSQL**：
+本项目是「Go API + React 静态产物」的一体化应用，部署形态选择 **云托管（CloudBase Run）+ CloudBase 自带的托管 PostgreSQL**：
+
+> **数据库不自建。** 直接用环境提供的托管 PostgreSQL 实例（租户隔离、自动备份、连接地址由控制台下发），
+> 不要在云托管里跑 `postgres` 镜像、也不要单独买一台机自己装库 —— 那样既丢了托管库的隔离与运维能力，
+> 还要自己处理持久化与备份。本仓库 `deploy/compose.yaml` 里的 `db` 服务**只用于本机开发**。
 
 - 前端 `client.ts` 的 `BASE` 固定为同源相对路径 `/api/v1`，所以**单容器、单端口**即可，不需要 Nginx 反代，也不需要 CORS；
 - 后端原生支持 `WEB_DIR` 同源托管静态文件，`Dockerfile` 已把前端产物和 Go 二进制打进同一个镜像；
@@ -49,11 +53,13 @@ tcb login --cloudbase-api-key -e <envId>
 
 国内站 / 国际站账号体系独立，选错的表现是「登录成功但看不到环境」。本项目按国内站（`cloud.tencent.com`）编写。
 
-## 2. 准备数据库
+## 2. 准备数据库（使用环境自带的托管 PG）
 
-环境必须是 **PostgreSQL 模式**（创建环境时选择 PostgreSQL 数据库；PG 模式仅新环境支持，存量环境不能升级）。
+环境必须是 **PostgreSQL 模式**：创建环境时选择 PostgreSQL 数据库，平台会自动开通一个托管 PostgreSQL 实例，
+每个环境独立、租户隔离，**不需要我们创建实例、建库或跑任何数据库容器**。PG 模式仅新环境支持，存量传统模式环境不能升级。
 
-在控制台 **数据库 → 连接信息** 拿到 host / port / database / user / password。两种填法二选一：
+在控制台 **数据库 → 连接信息** 拿到 host / port / database / user / password（这些是平台下发到该环境的独占连接信息）。
+业务表由服务启动时的自动迁移创建，不需要提前执行 SQL。两种填法二选一：
 
 ```bash
 # A. 单个 DSN（推荐，ConfigFromEnv 里 DSN 优先级最高）
@@ -73,10 +79,10 @@ PGHOST=... PGPORT=5432 PGUSER=... PGPASSWORD=... PGDATABASE=... PGSSLMODE=requir
 
 ```bash
 # 构建（上下文必须是仓库根目录）
-docker build -f Dockerfile -t exploration-card:latest .
+docker build -f Dockerfile -t zhihu-exploration-card:latest .
 
 # 用 SQLite 快速起一个，确认镜像本身没问题
-docker run --rm -p 8080:8080 -e STORAGE=sqlite exploration-card:latest
+docker run --rm -p 8080:8080 -e STORAGE=sqlite zhihu-exploration-card:latest
 curl -s localhost:8080/healthz        # ok
 ```
 
@@ -89,7 +95,7 @@ curl -s localhost:8080/healthz        # ok
 ```bash
 tcb cloudrun deploy \
   -e <envId> \
-  -s exploration-card \
+  -s zhihu-exploration-card \
   --source . \
   --port 8080 \
   --env-params '{
@@ -147,8 +153,8 @@ bash scripts/e2e_smoke.sh "$BASE"   # 24 项联调断言，脚本会自动带 Or
 | `PORT` | `8080` | 与 `--port` 一致 |
 | `FIXED_NOW` | 留空 | 演示用固定时钟，生产不要设 |
 | `ZHIHU_OAUTH_APP_ID` / `ZHIHU_OAUTH_APP_KEY` | 见 `internal/zhihu/config.go` 内置值 | 知乎 OAuth 凭证；环境变量优先级更高 |
-| `ZHIHU_ACCESS_SECRET` | 同上 | 读取授权用户的关注/创作必需 |
-| `ZHIHU_OAUTH_REDIRECT_URI` | 留空 | 留空自动用 `https://<服务域名>/api/v1/auth/zhihu/callback`；网关改写 Host 时必须显式指定 |
+| `ZHIHU_ACCESS_SECRET` | 同上 | 读取授权用户的关注/创作必需；**不要提交真实值** |
+| `ZHIHU_OAUTH_REDIRECT_URI` | `https://<服务域名>/api/v1/auth/zhihu/callback` | 必须与知乎开放平台登记的回调地址**完全一致**；留空会按请求 Host 推导，网关改写 Host 时必须显式指定 |
 
 > 知乎 OAuth 的回调地址必须与知乎侧登记值一致。云托管默认域名每次新建服务会变，
 > 换域名后要同步改知乎登记值，或用 `ZHIHU_OAUTH_REDIRECT_URI` + 自定义域名固定下来。
@@ -183,7 +189,7 @@ tcb cloudrun deploy ... --traffic   # 发布新版本但不切流量
 
 ```bash
 tcb login --apiKeyId "$SECRET_ID" --apiKey "$SECRET_KEY"
-tcb cloudrun deploy -e "$ENV_ID" -s exploration-card --source . --port 8080 \
+tcb cloudrun deploy -e "$ENV_ID" -s zhihu-exploration-card --source . --port 8080 \
   --env-params "$ENV_PARAMS_JSON" --force --yes --wait
 ```
 

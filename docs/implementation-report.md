@@ -1,7 +1,7 @@
 # 探索卡 功能实现报告
 
 > 依据：`exploration_card_tech_design.md` v0.2（技术方案）
-> 实现：`exploration-card/`（Go 1.22 + Gin 后端 / React 18 + TS 前端）
+> 实现：`zhihu-exploration-card/`（Go 1.22 + Gin 后端 / React 18 + TS 前端）
 > 方法：TDD（先写失败测试 → 实现 → 转绿 → 回归）
 
 ---
@@ -151,12 +151,12 @@ v0.2 把「每日单卡」改成「不限次数抽新卡」，这一改动把幂
 
 ```bash
 # 测试
-cd exploration-card/server && go test ./... -count=1     # 44 passed
-cd exploration-card/web && npx vitest run                # 24 passed
-cd exploration-card/web && npm run typecheck             # 0 error
+cd zhihu-exploration-card/server && go test ./... -count=1     # 44 passed
+cd zhihu-exploration-card/web && npx vitest run                # 24 passed
+cd zhihu-exploration-card/web && npm run typecheck             # 0 error
 
 # 联调（单端口，后端托管前端产物）
-cd exploration-card/web && npm run build
+cd zhihu-exploration-card/web && npm run build
 cd ../server && go run ./cmd/api -addr 127.0.0.1:8788 \
   -fixed-now "2026-12-04T10:00:00+08:00" -web "../web/dist"
 bash ../scripts/e2e_smoke.sh http://127.0.0.1:8788        # 24/0

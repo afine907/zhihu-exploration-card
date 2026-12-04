@@ -10,7 +10,7 @@
 #   - PG 数据放具名 volume，`down` 不清数据，`down -v` 才重置。
 #   - 端口一律绑定 127.0.0.1，避免把开发库暴露到局域网。
 
-name: exploration-card
+name: zhihu-exploration-card
 
 services:
   db:
@@ -45,7 +45,7 @@ services:
       dockerfile: deploy/server.Dockerfile
       args:
         GOPROXY: ${GOPROXY:-https://goproxy.cn,direct}
-    image: exploration-card-api:local
+    image: zhihu-exploration-card-api:local
     restart: unless-stopped
     depends_on:
       db:
@@ -81,7 +81,7 @@ services:
       # 上下文用仓库根目录：web.Dockerfile 里要同时 COPY web/ 源码与 deploy/nginx.conf
       context: ..
       dockerfile: deploy/web.Dockerfile
-    image: exploration-card-web:local
+    image: zhihu-exploration-card-web:local
     restart: unless-stopped
     depends_on:
       api:

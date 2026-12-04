@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/afine907/zhihu-exploration-card/server/internal/domain"
+	"github.com/afine907/zhihu-exploration-card/server/internal/zhihu"
 	"github.com/gin-gonic/gin"
-	"github.com/kanshan/exploration-card/server/internal/domain"
-	"github.com/kanshan/exploration-card/server/internal/zhihu"
 )
 
 // ZhihuProvider 是传输层对知乎客户端的依赖（便于用假实现测回调流程）。

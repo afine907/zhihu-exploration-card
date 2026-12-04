@@ -6,8 +6,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/kanshan/exploration-card/server/internal/domain"
-	"github.com/kanshan/exploration-card/server/internal/store"
+	"github.com/afine907/zhihu-exploration-card/server/internal/domain"
+	"github.com/afine907/zhihu-exploration-card/server/internal/store"
 )
 
 // 查询约定：

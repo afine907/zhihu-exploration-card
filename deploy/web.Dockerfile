@@ -2,7 +2,7 @@
 #
 # 构建上下文是仓库根目录（不是 web/），这样 nginx.conf 和 web/ 源码
 # 都在同一上下文里，不会被 COPY 到上下文之外的路径卡住：
-#   docker build -f deploy/web.Dockerfile -t exploration-card-web:latest .
+#   docker build -f deploy/web.Dockerfile -t zhihu-exploration-card-web:latest .
 #
 # 为什么用 Nginx 而不是让 Go 一并托管：
 #   - 静态资源压缩、缓存头、Range 由 Nginx 处理更成熟

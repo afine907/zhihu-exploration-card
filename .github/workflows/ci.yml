@@ -67,6 +67,6 @@ jobs:
           context: .
           file: Dockerfile
           push: false
-          tags: exploration-card:ci
+          tags: zhihu-exploration-card:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kanshan/exploration-card/server/internal/domain"
+	"github.com/afine907/zhihu-exploration-card/server/internal/domain"
 )
 
 func TestZhihuAccountUpsertAndGet(t *testing.T) {

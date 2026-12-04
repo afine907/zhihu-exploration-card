@@ -22,13 +22,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/kanshan/exploration-card/server/internal/seed"
-	"github.com/kanshan/exploration-card/server/internal/service/today"
-	"github.com/kanshan/exploration-card/server/internal/store"
-	pgstore "github.com/kanshan/exploration-card/server/internal/store/postgres"
-	sqlitestore "github.com/kanshan/exploration-card/server/internal/store/sqlite"
-	httpapi "github.com/kanshan/exploration-card/server/internal/transport/http"
-	"github.com/kanshan/exploration-card/server/internal/zhihu"
+	"github.com/afine907/zhihu-exploration-card/server/internal/seed"
+	"github.com/afine907/zhihu-exploration-card/server/internal/service/today"
+	"github.com/afine907/zhihu-exploration-card/server/internal/store"
+	pgstore "github.com/afine907/zhihu-exploration-card/server/internal/store/postgres"
+	sqlitestore "github.com/afine907/zhihu-exploration-card/server/internal/store/sqlite"
+	httpapi "github.com/afine907/zhihu-exploration-card/server/internal/transport/http"
+	"github.com/afine907/zhihu-exploration-card/server/internal/zhihu"
 )
 
 func envBool(key string, def bool) bool {
@@ -132,7 +132,7 @@ func main() {
 	}
 
 	go func() {
-		log.Printf("exploration-card api listening on http://%s (storage=%s, bizDate=%s, version=%s, commit=%s, built=%s)",
+		log.Printf("zhihu-exploration-card api listening on http://%s (storage=%s, bizDate=%s, version=%s, commit=%s, built=%s)",
 			*addr, st.name, bizDate, version, commit, buildTime)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatalf("serve: %v", err)

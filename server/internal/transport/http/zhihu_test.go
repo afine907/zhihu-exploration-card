@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kanshan/exploration-card/server/internal/domain"
-	sqlitestore "github.com/kanshan/exploration-card/server/internal/store/sqlite"
-	"github.com/kanshan/exploration-card/server/internal/zhihu"
+	"github.com/afine907/zhihu-exploration-card/server/internal/domain"
+	sqlitestore "github.com/afine907/zhihu-exploration-card/server/internal/store/sqlite"
+	"github.com/afine907/zhihu-exploration-card/server/internal/zhihu"
 )
 
 // fakeZhihu 替换真实知乎客户端：回调流程与错误映射可以脱离外网验证。

@@ -1,7 +1,7 @@
 # 后端镜像：多阶段构建，产物为静态链接的单二进制。
 #
 # 构建：
-#   docker build -f deploy/server.Dockerfile -t exploration-card-api:latest .
+#   docker build -f deploy/server.Dockerfile -t zhihu-exploration-card-api:latest .
 # 说明：
 #   - 构建阶段用 GOPROXY 显式指定国内镜像。默认的 proxy.golang.org 在本机网络下不可达，
 #     若用默认值，构建会卡在拉包而不是给出明确错误。

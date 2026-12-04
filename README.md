@@ -104,8 +104,8 @@ cd ../server && go run ./cmd/api -storage sqlite -web ../web/dist -addr 127.0.0.
 ## 测试
 
 ```bash
-cd server && go test ./... -count=1        # 后端 44 用例
-cd web && npx vitest run                   # 前端 28 用例
+cd server && go test ./... -count=1        # 后端 79 个测试函数（6 个包全绿）
+cd web && npx vitest run                   # 前端 31 用例
 cd web && npm run typecheck                # tsc --noEmit
 
 # 前后端联调验收（需先起一个在 8788 监听的服务）
@@ -133,11 +133,12 @@ docker compose -f deploy/compose.yaml --env-file deploy/.env up -d --build
 单镜像即可上线：前端产物与 API 同进程，同源，因此无需反代与 CORS。
 
 ```bash
-docker build -t exploration-card:latest .
-tcb cloudrun deploy -e <envId> -s exploration-card --source . --port 8080 --force --yes --wait
+docker build -t zhihu-exploration-card:latest .
+tcb cloudrun deploy -e <envId> -s zhihu-exploration-card --source . --port 8080 --force --yes --wait
 ```
 
-数据库、环境变量、域名与排查步骤见 **[docs/cloudbase-deploy.md](docs/cloudbase-deploy.md)**。
+数据库直接使用环境自带的托管 PostgreSQL（租户隔离，无需自建实例），表结构由服务启动时自动迁移创建。
+环境变量、域名与排查步骤见 **[docs/cloudbase-deploy.md](docs/cloudbase-deploy.md)**。
 
 ## 已知边界
 

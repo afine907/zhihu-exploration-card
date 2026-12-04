@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/kanshan/exploration-card/server/internal/domain"
-	sqlitestore "github.com/kanshan/exploration-card/server/internal/store/sqlite"
+	"github.com/afine907/zhihu-exploration-card/server/internal/domain"
+	sqlitestore "github.com/afine907/zhihu-exploration-card/server/internal/store/sqlite"
 )
 
 func setup(t *testing.T) (*sqlitestore.Repo, *Svc, int64) {

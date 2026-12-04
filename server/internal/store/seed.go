@@ -3,7 +3,7 @@ package store
 import (
 	"context"
 
-	"github.com/kanshan/exploration-card/server/internal/domain"
+	"github.com/afine907/zhihu-exploration-card/server/internal/domain"
 )
 
 // SeedCard 是装载演示/测试内容的入参。放在 store 包是为了让 seed 包

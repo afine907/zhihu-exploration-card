@@ -37,8 +37,8 @@
 | 常量 / 环境变量 | 说明 |
 |---|---|
 | `BuiltinAppID` / `ZHIHU_OAUTH_APP_ID` | OAuth App ID（可公开） |
-| `BuiltinAppKey` / `ZHIHU_OAUTH_APP_KEY` | OAuth App Key，**只在后端换取 token 时使用** |
-| `BuiltinAccessSecret` / `ZHIHU_ACCESS_SECRET` | 开放平台 Access Secret，读取「关注的人 / 创作」必需 |
+| `BuiltinAppKey` / `ZHIHU_OAUTH_APP_KEY` | OAuth App Key，**只在后端换取 token 时使用**（待填写） |
+| `BuiltinAccessSecret` / `ZHIHU_ACCESS_SECRET` | 开放平台 Access Secret，读取「关注的人 / 创作」必需；已内置并实测可用 |
 | `ZHIHU_OAUTH_REDIRECT_URI` | 可选。留空时按请求 `X-Forwarded-Proto` + `Host` 自动推导为 `<origin>/api/v1/auth/zhihu/callback` |
 | `ZHIHU_OPENAPI_BASE` / `ZHIHU_API_GATEWAY` | 可选。指向 mock 服务，测试用 |
 
@@ -111,6 +111,7 @@ curl -s 'localhost:8787/api/v1/auth/zhihu/callback?authorization_code=fake&forma
 
 真实授权需要：有效 `app_key` + 与登记值一致的 `redirect_uri`（公网 HTTPS）。
 自动化测试用 `fakeZhihu`（`internal/transport/http/zhihu_test.go`）覆盖回调与错误映射，不依赖外网。
+需要打真实接口时用 `ZHIHU_LIVE=1 go test ./internal/zhihu -run TestLiveFollowees -v`（会消耗一次用户数据额度）。
 
 ## 7. 已知边界
 

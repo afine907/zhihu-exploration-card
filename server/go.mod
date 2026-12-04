@@ -1,4 +1,4 @@
-module github.com/kanshan/exploration-card/server
+module github.com/afine907/zhihu-exploration-card/server
 
 go 1.22
 

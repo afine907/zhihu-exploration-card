@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/afine907/zhihu-exploration-card/server/internal/domain"
 	"github.com/gin-gonic/gin"
-	"github.com/kanshan/exploration-card/server/internal/domain"
 )
 
 // ---------- 认证 ----------
