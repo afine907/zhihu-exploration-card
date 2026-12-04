@@ -37,7 +37,7 @@ npm run dev                                # Vite 5173，/api 代理到 127.0.0.
 ```bash
 cd web && npm run build
 cd ../server && go run ./cmd/api -storage sqlite -web ../web/dist -addr 127.0.0.1:8788
-bash scripts/e2e_smoke.sh http://127.0.0.1:8788     # 24 项接口断言，可重复执行
+bash scripts/e2e_smoke.sh http://127.0.0.1:8788     # 接口断言（含 20 抽 + 抽空 40904），可重复执行
 bash scripts/verify_all.sh <impl> <design-ref>      # 后端+前端+e2e+视觉+双端旅程
 ```
 
@@ -67,7 +67,7 @@ domain：纯实体、枚举、错误，不依赖 Gin/DB
 - **端口/适配器**：`internal/store/store.go` 定义唯一的 `Repo` 接口，`postgres` 与 `sqlite` 两套实现；service 与 transport 只依赖端口，换库不改上层。SQLite 用纯 Go 驱动（真实 SQL/唯一约束/事务），不是 mock。
 - **装配**：`cmd/api/main.go` 的 `buildStack` 按 `STORAGE` 选适配器，并把会话与幂等存储一起切换：PG 模式用 `NewPGSessionStore` / `NewPGIdemStore`（多副本、重启不丢），SQLite 模式退化为进程内实现。
 - **迁移**：PG 适配器在启动时执行内嵌 schema + 幂等 `schema_migrations`（`internal/store/postgres/repo.go`）。
-- **种子**：`internal/seed` 在 `SEED=true`（默认）时装载 5 张今日池卡 + 3 张历史卡；以 `CardCount > 0` 短路保证幂等。
+- **种子**：`internal/seed` 在 `SEED=true`（默认）时装载 20 张今日池卡 + 3 张历史卡；`Load` 逐卡幂等补齐（已存在的卡跳过、未入池的补池条目），因此 5 张扩到 20 张时重启即可增量升级。
 
 ### 前端（`web/`，React 18 + TS + Vite + Tailwind）
 
@@ -89,13 +89,16 @@ domain：纯实体、枚举、错误，不依赖 Gin/DB
 
 ## 关键业务不变量（改代码前必须知道）
 
-- **业务日切是 Asia/Shanghai 04:00**，不是自然日零点（`service/today.Service.BizDate`）。演示可用 `FIXED_NOW` 冻结时钟。
+- **业务日切是 Asia/Shanghai 自然日 00:00**（`service/today.BizDateAt`），产品明确要求从早期的 04:00 改为 0 点。演示可用 `FIXED_NOW` 冻结时钟。
 - **抽卡幂等**：写接口依赖 `Idempotency-Key`（前端按「一次点击」生成并复用重试）。连抽模型下不能再用「同日已抽即成功」做兜底，否则会把合法连抽误判为重复，或网络重试扣两张卡。
 - **发牌靠唯一约束 + 有界重试**：`uk_draw_user_card (user_id, card_id)`，不引入分布式锁；按 `daily_pool.seq` 升序确定性发牌。
 - **未抽到的卡绝不能泄露正文或真实卡号**：卡背 `NO. ???`；在池中但未抽到返回 `40302`，防止卡号枚举。
 - **生产环境同源校验**：`APP_ENV=production` 且 `ALLOWED_ORIGINS` 为空时，所有写请求一律拒绝（防止「忘配 = 不校验」）。反代后 Origin 是浏览器地址栏的站点源。
 - **Cookie**：`COOKIE_SECURE` 默认 true；纯 HTTP 部署必须显式设 false，否则浏览器丢弃会话 Cookie。
-- **种子只覆盖一天**：`daily_pool` 对 `card_id` 有唯一索引，且 `seed.Load` 见到已有卡就跳过；过了种子日期的 04:00 当天池为空，`/today` 会变 `not_ready` 且重启无法恢复。长期演示用 `FIXED_NOW`；要做真实每日轮换需改种子/编排逻辑并调整该唯一约束。
+- **种子只覆盖一天**：`daily_pool` 对 `card_id` 有唯一索引，且 `seed.Load` 只补当前业务日的池；过了该日 00:00 当天池为空，`/today` 会变 `not_ready` 且重启无法恢复（同一张卡不能进第二天的池）。长期演示用 `FIXED_NOW`；要做真实每日轮换需同时调整「用户-卡」与「卡-池」的唯一约束并加日切编排。
+- **动效不可由应用内调整**：今日页没有「减弱动态 / 跳过动画」入口，抽卡演出固定 **1.6s**（连抽 4s 内自动压到 1s，见 `web/src/lib/motion.ts` 的 `DRAW_TIMELINE`）；只跟随系统 `prefers-reduced-motion` 降级。页面/抽卡/阅读 Overlay 的过渡统一由 Motion 驱动（`web/src/lib/motion.ts` + `MotionConfig reducedMotion="user"`），**冲击层（闪白/冲击波/粒子）例外，用 CSS 关键帧**：Motion 的 keyframes 数组在「挂载即播放」的元素上会直接跳到末帧。
+- **新卡必须在翻面结束前挂载**：`useDrawRitual` 在接口一返回就 `setToday`，但相位保持 `flipping` 直到演出走完；否则翻转揭晓的是一张空白占位卡。
+- **阅读页是 Overlay**：`/today/reading/:cardNo`、`/cards/:cardNo` 通过 `location.state.background` 叠在壳布局上，底下的今日页保持挂载；深链进入时以 `/today` 为底图。
 - **知乎 OAuth**：凭证默认内置于 `internal/zhihu/config.go`，环境变量优先。内置 App Key 为空，因此 `OAuthReady=false` 时登录入口会返回 503；回调地址留空时按请求 Host + `X-Forwarded-Proto` 推导，且必须与开放平台登记值完全一致。Nginx 的 `proxy_set_header Host $host` 会丢掉非默认端口，需要时改用 `$http_host` 或显式 `ZHIHU_OAUTH_REDIRECT_URI`。
 
 ## 工程约定

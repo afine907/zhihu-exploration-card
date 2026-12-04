@@ -2,7 +2,11 @@
 
 > 说明：本文写于整理目录之前，记录的是当时的实现与验收结论；代码结构已调整为仓库根目录下的 `server/` 与 `web/`，路径以根目录 README 为准。
 
-技术方案见同目录的 `tech-design.md`（v0.2）。
+技术方案见同目录的 `tech-design.md`（v0.3）。
+
+> v0.3 变更：每日 20 张、00:00 日切；今日页移除动效开关/跳过/状态条，移动端改为一屏布局；
+> 阅读页改为 Motion 驱动的全屏 Overlay；新增 `motion@15` 统一页面与抽卡过渡。
+> 本文其余数字（测试数、视觉断言数）为首版记录，最新值见 `implementation-report.md` 第 0 节。
 
 ## 目录
 
@@ -21,14 +25,14 @@
 │   ├── src/features/today/  抽卡状态机、reduced-motion
 │   ├── src/components/      外壳/导航/卡片/徽章/卡组条/分级图例
 │   ├── src/pages/           今日 / 阅读 / 卡片库 / 轨迹 / 我的
-│   └── scripts/visual_parity.mjs  视觉还原比对（26 项几何与样式断言）
+│   └── scripts/visual_parity.mjs  视觉还原比对（几何与样式断言，v0.3 为 22 项）
 └── scripts/e2e_smoke.sh     前后端联调验收（24 项断言，可重复执行）
 ```
 
 ## 运行
 
 ```bash
-# 后端（默认 127.0.0.1:8787，装载 5 张今日池 + 3 张历史卡）
+# 后端（默认 127.0.0.1:8787，装载 20 张今日池 + 3 张历史卡）
 cd server && go run ./cmd/api
 
 # 后端同时托管前端产物（单端口同源联调）
@@ -46,7 +50,7 @@ cd web && npm run dev
 cd server && go test ./... -count=1          # 44 用例
 cd web && npx vitest run                     # 24 用例
 cd web && npm run typecheck                  # tsc --noEmit
-bash scripts/e2e_smoke.sh http://127.0.0.1:8788   # 24 项联调断言
+bash scripts/e2e_smoke.sh http://127.0.0.1:8788   # 联调断言（含 20 抽 + 抽空 40904）
 
 # 视觉还原比对（需同时起交互稿服务与实现服务）
 python -m http.server 8899 --bind 127.0.0.1   --directory docs/design-reference

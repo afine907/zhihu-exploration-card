@@ -14,11 +14,11 @@
 
 | 模块 | 能力 |
 |---|---|
-| 今日 | 不限次数连抽、服务端现算剩余数、四形态（未开始 / 部分 / 抽完 / 未就绪）、3D 翻卡、卡组条回看 |
-| 阅读 | 分段内容渲染（导语 / 机制卡 / 结论 / 内嵌投票）、来源溯源、阅读进度（单调不回退） |
+| 今日 | 每日 20 张、每日 00:00 重置、服务端现算剩余数、四形态（未开始 / 部分 / 抽完 / 未就绪）、3D 翻卡、卡组条回看 |
+| 阅读 | 全屏 Overlay 从卡片位置展开、分段内容渲染（导语 / 机制卡 / 结论 / 内嵌投票）、来源溯源、阅读进度（单调不回退） |
 | 卡片库 | 六级认知分级筛选、游标分页 |
 | 轨迹 | 已读统计、连续天数、时间线 |
-| 我的 | 会话、能力位、动效偏好开关（`prefers-reduced-motion` 双向合并） |
+| 我的 | 会话、能力位；动效由产品统一设定，系统开启「减弱动态」时自动降级 |
 | 知乎登录 | OAuth 授权登录，右上角头像入口；用户主页展示资料、关注的人、创作，均支持「加载更多」 |
 
 **关键工程约束**（实现细节见 [实现报告](docs/implementation-report.md)）：
@@ -26,12 +26,12 @@
 - 幂等键绑定「一次点击」而非页面，重试复用同一个键，避免一次点击扣两张卡；
 - 发牌靠 `uk_draw_user_card` 唯一约束 + 有界重试，不靠分布式锁；
 - 未抽到的卡绝不返回正文，卡号也不能泄露（连抽模型下卡号连号，泄露第一张等于泄露整池）；
-- 日切固定 Asia/Shanghai 04:00；写接口做同源校验 + 双窗口限流。
+- 日切固定 Asia/Shanghai 00:00；写接口做同源校验 + 双窗口限流。
 
 ## 技术栈
 
 - 后端：Go 1.22、Gin、pgx/v5、纯 Go SQLite（`glebarez/sqlite`，无 CGO）
-- 前端：React 18、TypeScript、Vite 5、Tailwind 3、Vitest + Testing Library
+- 前端：React 18、TypeScript、Vite 5、Tailwind 3、Motion（页面/抽卡/Overlay 过渡）、Vitest + Testing Library
 - 部署：Docker 多阶段构建、Docker Compose、PostgreSQL（阿里云 104 单机）
 
 ## 目录结构
@@ -60,7 +60,7 @@
 ├── scripts/
 │   ├── deploy_cloudbase.sh     CloudBase 部署脚本（历史方案，已停用）
 │   ├── cloudbase_pg_check.py   CloudBase PG 预检（历史方案，已停用）
-│   ├── e2e_smoke.sh            前后端联调验收（24 项断言）
+│   ├── e2e_smoke.sh            前后端联调验收（含 20 抽与抽空 40904）
 │   └── verify_all.sh           全量验收（单测 + 联调 + 视觉 + 旅程）
 ├── docs/
 │   ├── tech-design.md          技术方案 v0.2

@@ -139,7 +139,7 @@ PGHOST=... PGPORT=5432 PGUSER=... PGPASSWORD=... PGDATABASE=... PGSSLMODE=disabl
 | `ALLOWED_ORIGINS` | `https://<服务域名>` | 逗号分隔可多个；脚本 P5 会自动回填 |
 | `COOKIE_SECURE` | `true` | HTTPS 下必须为 true，否则浏览器不回传会话 Cookie |
 | `SEED` | `true` | 首次启动装载演示内容（幂等，已有卡则跳过） |
-| `TZ` | `Asia/Shanghai` | 业务按 04:00 日切，镜像已装 tzdata |
+| `TZ` | `Asia/Shanghai` | 业务按 00:00 日切，镜像已装 tzdata |
 | `WEB_DIR` | `/app/web` | 镜像内已设，前端同源托管 |
 | `PORT` | `8080` | 必须与 `--port` 一致 |
 | `FIXED_NOW` | 留空 | 演示用固定时钟，生产不要设 |
