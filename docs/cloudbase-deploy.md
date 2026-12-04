@@ -1,4 +1,7 @@
-# 部署到腾讯云开发 CloudBase
+# 部署到腾讯云开发 CloudBase（已停用）
+
+> **自 2026-12 起本项目只部署到阿里云 104 服务器**，见 [aliyun-deploy.md](aliyun-deploy.md)。
+> 本文与 `scripts/deploy_cloudbase.sh` 仅保留作历史参考，不再维护。
 
 本项目是「Go API + React 静态产物」的一体化应用，部署形态：**云托管（CloudBase Run）单容器 + 环境自带的托管 PostgreSQL**。
 

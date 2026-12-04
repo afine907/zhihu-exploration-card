@@ -53,20 +53,30 @@ jobs:
       - run: npm run build
 
   image:
-    name: 镜像构建（CloudBase 部署形态）
+    name: 镜像构建（阿里云部署形态）
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - uses: docker/setup-buildx-action@v3
 
-      # 只验证能构建，不推送；推送与部署交给后续的 release/部署 job。
-      - name: Build deploy image
+      # 只验证能构建，不推送；发布由本机 build → save → scp 到 104 服务器完成。
+      - name: Build API image
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: Dockerfile
+          file: deploy/server.Dockerfile
           push: false
-          tags: zhihu-exploration-card:ci
+          tags: zhihu-exploration-card-api:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/web.Dockerfile
+          push: false
+          tags: zhihu-exploration-card-web:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max

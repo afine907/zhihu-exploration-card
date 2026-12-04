@@ -1,0 +1,106 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## 常用命令
+
+后端（Go 1.22，无需 CGO）：
+
+```bash
+cd server
+go test ./... -count=1                     # 全量测试（PostgreSQL 用例在无 PG_TEST_DSN 时自动跳过）
+go test ./internal/service/today -run TestDraw -v   # 单个包 / 单个用例
+go vet ./... && gofmt -l .                 # CI 同款检查；gofmt 有输出即失败
+go run ./cmd/api -storage sqlite           # 本机跑：内存 SQLite，127.0.0.1:8787，自带种子数据
+
+# 需要真实 PG 的适配器一致性测试（通常配合 deploy/compose.yaml 起的库）
+PG_TEST_DSN='postgres://ec:ecpass@127.0.0.1:55432/exploration?sslmode=disable' go test ./...
+# 打真实知乎开放平台（默认跳过，会消耗接口额度）
+ZHIHU_LIVE=1 go test ./internal/zhihu -run TestLiveFollowees
+```
+
+前端（Node ≥ 18，Vite + Vitest）：
+
+```bash
+cd web
+npm ci
+npm run typecheck                          # tsc --noEmit
+npm test                                   # vitest run
+npx vitest run src/pages/__tests__/TodayPage.test.tsx   # 单个测试文件
+npx vitest run -t "用例名"                  # 按用例名过滤
+npm run build                              # tsc -b + vite build（类型错误会让构建失败）
+npm run dev                                # Vite 5173，/api 代理到 127.0.0.1:8787
+```
+
+单端口同源联调与验收：
+
+```bash
+cd web && npm run build
+cd ../server && go run ./cmd/api -storage sqlite -web ../web/dist -addr 127.0.0.1:8788
+bash scripts/e2e_smoke.sh http://127.0.0.1:8788     # 24 项接口断言，可重复执行
+bash scripts/verify_all.sh <impl> <design-ref>      # 后端+前端+e2e+视觉+双端旅程
+```
+
+Docker：
+
+```bash
+# 三容器形态（PostgreSQL + API + Nginx），本地默认只绑 127.0.0.1
+cp deploy/.env.example deploy/.env
+docker compose -f deploy/compose.yaml --env-file deploy/.env up -d --build
+
+# 备用单镜像形态（前端产物 + API 同进程；当前线上不使用）
+docker build -t zhihu-exploration-card:latest .
+# 当前线上的发布流程见 docs/aliyun-deploy.md（本机 build → save → scp → 服务器 load）
+```
+
+## 架构
+
+### 后端分层（`server/`，module `github.com/afine907/zhihu-exploration-card/server`）
+
+```
+transport/http (Gin 路由/中间件) → service (today / card / trajectory) → store.Repo 端口
+                                                                          ├─ store/postgres（生产）
+                                                                          └─ store/sqlite  （测试/单机）
+domain：纯实体、枚举、错误，不依赖 Gin/DB
+```
+
+- **端口/适配器**：`internal/store/store.go` 定义唯一的 `Repo` 接口，`postgres` 与 `sqlite` 两套实现；service 与 transport 只依赖端口，换库不改上层。SQLite 用纯 Go 驱动（真实 SQL/唯一约束/事务），不是 mock。
+- **装配**：`cmd/api/main.go` 的 `buildStack` 按 `STORAGE` 选适配器，并把会话与幂等存储一起切换：PG 模式用 `NewPGSessionStore` / `NewPGIdemStore`（多副本、重启不丢），SQLite 模式退化为进程内实现。
+- **迁移**：PG 适配器在启动时执行内嵌 schema + 幂等 `schema_migrations`（`internal/store/postgres/repo.go`）。
+- **种子**：`internal/seed` 在 `SEED=true`（默认）时装载 5 张今日池卡 + 3 张历史卡；以 `CardCount > 0` 短路保证幂等。
+
+### 前端（`web/`，React 18 + TS + Vite + Tailwind）
+
+- 路由页面在 `src/pages/`，抽卡状态机在 `src/features/today/`，API 契约与 HTTP 客户端在 `src/api/`。
+- **同源设计**：`src/api/client.ts` 的 `BASE` 固定为相对路径 `/api/v1`，统一解包 `{code,message,data,traceId}`。因此前端产物可以交给 Nginx 反代、也可以由 Go 的 `WEB_DIR` 直接托管，构建期不需要注入域名，也没有 CORS。
+- `uuid()` 有非安全上下文兜底：纯 HTTP 下 `crypto.randomUUID` 不存在，新增「生成 ID」逻辑时务必复用它，不要直接调 `crypto.randomUUID()`。
+- 类型检查与测试由 `npm run build` / `npm test` 覆盖；组件测试在 `src/**/__tests__`，setup 在 `src/test/setup.ts`。
+
+### 部署形态
+
+**当前唯一部署目标是阿里云 104 服务器 `47.253.141.104`（http://47.253.141.104:8088），
+使用 Docker Compose 三容器形态；完整手册见 `docs/aliyun-deploy.md`。**
+
+- `deploy/server.Dockerfile` + `deploy/web.Dockerfile` + `deploy/compose.yaml`：三容器（db/api/web）。Nginx 托管 SPA 并把 `/api/`、`/readyz` 反代到 `api:8080`。服务器目录 `/opt/zhihu-exploration-card/`。
+- 发布流程：本机 build → `docker save` → `scp` → 服务器 `docker load` → `up -d --no-build --force-recreate`。服务器上不要构建、不要 `pull`（镜像标签是 `:local`，compose 的 `build.context` 在服务器不存在）。
+- **Nginx upstream 只在启动时解析**：单独重建 api 容器后 nginx 会指向旧 IP 而 502。更新 API 时必须连带重建 web（`up -d --force-recreate`），或改 nginx 用变量 + Docker DNS resolver。
+- 服务器只应把 web 端口对外；api/db 的宿主机端口只绑 `127.0.0.1`。
+- 根 `Dockerfile` 是「前端 dist + Go 二进制同进程」的单镜像备用形态（`WEB_DIR`/`PORT`）；CloudBase 相关脚本与文档已停用，仅作历史参考。
+
+## 关键业务不变量（改代码前必须知道）
+
+- **业务日切是 Asia/Shanghai 04:00**，不是自然日零点（`service/today.Service.BizDate`）。演示可用 `FIXED_NOW` 冻结时钟。
+- **抽卡幂等**：写接口依赖 `Idempotency-Key`（前端按「一次点击」生成并复用重试）。连抽模型下不能再用「同日已抽即成功」做兜底，否则会把合法连抽误判为重复，或网络重试扣两张卡。
+- **发牌靠唯一约束 + 有界重试**：`uk_draw_user_card (user_id, card_id)`，不引入分布式锁；按 `daily_pool.seq` 升序确定性发牌。
+- **未抽到的卡绝不能泄露正文或真实卡号**：卡背 `NO. ???`；在池中但未抽到返回 `40302`，防止卡号枚举。
+- **生产环境同源校验**：`APP_ENV=production` 且 `ALLOWED_ORIGINS` 为空时，所有写请求一律拒绝（防止「忘配 = 不校验」）。反代后 Origin 是浏览器地址栏的站点源。
+- **Cookie**：`COOKIE_SECURE` 默认 true；纯 HTTP 部署必须显式设 false，否则浏览器丢弃会话 Cookie。
+- **种子只覆盖一天**：`daily_pool` 对 `card_id` 有唯一索引，且 `seed.Load` 见到已有卡就跳过；过了种子日期的 04:00 当天池为空，`/today` 会变 `not_ready` 且重启无法恢复。长期演示用 `FIXED_NOW`；要做真实每日轮换需改种子/编排逻辑并调整该唯一约束。
+- **知乎 OAuth**：凭证默认内置于 `internal/zhihu/config.go`，环境变量优先。内置 App Key 为空，因此 `OAuthReady=false` 时登录入口会返回 503；回调地址留空时按请求 Host + `X-Forwarded-Proto` 推导，且必须与开放平台登记值完全一致。Nginx 的 `proxy_set_header Host $host` 会丢掉非默认端口，需要时改用 `$http_host` 或显式 `ZHIHU_OAUTH_REDIRECT_URI`。
+
+## 工程约定
+
+- 代码注释、文档、提交信息以中文为主，与现有风格保持一致。
+- 仓库强制 LF（`.gitattributes`）；Windows 下注意不要提交 CRLF，否则 gofmt 会判整文件未格式化。
+- 测试与实现同包/同目录（`*_test.go`），TDD 用例会覆盖并发发牌、幂等重放、事务合并、进度单调性等真实 SQL 语义。
+- 设计细节见 `docs/tech-design.md`、接口与知乎接入见 `docs/zhihu-oauth.md`、部署见 `docs/aliyun-deploy.md`；README 里有完整的运行方式与环境变量表。CloudBase 文档（`docs/cloudbase-deploy.md`）已停用，不要按它部署。

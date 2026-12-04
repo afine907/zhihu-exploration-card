@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# 【已停用】自 2026-12 起只部署到阿里云 104 服务器，见 docs/aliyun-deploy.md。
+# 本脚本仅保留作历史参考，不再维护。
+#
 # CloudBase 云托管部署计划（可执行 / 幂等 / 分阶段带检查点）
 #
 #   bash scripts/deploy_cloudbase.sh --dry-run     # 只打印将要执行的动作，不产生任何副作用

@@ -2,7 +2,9 @@
 
 一个「每日抽卡 + 深度阅读」的 Web 应用：用户每天从卡池抽取认知卡片，逐张阅读、投票、收藏，并在轨迹页看到自己的认知地图。
 
-仓库包含完整的前后端实现与部署配置：**Go 1.22 + Gin** 后端、**React 18 + TypeScript + Vite** 前端、**PostgreSQL / SQLite** 双存储适配器，以及面向 **腾讯云开发 CloudBase 云托管**的单镜像 Dockerfile。
+仓库包含完整的前后端实现与部署配置：**Go 1.22 + Gin** 后端、**React 18 + TypeScript + Vite** 前端、**PostgreSQL / SQLite** 双存储适配器，以及部署到**阿里云 104 服务器**（Docker Compose）的完整编排。
+
+线上地址：**http://47.253.141.104:8088**（部署手册见 [docs/aliyun-deploy.md](docs/aliyun-deploy.md)）。
 
 ![今日抽卡（桌面端）](docs/assets/screenshots/impl-today-final.png)
 
@@ -30,7 +32,7 @@
 
 - 后端：Go 1.22、Gin、pgx/v5、纯 Go SQLite（`glebarez/sqlite`，无 CGO）
 - 前端：React 18、TypeScript、Vite 5、Tailwind 3、Vitest + Testing Library
-- 部署：Docker 多阶段构建、CloudBase 云托管、CloudBase PostgreSQL
+- 部署：Docker 多阶段构建、Docker Compose、PostgreSQL（阿里云 104 单机）
 
 ## 目录结构
 
@@ -48,22 +50,23 @@
 │   ├── src/features/today/     抽卡状态机
 │   ├── src/pages/              今日 / 阅读 / 卡片库 / 轨迹 / 我的
 │   └── scripts/                视觉还原比对、端到端旅程脚本
-├── Dockerfile                  ★ 单镜像（前端产物 + API 同进程），CloudBase 云托管用这个
+├── Dockerfile                  单镜像（前端产物 + API 同进程），备用形态
 ├── deploy/
-│   ├── server.Dockerfile       API 镜像（compose 分容器形态）
-│   ├── web.Dockerfile          Nginx 镜像（compose 分容器形态）
-│   ├── nginx.conf              SPA 回退 + /api 反代 + 缓存策略
-│   ├── compose.yaml            PostgreSQL + API + Web 本机完整编排
+│   ├── server.Dockerfile       ★ API 镜像（当前部署使用）
+│   ├── web.Dockerfile          ★ Nginx 镜像（当前部署使用）
+│   ├── nginx.conf              SPA 回退 + /api、/readyz 反代 + 缓存策略
+│   ├── compose.yaml            ★ PostgreSQL + API + Web 编排
 │   └── .env.example            compose 环境变量样例
 ├── scripts/
-│   ├── deploy_cloudbase.sh     ★ CloudBase 部署计划（可执行，P0→P6，幂等）
-│   ├── cloudbase_pg_check.py   把内嵌 schema 逐条打到云上 PG，验证 DDL 与权限
+│   ├── deploy_cloudbase.sh     CloudBase 部署脚本（历史方案，已停用）
+│   ├── cloudbase_pg_check.py   CloudBase PG 预检（历史方案，已停用）
 │   ├── e2e_smoke.sh            前后端联调验收（24 项断言）
 │   └── verify_all.sh           全量验收（单测 + 联调 + 视觉 + 旅程）
 ├── docs/
 │   ├── tech-design.md          技术方案 v0.2
 │   ├── implementation-report.md 实现报告（含 TDD 捕获的 4 个缺陷）
-│   ├── cloudbase-deploy.md     ★ CloudBase 部署手册
+│   ├── aliyun-deploy.md        ★ 阿里云 104 部署手册（当前唯一部署目标）
+│   ├── cloudbase-deploy.md     CloudBase 部署手册（历史方案，已停用）
 │   ├── zhihu-oauth.md          ★ 知乎 OAuth 登录与用户数据接入
 │   └── design-reference/       交互稿（HTML，视觉基准）
 └── .github/workflows/ci.yml    CI：后端测试 + 前端测试/构建 + 镜像构建
@@ -116,7 +119,34 @@ bash scripts/e2e_smoke.sh http://127.0.0.1:8788
 
 ## 部署
 
-### Docker Compose（本机 / 单机）
+> 当前**唯一部署目标**是阿里云 104 服务器 `47.253.141.104`，使用 Docker Compose 三容器形态。
+> 完整手册（配置、发布、回滚、备份、排查）见 **[docs/aliyun-deploy.md](docs/aliyun-deploy.md)**。
+
+### 阿里云 104（线上环境）
+
+- 线上地址：http://47.253.141.104:8088
+- 服务器目录：`/opt/zhihu-exploration-card/`
+- 拓扑：web（Nginx，公网 8088）→ api（仅容器网络）→ db（PostgreSQL，仅回环端口）
+- 发布方式：本机 `docker compose build` → `docker save` → `scp` → 服务器 `docker load` →
+  `docker compose up -d --no-build --force-recreate`
+
+```bash
+# 本机构建并传输
+docker compose -f deploy/compose.yaml build api web
+docker save zhihu-exploration-card-api:local zhihu-exploration-card-web:local \
+  | gzip > /tmp/zhihu-images.tar.gz
+scp -i ~/.ssh/aliyun_104.pem /tmp/zhihu-images.tar.gz root@47.253.141.104:/root/
+
+# 服务器更新（必须连带重建 web，避免 nginx 指向旧 API IP）
+cd /opt/zhihu-exploration-card
+docker load -i /root/zhihu-images.tar.gz
+docker compose -f compose.yaml up -d --no-build --force-recreate
+```
+
+注意：线上使用固定演示时钟 `FIXED_NOW=2026-12-04T10:00:00+08:00`，因为种子卡池只覆盖一天；
+纯 HTTP 部署需 `COOKIE_SECURE=false`，且安全组要放行 TCP 8088。
+
+### Docker Compose（本地开发）
 
 ```bash
 cp deploy/.env.example deploy/.env
@@ -128,29 +158,20 @@ docker compose -f deploy/compose.yaml --env-file deploy/.env up -d --build
 
 凭证默认内置在 `server/internal/zhihu/config.go`（也可用环境变量覆盖）。
 回调地址必须与知乎侧登记值一致，登录/关注/创作接口与错误码见
-**[docs/zhihu-oauth.md](docs/zhihu-oauth.md)**。
+**[docs/zhihu-oauth.md](docs/zhihu-oauth.md)**。线上暂未配置 App Key，登录入口不可用。
 
-### 腾讯云开发 CloudBase（云托管）
+### 历史方案：腾讯云开发 CloudBase（已停用）
 
-单镜像即可上线：前端产物与 API 同进程，同源，因此无需反代与 CORS。
-
-```bash
-cp deploy/.env.cloudbase.example deploy/.env.cloudbase   # 填控制台的 PG 连接信息
-bash scripts/deploy_cloudbase.sh --dry-run               # 干跑，确认要做的事
-bash scripts/deploy_cloudbase.sh                         # 部署 + 回填域名 + 线上验收
-```
-
-脚本实现的是 `docs/cloudbase-deploy.md` 里的 P0→P6 计划：自检 → 读配置 → 校验数据库 →
-（可选）本地镜像 → 云托管部署 → 解析域名并回填 `ALLOWED_ORIGINS` → `/healthz`、`/readyz` 与 24 项 e2e 断言。
-
-数据库直接使用环境自带的托管 PostgreSQL（租户隔离，无需自建实例），表结构由服务启动时自动迁移创建。
-环境变量清单、手工等价命令与排查表见 **[docs/cloudbase-deploy.md](docs/cloudbase-deploy.md)**。
+单镜像（前端产物 + API 同进程）部署到 CloudBase 云托管。相关脚本与文档保留作历史参考：
+`scripts/deploy_cloudbase.sh`、`deploy/.env.cloudbase.example`、**[docs/cloudbase-deploy.md](docs/cloudbase-deploy.md)**。
+后续不再使用该方案。
 
 ## 已知边界
 
-- 幂等表现在落在 PG（`idem` 表）或进程内 map；SQLite 模式为单机语义。
+- 幂等表现在落在 PG（`idempotency_records` 表）或进程内 map；SQLite 模式为单机语义，且 SQLite 是纯内存库，重启即丢数据。
 - 未做多租户与权限后台，分级内容由种子数据提供。
-- 云托管为按量计费能力，免费体验环境的资源点不足以长期在线，正式使用需付费环境。
+- 演示卡池只覆盖种子日期，线上以固定时钟维持可用；要做真实每日轮换需改造种子/编排逻辑。
+- 线上无 HTTPS，Cookie 非 Secure，仅适合演示；数据只存在单机 PG 卷，无自动备份。
 
 ## 许可
 
