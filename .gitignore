@@ -16,7 +16,9 @@ server/api
 .env
 .env.*
 !.env.example
+!deploy/.env.cloudbase.example
 deploy/.env
+deploy/.deploy-state
 
 # ---- 日志与临时文件 ----
 *.log

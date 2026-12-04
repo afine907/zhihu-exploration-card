@@ -56,6 +56,7 @@
 │   ├── compose.yaml            PostgreSQL + API + Web 本机完整编排
 │   └── .env.example            compose 环境变量样例
 ├── scripts/
+│   ├── deploy_cloudbase.sh     ★ CloudBase 部署计划（可执行，P0→P6，幂等）
 │   ├── e2e_smoke.sh            前后端联调验收（24 项断言）
 │   └── verify_all.sh           全量验收（单测 + 联调 + 视觉 + 旅程）
 ├── docs/
@@ -133,12 +134,16 @@ docker compose -f deploy/compose.yaml --env-file deploy/.env up -d --build
 单镜像即可上线：前端产物与 API 同进程，同源，因此无需反代与 CORS。
 
 ```bash
-docker build -t zhihu-exploration-card:latest .
-tcb cloudrun deploy -e <envId> -s zhihu-exploration-card --source . --port 8080 --force --yes --wait
+cp deploy/.env.cloudbase.example deploy/.env.cloudbase   # 填控制台的 PG 连接信息
+bash scripts/deploy_cloudbase.sh --dry-run               # 干跑，确认要做的事
+bash scripts/deploy_cloudbase.sh                         # 部署 + 回填域名 + 线上验收
 ```
 
+脚本实现的是 `docs/cloudbase-deploy.md` 里的 P0→P6 计划：自检 → 读配置 → 校验数据库 →
+（可选）本地镜像 → 云托管部署 → 解析域名并回填 `ALLOWED_ORIGINS` → `/healthz`、`/readyz` 与 24 项 e2e 断言。
+
 数据库直接使用环境自带的托管 PostgreSQL（租户隔离，无需自建实例），表结构由服务启动时自动迁移创建。
-环境变量、域名与排查步骤见 **[docs/cloudbase-deploy.md](docs/cloudbase-deploy.md)**。
+环境变量清单、手工等价命令与排查表见 **[docs/cloudbase-deploy.md](docs/cloudbase-deploy.md)**。
 
 ## 已知边界
 
