@@ -3,10 +3,25 @@
 本项目是「Go API + React 静态产物」的一体化应用，部署形态选择 **云托管（CloudBase Run）+ CloudBase PostgreSQL**：
 
 - 前端 `client.ts` 的 `BASE` 固定为同源相对路径 `/api/v1`，所以**单容器、单端口**即可，不需要 Nginx 反代，也不需要 CORS；
-- 后端原生支持 `WEB_DIR` 同源托管静态文件，`deploy/Dockerfile` 已把前端产物和 Go 二进制打进同一个镜像；
+- 后端原生支持 `WEB_DIR` 同源托管静态文件，`Dockerfile` 已把前端产物和 Go 二进制打进同一个镜像；
 - 仓储层有 PostgreSQL 适配器，启动时自动执行迁移（`schema_migrations` 版本表），不需要手动建表。
 
 > 云托管**仅支持上海地域**、**仅支持 amd64 镜像**，且为按量计费能力。免费体验环境的资源点不足以长期在线，正式使用需付费环境。
+
+### 体验版环境的两个硬限制（实测）
+
+当前账号的环境 `flying-locust-d6gfrebk282e111e0`（体验版，ap-shanghai）实测结果：
+
+1. **云托管资源未开通**：`tcb cloudrun deploy` 返回 `[CreateCloudRunServer] 云托管资源未开通`。
+   云托管属按量计费能力，体验版套餐不支持开通，CLI 也没有自助开通命令 —— 需要在控制台
+   开通云托管（会引导到计费/套餐调整）。
+2. **传统模式环境没有 PostgreSQL**：`tcb env detail` 显示 `Database [Not enabled]`，
+   而 PG 模式**仅新建环境支持**，存量传统模式环境不能升级。
+
+因此正式部署的前置动作是：**开通云托管** + **新建一个 PostgreSQL 模式的环境**，
+拿到新 envId 后第 4 节的命令可直接复用。若暂时只有体验版，可以先在本机用
+`docker compose`（见 README）验证，或用 `STORAGE=sqlite` 部署做通路演示
+（容器本地盘是临时的，重启即丢数据，不要用于生产）。
 
 ---
 
@@ -58,7 +73,7 @@ PGHOST=... PGPORT=5432 PGUSER=... PGPASSWORD=... PGDATABASE=... PGSSLMODE=requir
 
 ```bash
 # 构建（上下文必须是仓库根目录）
-docker build -f deploy/Dockerfile -t exploration-card:latest .
+docker build -f Dockerfile -t exploration-card:latest .
 
 # 用 SQLite 快速起一个，确认镜像本身没问题
 docker run --rm -p 8080:8080 -e STORAGE=sqlite exploration-card:latest
@@ -69,7 +84,7 @@ curl -s localhost:8080/healthz        # ok
 
 ## 4. 部署
 
-云托管支持「代码部署」：CLI 把仓库打包上传，平台按 `Dockerfile` 构建镜像。仓库根的 `deploy/Dockerfile` 会被自动识别。
+云托管支持「代码部署」：CLI 把仓库打包上传，平台按 `Dockerfile` 构建镜像。仓库根的 `Dockerfile` 会被自动识别。
 
 ```bash
 tcb cloudrun deploy \

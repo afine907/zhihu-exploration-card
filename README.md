@@ -47,8 +47,8 @@
 │   ├── src/features/today/     抽卡状态机
 │   ├── src/pages/              今日 / 阅读 / 卡片库 / 轨迹 / 我的
 │   └── scripts/                视觉还原比对、端到端旅程脚本
+├── Dockerfile                  ★ 单镜像（前端产物 + API 同进程），CloudBase 云托管用这个
 ├── deploy/
-│   ├── Dockerfile              ★ 单镜像（前端产物 + API 同进程），CloudBase 用这个
 │   ├── server.Dockerfile       API 镜像（compose 分容器形态）
 │   ├── web.Dockerfile          Nginx 镜像（compose 分容器形态）
 │   ├── nginx.conf              SPA 回退 + /api 反代 + 缓存策略
@@ -122,7 +122,7 @@ docker compose -f deploy/compose.yaml --env-file deploy/.env up -d --build
 单镜像即可上线：前端产物与 API 同进程，同源，因此无需反代与 CORS。
 
 ```bash
-docker build -f deploy/Dockerfile -t exploration-card:latest .
+docker build -t exploration-card:latest .
 tcb cloudrun deploy -e <envId> -s exploration-card --source . --port 8080 --force --yes --wait
 ```
 
