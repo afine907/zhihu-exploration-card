@@ -26,10 +26,12 @@ Plan: 体验版      Region: ap-shanghai      Environment Type: baas
 
 | 结论 | 依据 |
 |---|---|
-| 该环境**是 PG 模式**，托管 PostgreSQL 已在运行 | `tcb env detail` 的 Database 段 |
-| **云托管已可调用** | `tcb cloudrun list -e <envId>` 正常返回空列表，而非「云托管资源未开通」 |
+| 该环境**是 PG 模式**，托管 PostgreSQL 已在运行 | `tcb env detail` 的 Database 段；`postgres-kzpqofim` RUNNING |
+| **云托管目前不可用：资源未开通** | 实跑 `tcb cloudrun deploy` 返回 `[CreateCloudRunServer] 云托管资源未开通` |
+| 根因是环境为**预付费（体验版）**，不是按量计费 | `tcb api tcb DescribeEnvFreeQuota` 返回 `Env Is Not PostPaid` |
+| `tcb cloudrun list` 返回空表**不代表**云托管可用 | 未开通时该命令同样正常返回空列表 —— 不能用它判断可用性 |
 | 控制台看不到「创建环境」入口 | 体验版**每账号限 1 个**免费环境，已有环境后该入口不再展示；要再加环境须先转付费 |
-| 不需要新建环境 | 现有环境即 PG 模式，直接部署 |
+| 数据库侧无需新建环境 | 现有环境即 PG 模式，schema 已用 `scripts/cloudbase_pg_check.py` 预建并验证通过 |
 
 > 早期版本的本文档曾判断「云托管未开通、环境是传统模式、必须新建 PG 环境」，该判断**已作废**，以上表为准。
 
@@ -44,6 +46,7 @@ Plan: 体验版      Region: ap-shanghai      Environment Type: baas
 | **P0** | 工具链与仓库自检：`tcb` 已装、已登录、根目录有 `Dockerfile`、有 `python` | 全部 ✓ 才继续，否则明确报缺什么 |
 | **P1** | 读配置：`deploy/.env.cloudbase`（含 DB 连接信息），确认环境可见 | 打印 envId / service / port |
 | **P2** | 数据库校验：`DATABASE_URL` 或 `PG*` 必填；`PGSSLMODE` 缺省按 `disable`（微型规格不支持 SSL）；组装 `--env-params` JSON | 打印变量清单（密码打码）；缺连接信息则中止并提示去哪拿 |
+| **P2b** | （云托管未开通时的替代验证）`python scripts/cloudbase_pg_check.py -e <envId>` 把 schema 逐条打到云上 PG | 27/27 通过，`public` 下建出全部业务表 |
 | **P3** | 可选本地镜像验证：`docker build` + 用 SQLite 起容器打 `/healthz` | 200；验证 Dockerfile 与大包体积 |
 | **P4** | 云托管代码部署：`tcb cloudrun deploy --source . --port 8080 --env-params ... --force --wait` | 平台按根目录 Dockerfile 构建；返回成功 |
 | **P5** | 解析服务默认域名；若 `ALLOWED_ORIGINS` 为空则**自动回填并重发一次部署** | 拿到 `https://xxx.ap-shanghai.app.tcloudbase.com` |
@@ -154,7 +157,7 @@ PGHOST=... PGPORT=5432 PGUSER=... PGPASSWORD=... PGDATABASE=... PGSSLMODE=disabl
 | `/readyz` 非 200，日志 `init storage` 报错 | 数据库不可达：SSL 模式与实例规格不匹配（微型用 `require` / 标准未开 SSL 用 `require`）、地址不可达、密码错 | 按第 3 节核对；内网地址要配 `VPC_CONFIG_JSON` |
 | 连上了但表不存在 | 迁移失败被 `log.Fatalf` 终止 | 看日志里 `postgres: migrate:` 的具体 SQL 错误，通常是权限不足 |
 | 部署报「找不到 Dockerfile」 | Dockerfile 不在 `--source` 根目录 | 确认仓库根有 `Dockerfile`（本仓库已挪到根） |
-| 部署报「云托管资源未开通」 | 该环境未开通云托管 | 控制台开通（按量计费能力），或换已开通的环境 |
+| 部署报 `[CreateCloudRunServer] 云托管资源未开通` | 环境是预付费（体验版），云托管走按量计费 | 先把环境**转付费/按量套餐**（控制台「套餐用量 / 环境管理 → 管理环境」），再开云托管。`DescribeEnvFreeQuota` 返回 `Env Is Not PostPaid` 可确诊 |
 | 服务起来但访问 403 | 访问策略只开了 `OA` | 不要手写 `--open-access-types`，用默认值 |
 | 登录后刷新又变未登录 | `COOKIE_SECURE=false` 或网关改写协议 | 设为 `true` |
 | 数据重启就没了 | 用了 `STORAGE=sqlite`（容器本地盘临时） | 生产必须 postgres |

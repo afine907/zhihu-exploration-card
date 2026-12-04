@@ -57,6 +57,7 @@
 │   └── .env.example            compose 环境变量样例
 ├── scripts/
 │   ├── deploy_cloudbase.sh     ★ CloudBase 部署计划（可执行，P0→P6，幂等）
+│   ├── cloudbase_pg_check.py   把内嵌 schema 逐条打到云上 PG，验证 DDL 与权限
 │   ├── e2e_smoke.sh            前后端联调验收（24 项断言）
 │   └── verify_all.sh           全量验收（单测 + 联调 + 视觉 + 旅程）
 ├── docs/
