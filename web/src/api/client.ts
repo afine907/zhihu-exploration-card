@@ -30,10 +30,10 @@ interface Envelope<T> {
   traceId?: string
 }
 
-function uuid(): string {
+export function uuid(): string {
   const c = globalThis.crypto
   if (c && typeof c.randomUUID === 'function') return c.randomUUID()
-  // jsdom / 旧浏览器兜底
+  // jsdom / 旧浏览器 / 非 HTTPS（非安全上下文无 randomUUID）兜底
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
     const r = (Math.random() * 16) | 0
     const v = ch === 'x' ? r : (r & 0x3) | 0x8

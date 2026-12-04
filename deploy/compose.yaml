@@ -16,6 +16,13 @@ services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
+    # 与同机其他服务共享内存，限制上限避免 OOM 时波及全局
+    mem_limit: 384m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-ec}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ecpass}
@@ -35,9 +42,9 @@ services:
     command:
       - postgres
       - -c
-      - max_connections=100
+      - max_connections=${PG_MAX_CONNECTIONS:-100}
       - -c
-      - shared_buffers=128MB
+      - shared_buffers=${PG_SHARED_BUFFERS:-128MB}
 
   api:
     build:
@@ -47,6 +54,12 @@ services:
         GOPROXY: ${GOPROXY:-https://goproxy.cn,direct}
     image: zhihu-exploration-card-api:local
     restart: unless-stopped
+    mem_limit: 192m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     depends_on:
       db:
         condition: service_healthy
@@ -83,11 +96,18 @@ services:
       dockerfile: deploy/web.Dockerfile
     image: zhihu-exploration-card-web:local
     restart: unless-stopped
+    mem_limit: 64m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     depends_on:
       api:
         condition: service_healthy
     ports:
-      - "127.0.0.1:${WEB_HOST_PORT:-8088}:80"
+      # 默认只绑回环；服务器上用 WEB_BIND=0.0.0.0 对外
+      - "${WEB_BIND:-127.0.0.1}:${WEB_HOST_PORT:-8088}:80"
 
 volumes:
   pgdata:

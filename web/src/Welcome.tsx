@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api, ApiError } from './api/client'
+import { api, ApiError, uuid } from './api/client'
 
 /**
  * 登录/游客入口（交互稿 zhihu_oauth_entry_*）。
@@ -18,7 +18,7 @@ export function Welcome({ onAuthed }: { onAuthed: () => void }) {
       // deviceId 持久化，使同一设备重复进入复用同一游客账号（服务端 device_id 唯一）
       let dev = localStorage.getItem('ec.deviceId')
       if (!dev) {
-        dev = crypto.randomUUID()
+        dev = uuid()
         localStorage.setItem('ec.deviceId', dev)
       }
       await api.guestLogin(dev)
