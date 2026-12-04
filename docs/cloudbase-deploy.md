@@ -43,7 +43,7 @@ Plan: 体验版      Region: ap-shanghai      Environment Type: baas
 |---|---|---|
 | **P0** | 工具链与仓库自检：`tcb` 已装、已登录、根目录有 `Dockerfile`、有 `python` | 全部 ✓ 才继续，否则明确报缺什么 |
 | **P1** | 读配置：`deploy/.env.cloudbase`（含 DB 连接信息），确认环境可见 | 打印 envId / service / port |
-| **P2** | 数据库校验：`DATABASE_URL` 或 `PG*` 必填；`PGSSLMODE` 缺省补 `require`；组装 `--env-params` JSON | 打印变量清单（密码打码）；缺连接信息则中止并提示去哪拿 |
+| **P2** | 数据库校验：`DATABASE_URL` 或 `PG*` 必填；`PGSSLMODE` 缺省按 `disable`（微型规格不支持 SSL）；组装 `--env-params` JSON | 打印变量清单（密码打码）；缺连接信息则中止并提示去哪拿 |
 | **P3** | 可选本地镜像验证：`docker build` + 用 SQLite 起容器打 `/healthz` | 200；验证 Dockerfile 与大包体积 |
 | **P4** | 云托管代码部署：`tcb cloudrun deploy --source . --port 8080 --env-params ... --force --wait` | 平台按根目录 Dockerfile 构建；返回成功 |
 | **P5** | 解析服务默认域名；若 `ALLOWED_ORIGINS` 为空则**自动回填并重发一次部署** | 拿到 `https://xxx.ap-shanghai.app.tcloudbase.com` |
@@ -78,7 +78,7 @@ bash scripts/deploy_cloudbase.sh
 tcb cloudrun deploy -e flying-locust-d6gfrebk282e111e0 \
   -s zhihu-exploration-card \
   --source . --port 8080 \
-  --env-params '{"STORAGE":"postgres","PGHOST":"...","PGPORT":"5432","PGUSER":"...","PGPASSWORD":"...","PGDATABASE":"...","PGSSLMODE":"require","APP_ENV":"production","COOKIE_SECURE":"true","SEED":"true","TZ":"Asia/Shanghai","WEB_DIR":"/app/web","PORT":"8080","ALLOWED_ORIGINS":"https://<服务域名>"}' \
+  --env-params '{"STORAGE":"postgres","PGHOST":"...","PGPORT":"5432","PGUSER":"...","PGPASSWORD":"...","PGDATABASE":"...","PGSSLMODE":"disable","APP_ENV":"production","COOKIE_SECURE":"true","SEED":"true","TZ":"Asia/Shanghai","WEB_DIR":"/app/web","PORT":"8080","ALLOWED_ORIGINS":"https://<服务域名>"}' \
   --force --wait
 ```
 
@@ -93,14 +93,23 @@ tcb cloudrun deploy -e flying-locust-d6gfrebk282e111e0 \
 
 ## 3. 数据库接入
 
-PG 模式的服务端接入走 **PostgreSQL 原生协议**（云函数 / 云托管 / 自有后端均适用）。连接信息在控制台「数据库 → 连接信息」：
+PG 模式的服务端接入走 **PostgreSQL 原生协议**（云函数 / 云托管 / 自有后端均适用）。连接信息在控制台 **PostgreSQL → 配置**（或「数据库设置」页），但**三个字段需要你主动去拿**：
+
+| 字段 | 怎么拿 |
+|---|---|
+| 地址 + 端口 | 「网络配置 → 外网 IPv4 地址」点**开启**（内网地址为 `-` 时说明只给了外网；端口默认 5432）；若连不上，去「安全组 → 关联安全组」放行 5432 |
+| 密码 | 「数据库密码 → 重置密码」。**密码创建后不可查看，只能重置**，现在没有连接所以不影响任何东西 |
+| 账号 / 库名 | `cloudbase_postgres_<实例ID>` / 实例ID 本身。本环境实测：库 `postgres-kzpqofim`，管理员账号 `cloudbase_postgres_postgres_kzpqofim`（BYPASSRLS） |
+
+> **SSL**：SSL 加密**仅标准规格实例支持**。实例规格是「微型（共享 CPU 及内存）」时开不了 SSL，`PGSSLMODE` 必须是 `disable`；
+> 标准规格开了 SSL 才用 `require`（本环境为微型，故用 disable）。
 
 ```bash
 # 方式 A：单个 DSN（ConfigFromEnv 里 DSN 优先级最高）
-DATABASE_URL=postgres://<user>:<password>@<host>:5432/<db>?sslmode=require
+DATABASE_URL=postgres://<user>:<password>@<host>:5432/<db>?sslmode=disable
 
-# 方式 B：拆散字段（脚本在 PGSSLMODE 为空时自动补 require）
-PGHOST=... PGPORT=5432 PGUSER=... PGPASSWORD=... PGDATABASE=... PGSSLMODE=require
+# 方式 B：拆散字段（脚本在 PGSSLMODE 为空时按 disable 尝试并提示）
+PGHOST=... PGPORT=5432 PGUSER=... PGPASSWORD=... PGDATABASE=... PGSSLMODE=disable
 ```
 
 代码侧无需改动：`server/internal/store/postgres/repo.go` 的 `ConfigFromEnv()` 已经同时支持这两种写法。
@@ -119,7 +128,7 @@ PGHOST=... PGPORT=5432 PGUSER=... PGPASSWORD=... PGDATABASE=... PGSSLMODE=requir
 |---|---|---|
 | `STORAGE` | `postgres` | 镜像默认即 postgres |
 | `DATABASE_URL` | PG DSN | 或用 `PG*` 拆散字段 |
-| `PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE/PGSSLMODE` | 见控制台 | 托管 PG 一般要 `require` |
+| `PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE/PGSSLMODE` | 见控制台 | 微型规格用 `disable`；标准规格开 SSL 才 `require` |
 | `APP_ENV` | `production` | **关键**：production 下未配 `ALLOWED_ORIGINS` 会一律拒绝写请求 |
 | `ALLOWED_ORIGINS` | `https://<服务域名>` | 逗号分隔可多个；脚本 P5 会自动回填 |
 | `COOKIE_SECURE` | `true` | HTTPS 下必须为 true，否则浏览器不回传会话 Cookie |
@@ -142,7 +151,7 @@ PGHOST=... PGPORT=5432 PGUSER=... PGPASSWORD=... PGDATABASE=... PGSSLMODE=requir
 | 现象 | 原因 | 处理 |
 |---|---|---|
 | 写接口 403 / `40301 跨域请求被拒绝` | `APP_ENV=production` 但 `ALLOWED_ORIGINS` 为空或与实际访问域名不一致 | 重跑脚本（P5 会自动回填），或手工补上后重新部署 |
-| `/readyz` 非 200，日志 `init storage` 报错 | 数据库不可达：缺 `sslmode=require`、host 是内网地址但没开 VPC、密码错 | 按第 3 节核对；内网地址要配 `VPC_CONFIG_JSON` |
+| `/readyz` 非 200，日志 `init storage` 报错 | 数据库不可达：SSL 模式与实例规格不匹配（微型用 `require` / 标准未开 SSL 用 `require`）、地址不可达、密码错 | 按第 3 节核对；内网地址要配 `VPC_CONFIG_JSON` |
 | 连上了但表不存在 | 迁移失败被 `log.Fatalf` 终止 | 看日志里 `postgres: migrate:` 的具体 SQL 错误，通常是权限不足 |
 | 部署报「找不到 Dockerfile」 | Dockerfile 不在 `--source` 根目录 | 确认仓库根有 `Dockerfile`（本仓库已挪到根） |
 | 部署报「云托管资源未开通」 | 该环境未开通云托管 | 控制台开通（按量计费能力），或换已开通的环境 |

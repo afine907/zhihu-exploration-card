@@ -105,7 +105,11 @@ EOF
 fi
 
 if [ -z "${DATABASE_URL:-}" ]; then
-  : "${PGSSLMODE:=require}"          # 托管 PG 基本都要求 SSL，缺省 disable 会连不上
+  if [ -z "${PGSSLMODE:-}" ]; then
+    PGSSLMODE=disable
+    warn "PGSSLMODE 未设置，按 disable 尝试：微型规格实例不支持 SSL（控制台「配置 → SSL 配置」可确认）"
+    warn "若你的实例是标准规格并已开启 SSL，请显式设 PGSSLMODE=require"
+  fi
   export PGSSLMODE
   ok "使用拆散字段：用户 ${PGUSER:-?} @ ${PGHOST}:${PGPORT:-5432} sslmode=${PGSSLMODE}"
 else
