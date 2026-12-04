@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
+import { motion } from 'motion/react'
 import { api, ApiError } from '../api/client'
 import type { Grade, LibraryItem, LibraryResult, Me, TrajectoryResult } from '../api/types'
 import { GRADE_META } from '../api/types'
@@ -14,11 +15,12 @@ export function LibraryPage() {
   const [data, setData] = useState<LibraryResult | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const location = useLocation()
 
   useEffect(() => {
     let alive = true
     setLoading(true)
-    api.library({ grades, limit: 20 })
+    api.library({ grades, limit: 30 })
       .then((r) => { if (alive) { setData(r); setError(null) } })
       .catch((e) => { if (alive) setError(e instanceof ApiError ? e.message : '卡片库取不到') })
       .finally(() => { if (alive) setLoading(false) })
@@ -72,7 +74,7 @@ export function LibraryPage() {
       )}
 
       <ul className="space-y-3">
-        {data?.items.map((item) => <LibraryRow key={item.cardNo} item={item} />)}
+        {data?.items.map((item) => <LibraryRow key={item.cardNo} item={item} background={location} />)}
       </ul>
 
       {data?.hasMore && (
@@ -84,10 +86,14 @@ export function LibraryPage() {
   )
 }
 
-function LibraryRow({ item }: { item: LibraryItem }) {
+function LibraryRow({ item, background }: { item: LibraryItem; background: ReturnType<typeof useLocation> }) {
   return (
-    <li>
-      <Link to={`/cards/${item.cardNo}`}
+    <motion.li
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+    >
+      <Link to={`/cards/${item.cardNo}`} state={{ background }}
         className="block rounded-xl border border-outline bg-white p-4 transition-colors duration-150 hover:border-outline-strong">
         <div className="flex items-center justify-between">
           <span className="font-mono font-caption text-caption tabular-nums text-on-surface-variant">
@@ -106,7 +112,7 @@ function LibraryRow({ item }: { item: LibraryItem }) {
           {item.isCollected && <span className="text-primary-text">已收藏</span>}
         </div>
       </Link>
-    </li>
+    </motion.li>
   )
 }
 
@@ -218,7 +224,7 @@ export function MePage() {
       </div>
 
       <p className="mt-4 font-caption text-caption text-grade-legend">
-        减弱动态效果的开关在今日页顶部，与系统设置取「或」关系。
+        动效时长由产品统一设定；系统开启「减弱动态」时会自动降级为淡入。
       </p>
     </div>
   )

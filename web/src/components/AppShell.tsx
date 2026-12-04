@@ -25,7 +25,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const initial = me?.nickname?.trim().charAt(0) || '知'
 
   return (
-    <div className="flex min-h-screen bg-surface">
+    <div className="flex min-h-screen-dvh bg-surface">
       <SideRail />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex h-14 items-center justify-end gap-space-12 border-b border-outline bg-surface/95 px-space-16 backdrop-blur">
@@ -45,7 +45,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
           </Link>
         </header>
-        <div className="flex-1 pb-[88px] lg:pb-0">{children}</div>
+        <div className="flex-1 pb-[var(--app-tabbar-reserve)] lg:pb-0">{children}</div>
       </div>
       <BottomTabBar />
     </div>

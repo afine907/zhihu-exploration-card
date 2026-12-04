@@ -1,36 +1,18 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 /**
- * 减弱动态效果：系统 prefers-reduced-motion 与应用内开关的**或**逻辑（技术方案 2.6.3）。
+ * 系统级「减弱动态」偏好。
  *
- * 交互稿缺陷：5 个动效文件均无 @media (prefers-reduced-motion)，仅靠 JS 类名切换；
- * 规格文档却明确要求两者都支持。这里以系统监听为准实时同步。
+ * 产品要求动效不可由应用内调整，因此这里只读操作系统设置，不再写入 localStorage。
+ * 抽卡等待、阅读页 Overlay 等 JS 侧时序据此退化；视觉层由 MotionConfig
+ * `reducedMotion="user"` 与 styles.css 的媒体查询共同兜底。
  */
 
-const STORAGE_KEY = 'ec.prefs.v1'
 const QUERY = '(prefers-reduced-motion: reduce)'
 
-interface Prefs {
-  reducedMotion?: boolean
-  fontScale?: number
-}
-
-function readPrefs(): Prefs {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    return raw ? (JSON.parse(raw) as Prefs) : {}
-  } catch {
-    return {}
-  }
-}
-
-function writePrefs(patch: Prefs) {
-  try {
-    const next = { ...readPrefs(), ...patch }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-  } catch {
-    // 隐私模式下 localStorage 不可写，忽略即可（不影响本次会话）
-  }
+function systemPrefersReduced(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia) return false
+  return window.matchMedia(QUERY).matches
 }
 
 function subscribeSystem(cb: () => void): () => void {
@@ -45,30 +27,12 @@ function subscribeSystem(cb: () => void): () => void {
   return () => mql.removeListener?.(cb)
 }
 
-function systemPrefersReduced(): boolean {
-  if (typeof window === 'undefined' || !window.matchMedia) return false
-  return window.matchMedia(QUERY).matches
-}
-
-export interface ReducedMotionState {
-  reduced: boolean
-  system: boolean
-  manual: boolean
-  setManual: (v: boolean) => void
-}
-
-export function useReducedMotion(): ReducedMotionState {
-  const [system, setSystem] = useState<boolean>(systemPrefersReduced)
-  const [manual, setManualState] = useState<boolean>(() => readPrefs().reducedMotion === true)
+export function useReducedMotion(): boolean {
+  const [reduced, setReduced] = useState<boolean>(systemPrefersReduced)
 
   useEffect(() => {
-    return subscribeSystem(() => setSystem(systemPrefersReduced()))
+    return subscribeSystem(() => setReduced(systemPrefersReduced()))
   }, [])
 
-  const setManual = useCallback((v: boolean) => {
-    setManualState(v)
-    writePrefs({ reducedMotion: v })
-  }, [])
-
-  return { reduced: system || manual, system, manual, setManual }
+  return reduced
 }

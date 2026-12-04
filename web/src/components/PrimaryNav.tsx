@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom'
+import { motion } from 'motion/react'
 
 /**
  * 四 tab 导航（交互稿 app_shell_4_tabs_mobile / _web）。
@@ -78,14 +79,21 @@ export function BottomTabBar() {
           to={it.to}
           className={({ isActive }) =>
             [
-              'flex min-h-[48px] flex-1 flex-col items-center justify-center gap-space-4 py-space-8',
-              'font-caption text-caption transition-colors duration-state-change',
+              'relative flex min-h-[48px] flex-1 flex-col items-center justify-center gap-space-4 py-space-8',
+              'font-caption text-caption transition-colors duration-state-change active:scale-[0.97]',
               isActive ? 'text-zhihu-blue' : 'text-on-surface-variant',
             ].join(' ')
           }
         >
           {({ isActive }) => (
             <>
+              {isActive && (
+                <motion.span
+                  layoutId="tab-active-indicator"
+                  className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-zhihu-blue"
+                  transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                />
+              )}
               {it.icon(isActive)}
               <span>{it.label}</span>
             </>
@@ -120,18 +128,27 @@ export function SideRail() {
             to={it.to}
             className={({ isActive }) =>
               [
-                'flex min-h-[44px] items-center gap-space-12 rounded-md px-space-12',
-                'font-label text-label-md transition-colors duration-state-change',
+                'relative flex min-h-[44px] items-center gap-space-12 rounded-md px-space-12',
+                'font-label text-label-md transition-colors duration-state-change active:scale-[0.99]',
                 isActive
-                  ? 'bg-zhihu-blue-tint text-zhihu-blue'
+                  ? 'text-zhihu-blue'
                   : 'text-on-surface-variant hover:bg-surface',
               ].join(' ')
             }
           >
             {({ isActive }) => (
               <>
-                {it.icon(isActive)}
-                <span>{it.label}</span>
+                {isActive && (
+                  <motion.span
+                    layoutId="rail-active-indicator"
+                    className="absolute inset-0 rounded-md bg-zhihu-blue-tint"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                  />
+                )}
+                <span className="relative z-10 flex items-center gap-space-12">
+                  {it.icon(isActive)}
+                  <span>{it.label}</span>
+                </span>
               </>
             )}
           </NavLink>
