@@ -28,6 +28,7 @@ import (
 	pgstore "github.com/kanshan/exploration-card/server/internal/store/postgres"
 	sqlitestore "github.com/kanshan/exploration-card/server/internal/store/sqlite"
 	httpapi "github.com/kanshan/exploration-card/server/internal/transport/http"
+	"github.com/kanshan/exploration-card/server/internal/zhihu"
 )
 
 func envBool(key string, def bool) bool {
@@ -103,6 +104,12 @@ func main() {
 		log.Printf("seeded daily pool for %s (5 cards) + 3 historical cards", bizDate)
 	}
 
+	// 知乎 OAuth：凭证默认取自源码内置值，环境变量可覆盖（见 internal/zhihu/config.go）。
+	zhihuCfg := zhihu.ConfigFromEnv()
+	zhihuClient := zhihu.New(zhihuCfg)
+	log.Printf("zhihu oauth ready=%v, user-data ready=%v, redirect=%q",
+		zhihuCfg.OAuthReady(), zhihuCfg.UserDataReady(), zhihuCfg.RedirectURI)
+
 	router := httpapi.NewRouter(httpapi.Deps{
 		Repo:           st.repo,
 		FixedNow:       *fixedNow,
@@ -111,6 +118,8 @@ func main() {
 		IdemStore:      st.idem,
 		CookieSecure:   envBool("COOKIE_SECURE", true),
 		AllowedOrigins: splitCSV(os.Getenv("ALLOWED_ORIGINS")),
+		Zhihu:          zhihuClient,
+		ZhihuConfig:    zhihuCfg,
 	})
 
 	srv := &http.Server{

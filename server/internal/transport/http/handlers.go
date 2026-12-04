@@ -36,65 +36,6 @@ func (a *api) guestLogin(c *gin.Context) {
 	ok(c, meView(u))
 }
 
-func (a *api) zhihuAuthorize(c *gin.Context) {
-	// OAuth 参数待提供（技术方案 待确认 Q10）。这里只返回占位，便于前端联调跳转壳。
-	ok(c, map[string]any{
-		"authorizeUrl": "/api/v1/auth/zhihu/callback?code=stub-code&state=stub-state",
-		"state":        "stub-state",
-		"stub":         true,
-	})
-}
-
-type zhihuCbReq struct {
-	Code  string `json:"code"`
-	State string `json:"state"`
-}
-
-// zhihuCallback 以桩实现换取会话：真实 OAuth 参数到位后替换内部 exchange 即可。
-// 若当前 Cookie 已有游客会话，则执行一次性轨迹合并（技术方案 3.3.4 / 需-12）。
-func (a *api) zhihuCallback(c *gin.Context) {
-	var req zhihuCbReq
-	_ = c.ShouldBindJSON(&req)
-	if req.Code == "" {
-		req.Code = c.Query("code")
-	}
-	if req.Code == "" {
-		failWith(c, http.StatusUnauthorized, CodeOAuthFailed, "知乎授权未完成")
-		return
-	}
-	openID := "zhihu-" + req.Code
-
-	u, err := a.repo.GetUserByZhihuOpenID(c.Request.Context(), openID)
-	if err == domain.ErrUnauthenticated || u == nil {
-		u, err = a.repo.CreateZhihuUser(c.Request.Context(), openID, "知乎探索者", "")
-	}
-	if err != nil {
-		fail(c, err)
-		return
-	}
-
-	// 合并游客轨迹
-	if sid, cerr := c.Cookie(sessCookie); cerr == nil && sid != "" {
-		guestID, found, _ := a.sessions.Get(c.Request.Context(), sid)
-		if found && guestID != u.ID {
-			if g, gerr := a.repo.GetUser(c.Request.Context(), guestID); gerr == nil && g.IsGuest {
-				if merr := a.repo.MergeGuestInto(c.Request.Context(), guestID, u.ID); merr != nil {
-					fail(c, merr)
-					return
-				}
-			}
-		}
-		_ = a.sessions.Revoke(c.Request.Context(), sid)
-	}
-	sid, serr := a.sessions.Create(c.Request.Context(), u.ID)
-	if serr != nil {
-		fail(c, serr)
-		return
-	}
-	setSessionCookie(c, sid, a.secure)
-	ok(c, meView(u))
-}
-
 func (a *api) logout(c *gin.Context) {
 	if sid, err := c.Cookie(sessCookie); err == nil {
 		_ = a.sessions.Revoke(c.Request.Context(), sid)
@@ -110,7 +51,14 @@ func (a *api) me(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	ok(c, meView(u))
+	v := meView(u)
+	if acc, aerr := a.repo.GetZhihuAccount(c.Request.Context(), u.ID); aerr == nil {
+		v["zhihuLinked"] = true
+		v["zhihuProfile"] = profileView(*acc)
+	} else {
+		v["zhihuLinked"] = false
+	}
+	ok(c, v)
 }
 
 func meView(u *domain.User) map[string]any {

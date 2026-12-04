@@ -1,4 +1,8 @@
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { api } from '../api/client'
+import type { Me } from '../api/types'
 import { BottomTabBar, SideRail } from './PrimaryNav'
 
 /**
@@ -6,12 +10,41 @@ import { BottomTabBar, SideRail } from './PrimaryNav'
  *
  * 移动端：内容区 + 固定底栏，内容底部留 88px 避免被底栏遮挡（稿内 pb-[88px]）。
  * 桌面端：左 rail + 内容区，内容居中不拉伸。
+ *
+ * 顶部右上角固定「我的知乎」头像入口：桌面端是内容列的右上角，移动端同样吸顶，
+ * 点击进入用户主页（资料 + 关注 + 创作）。未登录/游客显示昵称首字母。
  */
 export function AppShell({ children }: { children: ReactNode }) {
+  const [me, setMe] = useState<Me | null>(null)
+
+  useEffect(() => {
+    // 头像信息失败不该打断主流程：静默降级成首字母
+    api.me().then(setMe).catch(() => setMe(null))
+  }, [])
+
+  const initial = me?.nickname?.trim().charAt(0) || '知'
+
   return (
     <div className="flex min-h-screen bg-surface">
       <SideRail />
       <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-end gap-space-12 border-b border-outline bg-surface/95 px-space-16 backdrop-blur">
+          <span className="hidden max-w-[160px] truncate font-caption text-caption text-on-surface-variant sm:inline">
+            {me?.nickname ?? ''}
+          </span>
+          <Link
+            to="/me/profile"
+            aria-label="我的知乎主页"
+            data-testid="me-avatar-link"
+            className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-outline bg-surface-card transition-colors duration-state-change hover:border-outline-strong"
+          >
+            {me?.avatarUrl ? (
+              <img src={me.avatarUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+            ) : (
+              <span className="font-label text-label-md text-on-surface-variant">{initial}</span>
+            )}
+          </Link>
+        </header>
         <div className="flex-1 pb-[88px] lg:pb-0">{children}</div>
       </div>
       <BottomTabBar />

@@ -72,6 +72,22 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE UNIQUE INDEX IF NOT EXISTS uk_users_device ON users(device_id) WHERE device_id IS NOT NULL AND is_guest = 1;
 CREATE UNIQUE INDEX IF NOT EXISTS uk_users_zhihu ON users(zhihu_open_id) WHERE zhihu_open_id IS NOT NULL;
 
+-- 知乎身份与 OAuth 令牌。一个应用用户最多绑定一个知乎账号，主键即 user_id。
+-- 令牌只做服务端内用，查询时不得透出到接口响应。
+CREATE TABLE IF NOT EXISTS zhihu_accounts (
+  user_id          INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  uid              TEXT NOT NULL,
+  hash_id          TEXT,
+  fullname         TEXT NOT NULL DEFAULT '',
+  avatar_url       TEXT,
+  headline         TEXT,
+  description      TEXT,
+  access_token     TEXT NOT NULL,
+  token_expires_at TEXT,
+  updated_at       TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_zhihu_accounts_uid ON zhihu_accounts(uid);
+
 CREATE TABLE IF NOT EXISTS cards (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   card_no INTEGER NOT NULL,

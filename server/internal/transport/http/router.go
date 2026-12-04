@@ -13,6 +13,7 @@ import (
 	"github.com/kanshan/exploration-card/server/internal/service/today"
 	"github.com/kanshan/exploration-card/server/internal/service/trajectory"
 	"github.com/kanshan/exploration-card/server/internal/store"
+	"github.com/kanshan/exploration-card/server/internal/zhihu"
 )
 
 // Deps 路由依赖。
@@ -30,6 +31,10 @@ type Deps struct {
 	IdemStore today.IdemStore
 	// WebDir 前端静态产物目录；非空时由本服务同源托管（单端口部署）。
 	WebDir string
+	// Zhihu 知乎开放平台客户端；为空时知乎相关接口返回 503（离线测试用）。
+	Zhihu ZhihuProvider
+	// ZhihuConfig 知乎 OAuth 配置（回调地址、Access Secret 就绪状态）。
+	ZhihuConfig zhihu.Config
 }
 
 type api struct {
@@ -39,6 +44,8 @@ type api struct {
 	traj     *trajectory.Svc
 	sessions SessionStore
 	secure   bool
+	zhihu    ZhihuProvider
+	zhihuCfg zhihu.Config
 }
 
 // originsOrDefault 未配置时只在开发模式放行所有来源，生产缺配置则一律拒绝，
@@ -74,6 +81,7 @@ func NewRouter(d Deps) *gin.Engine {
 	a := &api{
 		repo: d.Repo, today: todaySvc, card: cardSvc,
 		traj: trajectory.New(d.Repo), sessions: sessions, secure: d.CookieSecure,
+		zhihu: d.Zhihu, zhihuCfg: d.ZhihuConfig,
 	}
 
 	r := gin.New()
@@ -104,8 +112,11 @@ func NewRouter(d Deps) *gin.Engine {
 	pub := v1.Group("")
 	pub.Use(sameOriginMW(originsOrDefault(d)))
 	pub.POST("/auth/guest", requireIdempotencyKeyOptional(), a.guestLogin)
-	pub.POST("/auth/zhihu/callback", a.zhihuCallback)
+	// 知乎 OAuth：浏览器走 GET（授权页 → 回调 → 302 落地页）。
+	// POST 回调保留给自动化验收与非浏览器客户端。
 	pub.GET("/auth/zhihu/authorize", a.zhihuAuthorize)
+	pub.GET("/auth/zhihu/callback", a.zhihuCallback)
+	pub.POST("/auth/zhihu/callback", a.zhihuCallback)
 	// BUG-4 修复：会话探测用 200 + authed=false，而不是让前端吃 401。
 	// 401 是「需要登录」的语义，但「尚未登录」是正常初始态，不该在控制台报错。
 	pub.GET("/auth/session", a.sessionProbe)
@@ -114,6 +125,10 @@ func NewRouter(d Deps) *gin.Engine {
 	auth := v1.Group("")
 	auth.Use(sameOriginMW(originsOrDefault(d)), requireSession(a.sessions))
 	auth.GET("/me", a.me)
+	// 知乎身份与授权用户的关注/创作（分页 offset + 上游 NextOffset）
+	auth.GET("/me/profile", a.zhihuProfile)
+	auth.GET("/zhihu/followees", a.zhihuFollowees)
+	auth.GET("/zhihu/contents", a.zhihuContents)
 	auth.POST("/auth/logout", a.logout)
 	auth.GET("/today", a.getToday)
 	auth.POST("/today/draw",

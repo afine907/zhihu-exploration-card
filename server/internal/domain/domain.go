@@ -186,4 +186,6 @@ var (
 	ErrInvalidParam    = errors.New("invalid param")           // 40001
 	ErrUnauthenticated = errors.New("unauthenticated")         // 40101
 	ErrMergedAccount   = errors.New("account already merged")  // 40001
+	// ErrZhihuNotLinked 当前会话用户没有绑定知乎账号（游客，或登录态已过期）。
+	ErrZhihuNotLinked = errors.New("zhihu account not linked")
 )

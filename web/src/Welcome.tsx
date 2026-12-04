@@ -31,23 +31,12 @@ export function Welcome({ onAuthed }: { onAuthed: () => void }) {
     }
   }
 
-  async function loginZhihu() {
+  function loginZhihu() {
     setBusy(true)
     setErr(null)
-    try {
-      const { authorizeUrl } = await api.zhihuAuthorize()
-      const u = new URL(authorizeUrl, window.location.origin)
-      const code = u.searchParams.get('code') ?? 'stub-code'
-      const state = u.searchParams.get('state') ?? 'stub-state'
-      await api.zhihuCallback(code, state)
-      onAuthed()
-      navigate('/today', { replace: true })
-    } catch (e) {
-      // OAuth 失败必须保留游客出口（技术方案 8.1-①）
-      setErr(e instanceof ApiError ? `${e.message}，可先用访客模式体验` : '授权失败，可先用访客模式体验')
-    } finally {
-      setBusy(false)
-    }
+    // 整页跳转：后端 302 到知乎授权页，授权后回调换 token、建会话，
+    // 再 302 落地到用户主页。OAuth 令牌全程只在服务端。
+    window.location.assign('/api/v1/auth/zhihu/authorize')
   }
 
   return (

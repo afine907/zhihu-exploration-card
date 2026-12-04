@@ -4,6 +4,7 @@ import { api } from './api/client'
 import { ReadingPage } from './pages/ReadingPage'
 import { TodayPage } from './pages/TodayPage'
 import { LibraryPage, MePage, TrajectoryPage } from './pages/OtherPages'
+import { ZhihuProfilePage } from './pages/ZhihuProfilePage'
 import { Welcome } from './Welcome'
 import { AppShell } from './components/AppShell'
 
@@ -55,6 +56,8 @@ export function App() {
         <Route path="/library" element={guard(auth, <LibraryPage />)} />
         <Route path="/trajectory" element={guard(auth, <TrajectoryPage />)} />
         <Route path="/me" element={guard(auth, <MePage />)} />
+        {/* 右上角头像落地页：知乎资料 + 关注 + 创作 */}
+        <Route path="/me/profile" element={guard(auth, <ZhihuProfilePage />)} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </main>

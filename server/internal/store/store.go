@@ -20,6 +20,14 @@ type Repo interface {
 	// MergeGuestInto 游客→正式账号的一次性轨迹合并，必须整事务（需-12）。
 	MergeGuestInto(ctx context.Context, guestID, realID int64) error
 
+	// ---- 知乎账号 ----
+	// UpdateUserProfile 登录时刷新昵称与头像（用户在知乎侧改名/换头像后要同步）。
+	UpdateUserProfile(ctx context.Context, userID int64, nickname, avatar string) error
+	// UpsertZhihuAccount 覆盖写入知乎身份与 OAuth 令牌（同一用户只保留最新令牌）。
+	UpsertZhihuAccount(ctx context.Context, acc domain.ZhihuAccount) error
+	// GetZhihuAccount 未绑定时返回 domain.ErrZhihuNotLinked。
+	GetZhihuAccount(ctx context.Context, userID int64) (*domain.ZhihuAccount, error)
+
 	// ---- 候选池 ----
 	// PutPoolEntry 人工编排入池：写 daily_pool + 把卡置为 scheduled。
 	PutPoolEntry(ctx context.Context, bizDate string, seq int16, cardID int64, lockedBy int64) error

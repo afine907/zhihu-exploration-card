@@ -106,6 +106,9 @@ export interface Me {
   nickname: string
   avatarUrl: string
   subtitle: string
+  /** 是否已绑定知乎账号（右上角头像据此决定展示真实头像还是首字母） */
+  zhihuLinked?: boolean
+  zhihuProfile?: ZhihuProfile
   capabilities: {
     canDraw: boolean
     canCollect: boolean
@@ -161,4 +164,59 @@ export interface VoteResult {
   isCorrect: boolean
   repeated?: boolean
   distribution: { total: number; low?: number; optimal?: number; high?: number } | null
+}
+
+// ---------- 知乎 OAuth 与用户数据 ----------
+
+export interface ZhihuProfile {
+  uid: string // 可能超过 JS 安全整数范围，后端以字符串下发
+  hashId: string
+  fullname: string
+  avatarUrl: string
+  headline: string
+  description: string
+  updatedAt: string
+}
+
+export interface ZhihuPaging {
+  isEnd: boolean
+  /** 上游分页游标，原样回传，不要自己 +limit */
+  nextOffset?: string
+  totals: number
+}
+
+export interface ZhihuFollowee {
+  fullname: string
+  urlToken: string
+  url: string
+  avatarUrl: string
+  headline: string
+  gender: number
+  followerCount: number
+}
+
+export type ZhihuContentType = 'all' | 'answer' | 'article' | 'zvideo' | 'pin' | 'question'
+
+export interface ZhihuContent {
+  contentType: Exclude<ZhihuContentType, 'all'>
+  url: string
+  createdAt: number
+  likeCount: number
+  commentCount: number
+  favoriteCount: number
+  title: string
+  summary: string
+}
+
+export interface ZhihuList<T> {
+  items: T[]
+  paging: ZhihuPaging
+  profile: ZhihuProfile
+}
+
+export interface ZhihuProfileView {
+  linked: boolean
+  profile?: ZhihuProfile
+  userDataReady: boolean
+  tokenExpiresAt?: string
 }

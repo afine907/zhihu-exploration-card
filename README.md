@@ -17,6 +17,7 @@
 | 卡片库 | 六级认知分级筛选、游标分页 |
 | 轨迹 | 已读统计、连续天数、时间线 |
 | 我的 | 会话、能力位、动效偏好开关（`prefers-reduced-motion` 双向合并） |
+| 知乎登录 | OAuth 授权登录，右上角头像入口；用户主页展示资料、关注的人、创作，均支持「加载更多」 |
 
 **关键工程约束**（实现细节见 [实现报告](docs/implementation-report.md)）：
 
@@ -61,6 +62,7 @@
 │   ├── tech-design.md          技术方案 v0.2
 │   ├── implementation-report.md 实现报告（含 TDD 捕获的 4 个缺陷）
 │   ├── cloudbase-deploy.md     ★ CloudBase 部署手册
+│   ├── zhihu-oauth.md          ★ 知乎 OAuth 登录与用户数据接入
 │   └── design-reference/       交互稿（HTML，视觉基准）
 └── .github/workflows/ci.yml    CI：后端测试 + 前端测试/构建 + 镜像构建
 ```
@@ -95,6 +97,9 @@ cd ../server && go run ./cmd/api -storage sqlite -web ../web/dist -addr 127.0.0.
 | `COOKIE_SECURE` | `true` | HTTPS 下必须为 true |
 | `ALLOWED_ORIGINS` | 空 | 允许的站点源（逗号分隔），写接口会校验 |
 | `APP_ENV` | `development` | 环境标识 |
+| `ZHIHU_OAUTH_APP_ID` / `ZHIHU_OAUTH_APP_KEY` | 源码内置 | 知乎 OAuth 凭证（App Key 只在后端用） |
+| `ZHIHU_ACCESS_SECRET` | 源码内置 | 开放平台 Access Secret，读取关注/创作必需 |
+| `ZHIHU_OAUTH_REDIRECT_URI` | 空 | 空则按请求 Host 推导回调地址 |
 
 ## 测试
 
@@ -116,6 +121,12 @@ cp deploy/.env.example deploy/.env
 docker compose -f deploy/compose.yaml --env-file deploy/.env up -d --build
 # 打开 http://127.0.0.1:8088
 ```
+
+### 知乎 OAuth 登录
+
+凭证默认内置在 `server/internal/zhihu/config.go`（也可用环境变量覆盖）。
+回调地址必须与知乎侧登记值一致，登录/关注/创作接口与错误码见
+**[docs/zhihu-oauth.md](docs/zhihu-oauth.md)**。
 
 ### 腾讯云开发 CloudBase（云托管）
 

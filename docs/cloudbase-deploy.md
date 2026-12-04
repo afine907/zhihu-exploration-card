@@ -146,6 +146,12 @@ bash scripts/e2e_smoke.sh "$BASE"   # 24 项联调断言，脚本会自动带 Or
 | `WEB_DIR` | `/app/web` | 镜像内已设，前端同源托管 |
 | `PORT` | `8080` | 与 `--port` 一致 |
 | `FIXED_NOW` | 留空 | 演示用固定时钟，生产不要设 |
+| `ZHIHU_OAUTH_APP_ID` / `ZHIHU_OAUTH_APP_KEY` | 见 `internal/zhihu/config.go` 内置值 | 知乎 OAuth 凭证；环境变量优先级更高 |
+| `ZHIHU_ACCESS_SECRET` | 同上 | 读取授权用户的关注/创作必需 |
+| `ZHIHU_OAUTH_REDIRECT_URI` | 留空 | 留空自动用 `https://<服务域名>/api/v1/auth/zhihu/callback`；网关改写 Host 时必须显式指定 |
+
+> 知乎 OAuth 的回调地址必须与知乎侧登记值一致。云托管默认域名每次新建服务会变，
+> 换域名后要同步改知乎登记值，或用 `ZHIHU_OAUTH_REDIRECT_URI` + 自定义域名固定下来。
 
 ## 7. 排查
 

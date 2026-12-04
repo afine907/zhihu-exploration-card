@@ -1,4 +1,13 @@
 /** HTTP 客户端：统一解包 { code, message, data, traceId }，把业务码翻成可判断的错误。 */
+import type {
+  ZhihuContent,
+  ZhihuContentType,
+  ZhihuFollowee,
+  ZhihuList,
+  ZhihuProfileView,
+  CardDetail, LibraryResult, Me, TodayView, TrajectoryResult, VoteResult,
+} from './types'
+
 
 export class ApiError extends Error {
   code: number
@@ -67,10 +76,6 @@ async function request<T>(
   return body.data
 }
 
-import type {
-  CardDetail, LibraryResult, Me, TodayView, TrajectoryResult, VoteResult,
-} from './types'
-
 export const api = {
   guestLogin: (deviceId: string) =>
     request<Me>('/auth/guest', { method: 'POST', body: JSON.stringify({ deviceId }) }),
@@ -83,8 +88,19 @@ export const api = {
   logout: () =>
     request<{ loggedOut: boolean }>('/auth/logout', { method: 'POST', idemKey: newIdempotencyKey() }),
 
+  // 知乎 OAuth 走浏览器跳转：授权页 → 后端回调 → 302 落地 /me/profile
   zhihuAuthorize: () =>
-    request<{ authorizeUrl: string; state: string; stub?: boolean }>('/auth/zhihu/authorize'),
+    request<{ authorizeUrl: string }>('/auth/zhihu/authorize'),
+
+  meProfile: () => request<ZhihuProfileView>('/me/profile'),
+
+  zhihuFollowees: (offset = 0, limit = 20) =>
+    request<ZhihuList<ZhihuFollowee>>(`/zhihu/followees?offset=${offset}&limit=${limit}`),
+
+  zhihuContents: (offset = 0, limit = 20, contentType: ZhihuContentType = 'all') =>
+    request<ZhihuList<ZhihuContent>>(
+      `/zhihu/contents?offset=${offset}&limit=${limit}&contentType=${contentType}`,
+    ),
 
   zhihuCallback: (code: string, state: string) =>
     request<Me>('/auth/zhihu/callback', {

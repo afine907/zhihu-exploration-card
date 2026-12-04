@@ -19,22 +19,25 @@ type Envelope struct {
 
 // 业务错误码（技术方案 4.4）。
 const (
-	CodeOK                = 0
-	CodeInvalidParam      = 40001
-	CodeInvalidCursor     = 40002
-	CodeUnauthenticated   = 40101
-	CodeOAuthFailed       = 40102
-	CodeOAuthStateInvalid = 40103
-	CodeGuestForbidden    = 40301
-	CodeCardNotUnlocked   = 40302
-	CodeCardNotFound      = 40401
-	CodeInProgress        = 40901
-	CodeAlreadyVoted      = 40902
-	CodeTodayNotReady     = 40903
-	CodePoolExhausted     = 40904
-	CodeIdemConflict      = 42201
-	CodeRateLimited       = 42901
-	CodeInternal          = 50000
+	CodeOK                 = 0
+	CodeInvalidParam       = 40001
+	CodeInvalidCursor      = 40002
+	CodeUnauthenticated    = 40101
+	CodeOAuthFailed        = 40102
+	CodeOAuthStateInvalid  = 40103
+	CodeGuestForbidden     = 40301
+	CodeCardNotUnlocked    = 40302
+	CodeZhihuNotLinked     = 40303
+	CodeCardNotFound       = 40401
+	CodeInProgress         = 40901
+	CodeAlreadyVoted       = 40902
+	CodeTodayNotReady      = 40903
+	CodePoolExhausted      = 40904
+	CodeIdemConflict       = 42201
+	CodeRateLimited        = 42901
+	CodeInternal           = 50000
+	CodeUpstream           = 50201
+	CodeZhihuNotConfigured = 50301
 )
 
 type errMapping struct {
@@ -57,6 +60,7 @@ var errTable = map[error]errMapping{
 	domain.ErrInvalidOption:   {http.StatusBadRequest, CodeInvalidParam, "请求参数有误"},
 	domain.ErrInvalidParam:    {http.StatusBadRequest, CodeInvalidParam, "请求参数有误"},
 	domain.ErrMergedAccount:   {http.StatusUnauthorized, CodeUnauthenticated, "登录状态已失效"},
+	domain.ErrZhihuNotLinked:  {http.StatusForbidden, CodeZhihuNotLinked, "请先用知乎账号登录"},
 	store.ErrDuplicateVote:    {http.StatusConflict, CodeAlreadyVoted, "已提交过选择"},
 }
 
