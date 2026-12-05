@@ -142,6 +142,8 @@ func NewRouter(d Deps) *gin.Engine {
 	auth.GET("/cards", a.listCards)
 	auth.GET("/cards/:cardNo", a.getCard)
 	auth.POST("/cards/:cardNo/poll", requireIdempotencyKey(), a.vote)
+	auth.GET("/cards/:cardNo/comments", a.comments)
+	auth.POST("/cards/:cardNo/comments", requireIdempotencyKey(), rateLimitMW(newRateLimiter(12, time.Minute), newRateLimiter(3, 10*time.Second)), a.addComment)
 	auth.POST("/cards/:cardNo/collect", requireIdempotencyKey(), a.collect)
 	auth.PUT("/cards/:cardNo/progress", requireIdempotencyKey(), a.saveProgress)
 	auth.GET("/trajectory", a.trajectory)
@@ -151,9 +153,11 @@ func NewRouter(d Deps) *gin.Engine {
 	if d.WebDir != "" {
 		if st, serr := os.Stat(d.WebDir); serr == nil && st.IsDir() {
 			r.Static("/assets", filepath.Join(d.WebDir, "assets"))
+			r.Static("/illustrations", filepath.Join(d.WebDir, "illustrations"))
+			r.Static("/fonts", filepath.Join(d.WebDir, "fonts"))
 			index := filepath.Join(d.WebDir, "index.html")
 			r.NoRoute(func(c *gin.Context) {
-				if strings.HasPrefix(c.Request.URL.Path, "/api/") {
+				if strings.HasPrefix(c.Request.URL.Path, "/api/") || strings.HasPrefix(c.Request.URL.Path, "/illustrations/") || strings.HasPrefix(c.Request.URL.Path, "/assets/") || strings.HasPrefix(c.Request.URL.Path, "/fonts/") {
 					failWith(c, http.StatusNotFound, CodeCardNotFound, "资源不存在")
 					return
 				}

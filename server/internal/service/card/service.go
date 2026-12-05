@@ -49,24 +49,25 @@ type Source struct {
 }
 
 type Detail struct {
-	CardNo          int32    `json:"cardNo"`
-	CardNoLabel     string   `json:"cardNoLabel"`
-	Grade           string   `json:"grade"`
-	GradeLabel      string   `json:"gradeLabel"`
-	GradeRationale  string   `json:"gradeRationale,omitempty"`
-	Discipline      string   `json:"discipline"`
-	SubTopic        string   `json:"subTopic,omitempty"`
-	Title           string   `json:"title"`
-	Summary         string   `json:"summary"`
-	Verifier        string   `json:"verifier"`
-	VerifiedAt      string   `json:"verifiedAt"`
-	ReadingMinutes  int16    `json:"readingMinutes"`
-	ReadingBoundary string   `json:"readingBoundary"`
-	IsCollected     bool     `json:"isCollected"`
-	IsWithdrawn     bool     `json:"isWithdrawn"`
-	Blocks          []Block  `json:"blocks"`
-	Sources         Sources  `json:"sources"`
-	Progress        Progress `json:"readingProgress"`
+	Editorial       *domain.Editorial `json:"editorial,omitempty"`
+	CardNo          int32             `json:"cardNo"`
+	CardNoLabel     string            `json:"cardNoLabel"`
+	Grade           string            `json:"grade"`
+	GradeLabel      string            `json:"gradeLabel"`
+	GradeRationale  string            `json:"gradeRationale,omitempty"`
+	Discipline      string            `json:"discipline"`
+	SubTopic        string            `json:"subTopic,omitempty"`
+	Title           string            `json:"title"`
+	Summary         string            `json:"summary"`
+	Verifier        string            `json:"verifier"`
+	VerifiedAt      string            `json:"verifiedAt"`
+	ReadingMinutes  int16             `json:"readingMinutes"`
+	ReadingBoundary string            `json:"readingBoundary"`
+	IsCollected     bool              `json:"isCollected"`
+	IsWithdrawn     bool              `json:"isWithdrawn"`
+	Blocks          []Block           `json:"blocks"`
+	Sources         Sources           `json:"sources"`
+	Progress        Progress          `json:"readingProgress"`
 }
 
 type Sources struct {
@@ -135,7 +136,8 @@ func (s *Svc) GetCard(ctx context.Context, userID int64, cardNo int32) (*Detail,
 	}
 
 	d := &Detail{
-		CardNo: c.CardNo, CardNoLabel: c.CardNoLabel(),
+		Editorial: domain.EditorialFrom(blocks),
+		CardNo:    c.CardNo, CardNoLabel: c.CardNoLabel(),
 		Grade: string(c.Grade), GradeLabel: c.Grade.Label(), GradeRationale: c.GradeRationale,
 		Discipline: c.Discipline, SubTopic: c.SubTopic, Title: c.Title, Summary: c.Summary,
 		Verifier: c.Verifier, VerifiedAt: c.VerifiedAt.Format("2006-01-02"),
@@ -143,10 +145,9 @@ func (s *Svc) GetCard(ctx context.Context, userID int64, cardNo int32) (*Detail,
 		IsCollected: collected, IsWithdrawn: c.Status != domain.CardPublished,
 		Blocks: []Block{},
 		Sources: Sources{
-			Count: c.SourceCount,
-			Items: []Source{},
-			Summary: "本卡结论基于 " + itoa16(c.SourceCount) +
-				" 篇经同行评审的文献，由" + c.Verifier + "完成交叉核查",
+			Count:   c.SourceCount,
+			Items:   []Source{},
+			Summary: "参考来源 " + itoa16(c.SourceCount) + " 项；署名、出处与证据类型见下方。",
 		},
 	}
 	if p, ok := progressMap[c.ID]; ok {
@@ -209,6 +210,20 @@ func (s *Svc) Vote(ctx context.Context, userID int64, cardNo int32, blockID int6
 		return nil, domain.ErrCardNotUnlocked
 	}
 
+	blocks, err := s.repo.CardBlocks(ctx, c.ID)
+	if err != nil {
+		return nil, err
+	}
+	belongs := false
+	for _, block := range blocks {
+		if block.ID == blockID && block.Type == "inline_poll" {
+			belongs = true
+			break
+		}
+	}
+	if !belongs {
+		return nil, domain.ErrInvalidParam
+	}
 	existing, err := s.repo.GetPoll(ctx, userID, blockID)
 	if err != nil {
 		return nil, err
@@ -319,6 +334,16 @@ func (s *Svc) ToggleCollect(ctx context.Context, userID int64, cardNo int32) (bo
 	c, err := s.repo.GetCard(ctx, cardNo)
 	if err != nil {
 		return false, err
+	}
+	if c.Status != domain.CardPublished && c.Status != domain.CardWithdrawn {
+		return false, domain.ErrCardNotFound
+	}
+	allowed, err := s.canRead(ctx, userID, c)
+	if err != nil {
+		return false, err
+	}
+	if !allowed {
+		return false, domain.ErrCardNotUnlocked
 	}
 	return s.repo.ToggleCollection(ctx, userID, c.ID)
 }

@@ -66,6 +66,10 @@ type Repo interface {
 	IsCollected(ctx context.Context, userID, cardID int64) (bool, error)
 	Collections(ctx context.Context, userID int64) ([]domain.Collection, error)
 
+	// 评论按 ID 倒序分页；clientKey 保证超时重试不会重复发布。
+	Comments(ctx context.Context, cardID, beforeID int64, limit int) ([]domain.Comment, int, error)
+	InsertComment(ctx context.Context, userID, cardID int64, clientKey, body string) (*domain.Comment, error)
+
 	// ---- 阅读进度 ----
 	UpsertProgress(ctx context.Context, p domain.ReadingProgress) error
 	ProgressByUser(ctx context.Context, userID int64) (map[int64]domain.ReadingProgress, error)

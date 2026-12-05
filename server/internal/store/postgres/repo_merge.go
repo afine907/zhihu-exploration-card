@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"github.com/google/uuid"
 	"time"
 )
 
@@ -48,6 +49,13 @@ func (r *Repo) MergeGuestInto(ctx context.Context, guestID, realID int64) error 
 		INSERT INTO user_card_polls (user_id, card_id, block_id, option_key, voted_at)
 		SELECT $1, card_id, block_id, option_key, voted_at FROM user_card_polls WHERE user_id=$2
 		ON CONFLICT (user_id, block_id) DO NOTHING`, realID, guestID); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE card_comments AS incoming SET
+		client_key=CASE WHEN EXISTS(SELECT 1 FROM card_comments existing
+		 WHERE existing.user_id=$1 AND existing.card_id=incoming.card_id AND existing.client_key=incoming.client_key)
+		 THEN $2::text || ':' || incoming.id::text ELSE incoming.client_key END,
+		user_id=$1 WHERE incoming.user_id=$3`, realID, uuid.NewString(), guestID); err != nil {
 		return err
 	}
 	// 5) 标记游客已合并

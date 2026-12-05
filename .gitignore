@@ -1,5 +1,6 @@
 # ---- 依赖 ----
 node_modules/
+web/test-artifacts/
 vendor/
 
 # ---- 构建产物 ----

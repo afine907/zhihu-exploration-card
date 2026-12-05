@@ -21,6 +21,8 @@ export const GRADE_META: Record<Grade, GradeMeta> = {
 }
 
 export interface DrawnCard {
+
+  editorial?: Editorial
   cardNo: number
   cardNoLabel: string
   drawSeq: number
@@ -66,7 +68,7 @@ export interface TodayView {
 export interface Block {
   id: number
   seq: number
-  type: 'lead' | 'paragraph' | 'mechanism_card' | 'conclusion' | 'inline_poll' | 'quote' | 'source_ref'
+  type: 'lead' | 'paragraph' | 'mechanism_card' | 'conclusion' | 'inline_poll' | 'quote' | 'source_ref' | 'editorial' | 'illustration'
   grade?: Grade
   gradeLabel?: string
   payload: Record<string, unknown>
@@ -80,6 +82,7 @@ export interface PollOption {
 }
 
 export interface CardDetail {
+  editorial?: Editorial
   cardNo: number
   cardNoLabel: string
   grade: Grade
@@ -147,6 +150,8 @@ export interface TrajectoryResult {
     preferredGrades: { grade: Grade; gradeLabel: string; ratio: number }[]
   }
   timeline: {
+    isCollected: boolean
+    cover?: string
     cardNo: number
     cardNoLabel: string
     bizDate: string
@@ -157,6 +162,31 @@ export interface TrajectoryResult {
   }[]
   nextCursor: number | null
   guestNotice?: string
+}
+
+export interface Editorial {
+  hook?: string
+  shortTitle: string
+  eyebrow: string
+  cover: string
+  coverAlt: string
+  issue: string
+  imageNote: string
+}
+
+export interface CardComment {
+  id: number
+  author: string
+  avatarUrl?: string
+  body: string
+  createdAt: string
+  isMine: boolean
+}
+
+export interface CommentsView {
+  items: CardComment[]
+  total: number
+  nextCursor: number | null
 }
 
 export interface VoteResult {

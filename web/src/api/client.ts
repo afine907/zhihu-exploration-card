@@ -5,7 +5,7 @@ import type {
   ZhihuFollowee,
   ZhihuList,
   ZhihuProfileView,
-  CardDetail, LibraryResult, Me, TodayView, TrajectoryResult, VoteResult,
+  CardDetail, CardComment, CommentsView, LibraryResult, Me, TodayView, TrajectoryResult, VoteResult,
 } from './types'
 
 
@@ -115,6 +115,11 @@ export const api = {
     request<TodayView>('/today/draw', { method: 'POST', body: JSON.stringify({ client: 'h5' }), idemKey }),
 
   card: (cardNo: number) => request<CardDetail>(`/cards/${cardNo}`),
+
+  comments: (cardNo: number, cursor?: number | null) => request<CommentsView>(`/cards/${cardNo}/comments${cursor ? `?cursor=${cursor}` : ''}`),
+  postComment: (cardNo: number, body: string, idemKey: string) => request<CardComment>(`/cards/${cardNo}/comments`, {
+    method: 'POST', body: JSON.stringify({ body }), idemKey,
+  }),
 
   library: (params: { grades?: string[]; cursor?: number | null; limit?: number } = {}) => {
     const q = new URLSearchParams()

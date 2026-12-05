@@ -84,7 +84,7 @@ describe('ZhihuProfilePage', () => {
     renderPage()
 
     expect(await screen.findByText('小明')).toBeInTheDocument()
-    expect(screen.getByText(/尚未配置知乎 Access Secret/)).toBeInTheDocument()
+    expect(screen.getByText(/关注与创作内容暂时无法加载/)).toBeInTheDocument()
     expect(api.zhihuFollowees).not.toHaveBeenCalled()
   })
 })

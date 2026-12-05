@@ -1,0 +1,104 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { api, ApiError } from '../../api/client'
+import type { CardDetail } from '../../api/types'
+import { ReadingPage } from '../ReadingPage'
+import { TrajectoryPage } from '../OtherPages'
+
+vi.mock('../../api/client', async (original) => ({
+  ...await original<typeof import('../../api/client')>(),
+  api: { card: vi.fn(), vote: vi.fn(), collect: vi.fn(), progress: vi.fn(), trajectory: vi.fn(), comments: vi.fn(), postComment: vi.fn() },
+}))
+const card: CardDetail = {
+  cardNo: 101, cardNoLabel: 'NO. 101', grade: 'consensus', gradeLabel: '共识', discipline: '生存物理',
+  title: '深海鱼为什么不会被压扁？', summary: '关键是压力差。', verifier: '内容稿整理', verifiedAt: '2026-12-05', readingMinutes: 2,
+  readingBoundary: '', isCollected: false, isWithdrawn: false, readingProgress: { maxPct: 0, completed: false },
+  editorial: { shortTitle: '深海之下，\n柔软的生存术', eyebrow: '看山的知识小刊', cover: '/illustrations/01/cover.webp', coverAlt: '深海封面', issue: '01', imageNote: '情境演绎' },
+  blocks: [{ id: 11, seq: 1, type: 'inline_poll', payload: { question: '你觉得是什么原因？', options: [{ key: 'low', label: '硬扛' }, { key: 'optimal', label: '减小压差' }, { key: 'high', label: '特殊涂层' }], correctKey: 'optimal', resultBody: '体液可以传递压力。' } },
+    ...[1, 2, 3].map((n) => ({ id: 20+n, seq: n+1, type: 'illustration' as const, payload: { title: `故事${n}`, text: `解释${n}`, src: `/illustrations/01/story-${n}.webp`, alt: `插图${n}` } }))],
+  sources: { summary: '参考来源', count: 1, items: [{ seq: 1, citation: '署名原文', url: 'https://www.zhihu.com/question/1', peerReviewed: false }] },
+}
+function read() { return render(<MemoryRouter initialEntries={['/cards/101']}><Routes><Route path="/cards/:cardNo" element={<ReadingPage />} /><Route path="/today" element={<p>今日页面</p>} /></Routes></MemoryRouter>) }
+beforeEach(() => { vi.resetAllMocks(); vi.mocked(api.card).mockResolvedValue(card); vi.mocked(api.progress).mockResolvedValue({ saved: true }); vi.mocked(api.comments).mockResolvedValue({ items: [], total: 0, nextCursor: null }) })
+
+describe('杂志阅读页', () => {
+  it('显示完整封面、三幅带文字的故事和可点击署名来源，跳过互动也能阅读', async () => {
+    read()
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('柔软的生存术')
+    expect(screen.getAllByAltText(/^插图/)).toHaveLength(3)
+    expect(document.querySelector('.editorial-masthead .grade-dot')).toBeInTheDocument()
+    expect(screen.queryByText(/图解演绎/)).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /署名原文/ })).toHaveAttribute('href', 'https://www.zhihu.com/question/1')
+    expect(screen.getByRole('link', { name: /跳过/ })).toHaveAttribute('href', '#story-start')
+    await userEvent.click(screen.getByRole('button', { name: '收起返回今日探索卡' }))
+    expect(screen.getByText('今日页面')).toBeInTheDocument()
+    expect(api.collect).not.toHaveBeenCalled()
+    expect(api.vote).not.toHaveBeenCalled()
+  })
+  it('投票失败后可重试，成功后保留真实选择并禁止重复提交，不虚构百分比', async () => {
+    vi.mocked(api.vote).mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ userVote: 'optimal', isCorrect: true, distribution: null })
+    read()
+    const choice = await screen.findByRole('button', { name: /减小压差/ })
+    await userEvent.click(choice)
+    expect(await screen.findByRole('alert')).toHaveTextContent('提交失败')
+    await userEvent.click(choice)
+    expect(await screen.findByText(/猜中了/)).toBeInTheDocument()
+    expect(choice).toBeDisabled()
+    expect(screen.getByText('样本不足，暂不展示占比')).toBeInTheDocument()
+    expect(api.vote).toHaveBeenLastCalledWith(101, 11, 'optimal')
+  })
+  it('收藏成功再更新星号；取消收藏保留抽卡记录', async () => {
+    vi.mocked(api.collect).mockResolvedValueOnce({ isCollected: true }).mockResolvedValueOnce({ isCollected: false })
+    read()
+    await userEvent.click(await screen.findByRole('button', { name: '收藏' }))
+    expect(await screen.findByRole('button', { name: '取消收藏' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(screen.getByRole('button', { name: '取消收藏' }))
+    expect(await screen.findByText(/抽卡记录仍保留/)).toBeInTheDocument()
+  })
+  it('游客不能假收藏，保留阅读并提示绑定', async () => {
+    vi.mocked(api.collect).mockRejectedValue(new ApiError(40301, '游客禁止', 403))
+    read(); await userEvent.click(await screen.findByRole('button', { name: '收藏' }))
+    expect(await screen.findByText(/收藏需要先绑定知乎账号/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '收藏' })).toHaveAttribute('aria-pressed', 'false')
+  })
+  it('未解锁时不给正文，并提供回今日入口', async () => {
+    vi.mocked(api.card).mockRejectedValue(new ApiError(40302, '未解锁', 403))
+    read()
+    expect(await screen.findByRole('alert')).toHaveTextContent('还没抽到')
+    expect(screen.queryByAltText('深海封面')).not.toBeInTheDocument()
+  })
+  it('评论失败保留原文字和幂等键，重试成功后显示真实评论', async () => {
+    vi.mocked(api.postComment).mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ id: 7, author: '访客读者', body: '还想了解鱼鳔', createdAt: '2026-12-05T12:00:00Z', isMine: true })
+    read()
+    const input = await screen.findByRole('textbox', { name: '写下你的评论' })
+    await userEvent.type(input, '还想了解鱼鳔')
+    await userEvent.click(screen.getByRole('button', { name: '发布评论' }))
+    expect(await screen.findByText(/原文字已保留/)).toBeInTheDocument()
+    expect(input).toHaveValue('还想了解鱼鳔')
+    const originalKey = vi.mocked(api.postComment).mock.calls[0][2]
+    await userEvent.click(screen.getByRole('button', { name: '发布评论' }))
+    expect(await screen.findByText('评论已发布')).toBeInTheDocument()
+    expect(screen.getByText('还想了解鱼鳔')).toBeInTheDocument()
+    expect(vi.mocked(api.postComment).mock.calls[1][2]).toBe(originalKey)
+    expect(input).toHaveValue('')
+  })
+})
+
+describe('我的轨迹', () => {
+  it('默认展示全部记录；星号标记收藏，按钮只筛选收藏，切回不丢记录', async () => {
+    vi.mocked(api.trajectory).mockResolvedValue({ stats: { cardsRead: 0, disciplines: 0, streakDays: 1, totalDrawn: 2, preferredGrades: [] }, timeline: [
+      { cardNo: 101, cardNoLabel: 'NO. 101', bizDate: '2026-12-05', title: '收藏的鱼', grade: 'consensus', gradeLabel: '共识', maxPct: 0, isCollected: true },
+      { cardNo: 102, cardNoLabel: 'NO. 102', bizDate: '2026-12-05', title: '未收藏的企鹅', grade: 'consensus', gradeLabel: '共识', maxPct: 0, isCollected: false },
+    ], nextCursor: null })
+    render(<MemoryRouter><TrajectoryPage /></MemoryRouter>)
+    expect(await screen.findByText('未收藏的企鹅')).toBeInTheDocument()
+    expect(screen.getAllByLabelText('已收藏')).toHaveLength(1)
+    await userEvent.click(screen.getByRole('button', { name: /只看收藏/ }))
+    expect(screen.queryByText('未收藏的企鹅')).not.toBeInTheDocument()
+    expect(screen.getByText('收藏的鱼')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /只看收藏/ }))
+    await waitFor(() => expect(screen.getByText('未收藏的企鹅')).toBeInTheDocument())
+  })
+})

@@ -106,6 +106,8 @@ type Stats struct {
 }
 
 type TimelineItem struct {
+	IsCollected bool   `json:"isCollected"`
+	Cover       string `json:"cover,omitempty"`
 	CardNo      int32  `json:"cardNo"`
 	CardNoLabel string `json:"cardNoLabel"`
 	BizDate     string `json:"bizDate"`
@@ -127,9 +129,28 @@ func (s *Svc) Trajectory(ctx context.Context, userID int64) (*TrajectoryResult, 
 	if err != nil {
 		return nil, err
 	}
-	draws, err := s.repo.UserDrawsPaged(ctx, userID, 0, 50)
+	draws, err := s.repo.UserDrawsPaged(ctx, userID, 0, 100)
 	if err != nil {
 		return nil, err
+	}
+	// 轨迹保留全部抽卡记录，不把超过首页大小的记录静默截断。
+	for len(draws) > 0 && len(draws)%100 == 0 {
+		more, err := s.repo.UserDrawsPaged(ctx, userID, draws[len(draws)-1].ID, 100)
+		if err != nil {
+			return nil, err
+		}
+		draws = append(draws, more...)
+		if len(more) < 100 {
+			break
+		}
+	}
+	collections, err := s.repo.Collections(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	collected := map[int64]bool{}
+	for _, c := range collections {
+		collected[c.CardID] = true
 	}
 	progress, err := s.repo.ProgressByUser(ctx, userID)
 	if err != nil {
@@ -152,6 +173,14 @@ func (s *Svc) Trajectory(ctx context.Context, userID int64) (*TrajectoryResult, 
 			continue
 		}
 		p := progress[d.CardID]
+		blocks, err := s.repo.CardBlocks(ctx, c.ID)
+		if err != nil {
+			return nil, err
+		}
+		cover := ""
+		if editorial := domain.EditorialFrom(blocks); editorial != nil {
+			cover = editorial.Cover
+		}
 		// cardsRead 口径 [需-14]
 		if p.MaxPct >= domain.ProgressCompletedPct {
 			readCount++
@@ -160,6 +189,7 @@ func (s *Svc) Trajectory(ctx context.Context, userID int64) (*TrajectoryResult, 
 		}
 		days[d.BizDate] = true
 		res.Timeline = append(res.Timeline, TimelineItem{
+			IsCollected: collected[d.CardID], Cover: cover,
 			CardNo: c.CardNo, CardNoLabel: c.CardNoLabel(), BizDate: d.BizDate,
 			Title: c.Title, Grade: string(c.Grade), GradeLabel: c.Grade.Label(), MaxPct: p.MaxPct,
 		})

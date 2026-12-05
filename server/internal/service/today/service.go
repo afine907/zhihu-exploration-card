@@ -81,24 +81,25 @@ type CardBack struct {
 
 // DrawnCard 已抽到的卡片摘要。
 type DrawnCard struct {
-	CardNo         int32  `json:"cardNo"`
-	CardNoLabel    string `json:"cardNoLabel"`
-	DrawSeq        int    `json:"drawSeq"`
-	DrawnAt        string `json:"drawnAt"`
-	Grade          string `json:"grade"`
-	GradeLabel     string `json:"gradeLabel"`
-	Discipline     string `json:"discipline"`
-	SubTopic       string `json:"subTopic,omitempty"`
-	Title          string `json:"title"`
-	Summary        string `json:"summary"`
-	ReadingMinutes int16  `json:"readingMinutes"`
-	Verifier       string `json:"verifier"`
-	VerifiedAt     string `json:"verifiedAt"`
-	SourceCount    int16  `json:"sourceCount"`
-	IsCollected    bool   `json:"isCollected"`
-	IsWithdrawn    bool   `json:"isWithdrawn"`
-	ProgressMaxPct int16  `json:"progressMaxPct"`
-	Completed      bool   `json:"completed"`
+	Editorial      *domain.Editorial `json:"editorial,omitempty"`
+	CardNo         int32             `json:"cardNo"`
+	CardNoLabel    string            `json:"cardNoLabel"`
+	DrawSeq        int               `json:"drawSeq"`
+	DrawnAt        string            `json:"drawnAt"`
+	Grade          string            `json:"grade"`
+	GradeLabel     string            `json:"gradeLabel"`
+	Discipline     string            `json:"discipline"`
+	SubTopic       string            `json:"subTopic,omitempty"`
+	Title          string            `json:"title"`
+	Summary        string            `json:"summary"`
+	ReadingMinutes int16             `json:"readingMinutes"`
+	Verifier       string            `json:"verifier"`
+	VerifiedAt     string            `json:"verifiedAt"`
+	SourceCount    int16             `json:"sourceCount"`
+	IsCollected    bool              `json:"isCollected"`
+	IsWithdrawn    bool              `json:"isWithdrawn"`
+	ProgressMaxPct int16             `json:"progressMaxPct"`
+	Completed      bool              `json:"completed"`
 }
 
 // JustDrawn 本次新抽到的卡。
@@ -214,6 +215,11 @@ func (s *Svc) view(ctx context.Context, userID int64, justCardID int64, replay b
 			IsCollected:    collected[card.ID],
 			IsWithdrawn:    card.Status != domain.CardPublished,
 		}
+		blocks, err := s.repo.CardBlocks(ctx, card.ID)
+		if err != nil {
+			return nil, err
+		}
+		dc.Editorial = domain.EditorialFrom(blocks)
 		if p, ok := progress[card.ID]; ok {
 			dc.ProgressMaxPct = p.MaxPct
 			dc.Completed = p.MaxPct >= domain.ProgressCompletedPct

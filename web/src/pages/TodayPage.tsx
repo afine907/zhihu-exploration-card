@@ -4,9 +4,10 @@ import { AnimatePresence, motion } from 'motion/react'
 import { api, ApiError } from '../api/client'
 import type { TodayView } from '../api/types'
 import { DrawFx, type DrawFxStage, type FxAnchor } from '../components/DrawFx'
-import { DrawnCardsStrip } from '../components/DrawnCardsStrip'
 import { Card3DScene, CardBack, CardFace, CardStackLayers } from '../components/ExplorationCard'
-import { GradeLegend } from '../components/GradeLegend'
+import { TrajectoryHint } from '../components/TrajectoryHint'
+import { CardFlight, trajectoryTarget, type CardFlightSpec } from '../components/CardFlight'
+import { useI18n } from '../lib/i18n'
 import { useDrawRitual } from '../features/today/useDrawRitual'
 import { useReducedMotion } from '../features/today/useReducedMotion'
 import { DRAW_FAST_WINDOW_MS, DRAW_TIMELINE } from '../lib/motion'
@@ -20,7 +21,7 @@ function toOrigin(rect?: DOMRect) {
 /**
  * 今日页（交互稿 today_draw_mobile_375_812 / today_draw_web_1440_1024）。
  *
- * 布局：<1024px 单列移动版；≥1024px 双列（卡台 + 仪式说明/分级图例）。
+ * 布局：<1024px 单列移动版；≥1024px 卡台居中，标题与账号控件同行。
  * 移动端以「一屏」为目标：根节点用 .today-viewport 锁成可视高度，
  * 卡台吃掉剩余空间并等比缩放，抽卡按钮始终贴在底栏之上。
  */
@@ -38,6 +39,7 @@ function Skeleton() {
 }
 
 export function TodayPage() {
+  const { t } = useI18n()
   const [today, setToday] = useState<TodayView | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -70,10 +72,10 @@ export function TodayPage() {
   if (error || !today) {
     return (
       <div className="today-viewport mx-auto flex w-full max-w-[375px] flex-col items-center justify-center gap-space-16 px-space-24 text-center">
-        <p className="font-body text-body-md text-on-surface">{error ?? '今日卡组暂时取不到'}</p>
+        <p className="font-body text-body-md text-on-surface">{t(error ?? '今日卡组暂时取不到')}</p>
         <button type="button" onClick={() => void load()}
           className="min-h-[44px] rounded-md bg-zhihu-blue px-space-24 font-label text-label-md text-on-primary transition-colors duration-state-change hover:bg-primary">
-          重试
+          {t('重试')}
         </button>
       </div>
     )
@@ -99,6 +101,7 @@ interface ContentProps {
 }
 
 function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentProps) {
+  const { t, locale } = useI18n()
   /** 本次抽卡的演出档位在点击那一刻决定（4s 内再抽算连抽，时长压到 1s） */
   const drawModeRef = useRef<keyof typeof DRAW_TIMELINE>('normal')
   const lastSettleRef = useRef(0)
@@ -120,6 +123,11 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
   const [burst, setBurst] = useState(0)
   const [anchor, setAnchor] = useState<FxAnchor | null>(null)
   const cardRef = useRef<HTMLDivElement>(null)
+  const [flight, setFlight] = useState<CardFlightSpec | null>(null)
+  const flightSeq = useRef(0)
+  const drawing = useRef(false)
+  const finishFlight = useCallback(() => setFlight(null), [])
+  useEffect(() => { if (reduced || phase === 'error') setFlight(null) }, [reduced, phase])
 
   const captureAnchor = useCallback(() => {
     const el = cardRef.current
@@ -151,26 +159,33 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
     return () => timers.forEach(clearTimeout)
   }, [phase, reduced, captureAnchor])
 
-  const handleDraw = useCallback(() => {
-    drawModeRef.current =
-      Date.now() - lastSettleRef.current < DRAW_FAST_WINDOW_MS ? 'fast' : 'normal'
-    return ritual.onDraw()
-  }, [ritual])
   const view = ritual.today
   const focused = view.justDrawn
     ? view.drawnCards.find((c) => c.cardNo === view.justDrawn!.cardNo)
     : view.drawnCards[view.drawnCards.length - 1]
+  const handleDraw = useCallback((retry = false) => {
+    if (drawing.current || !ritual.canDraw) return
+    drawing.current = true
+    drawModeRef.current = Date.now() - lastSettleRef.current < DRAW_FAST_WINDOW_MS ? 'fast' : 'normal'
+    const from = cardRef.current?.querySelector('[data-testid="card-face"]')?.getBoundingClientRect()
+    const target = trajectoryTarget()
+    const to = (target?.querySelector('svg') ?? target)?.getBoundingClientRect()
+    if (!reduced && focused && from?.width && to?.width) {
+      setFlight({ id: ++flightSeq.current, card: focused, from, to, duration: drawModeRef.current === 'fast' ? 720 : 900 })
+    }
+    return (retry ? ritual.retry() : ritual.onDraw()).finally(() => { drawing.current = false })
+  }, [focused, reduced, ritual])
 
   if (view.drawState === 'not_ready') {
     return (
       <div className="today-viewport mx-auto flex w-full max-w-[375px] flex-col items-center justify-center gap-space-12 px-space-24 text-center">
-        <h1 className="font-headline text-headline-md text-on-surface">今日卡组正在编排中</h1>
+        <h1 className="today-editorial-title">{t('今日卡组正在编排中')}</h1>
         <p className="font-body text-body-sm text-on-surface-variant">
-          下次更新 {new Date(view.nextReadyAt ?? view.nextResetAt).toLocaleString('zh-CN')}
+          {t('下次更新 {time}', { time: new Date(view.nextReadyAt ?? view.nextResetAt).toLocaleString(locale === 'zh' ? 'zh-CN' : 'en-US') })}
         </p>
         <button type="button" onClick={() => void reload()}
           className="mt-space-8 min-h-[44px] rounded-md border border-outline px-space-24 font-label text-label-md text-primary-text">
-          重新检查
+          {t('重新检查')}
         </button>
       </div>
     )
@@ -180,19 +195,19 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
   const flipping = phase === 'flipping'
 
   return (
-    <div className="today-viewport mx-auto flex w-full max-w-[375px] flex-col px-space-24 pb-space-16 pt-space-16 lg:mx-auto lg:h-auto lg:max-w-[1040px] lg:px-space-32 lg:pb-space-24 lg:pt-space-24">
-      <div className="flex min-h-0 flex-1 flex-col lg:grid lg:min-h-0 lg:grid-cols-[380px_1fr] lg:gap-space-32">
-        {/* ---------- 左：卡台 ---------- */}
+    <div className="today-layout today-viewport mx-auto flex w-full max-w-[375px] flex-col px-space-24 pb-space-16 pt-space-16 lg:mx-auto lg:h-auto lg:max-w-[1040px] lg:px-space-32 lg:pb-0 lg:pt-[40px]">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {/* ---------- 卡台 ---------- */}
         <div className="flex min-h-0 flex-1 flex-col">
-          {/* 头部：标题 + 日期。动效不可调整，因此不再提供任何开关/跳过入口。 */}
-          <header className="shrink-0 lg:pl-[20px]">
-            <h1 className="font-headline text-title-sm text-on-surface">今日探索卡</h1>
+          {/* 标题。动效跟随系统设置，不提供应用内跳过入口。 */}
+          <header className="shrink-0">
+            <h1 className="today-editorial-title">{t('今日探索卡')}</h1>
           </header>
 
-          <div className="relative flex min-h-[200px] flex-1 items-center justify-center py-space-8 lg:mx-auto lg:mt-[18px] lg:h-[476px] lg:w-[360px] lg:flex-none lg:py-0">
+          <div className="today-card-stage relative flex min-h-[200px] flex-1 items-center justify-center py-space-8 lg:mx-auto lg:mt-[28px] lg:h-[588px] lg:w-[460px] lg:flex-none lg:py-0">
             <div
               ref={cardRef}
-              className="relative flex aspect-[16/23] h-full max-h-[368px] w-auto max-w-full shrink-0 items-center justify-center lg:aspect-auto lg:h-[476px] lg:max-h-none lg:w-[340px]"
+              className="relative flex aspect-[16/23] h-full max-h-[368px] w-auto max-w-full shrink-0 items-center justify-center lg:aspect-auto lg:h-[588px] lg:max-h-none lg:w-[420px]"
             >
               <AnimatePresence>
                 {/* 牌堆一直留到揭晓瞬间：抽卡过程中卡背还要盖在新卡面上 */}
@@ -265,28 +280,20 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
             </div>
           </div>
 
-          {/* ---------- 卡组条（移动端，紧凑模式）---------- */}
-          {/* 必须紧贴卡台下方：原先放在页面末尾时 top=792 越过 812 视口线，
-       用户抽完卡看不到刚抽到的卡组，也点不进阅读页（BUG-8）。
-       抽卡过程中隐藏，避免牌堆未落定时布局抖动。 */}
-          <div className={`shrink-0 lg:hidden ${view.drawnCards.length > 0 && !flipping ? 'mt-space-12' : 'hidden'}`}>
-            <DrawnCardsStrip compact cards={view.drawnCards} onPick={onExpand} activeCardNo={focused?.cardNo} />
-          </div>
-
           {/* ---------- CTA ---------- */}
-          <div className="mt-space-8 flex shrink-0 flex-col gap-space-8 lg:mt-[36px]">
+          <div className="today-draw-actions mt-space-8 flex shrink-0 flex-col gap-space-8 lg:mt-[28px]">
             {phase === 'error' ? (
               <motion.button
                 type="button"
-                onClick={() => void ritual.retry()}
+                onClick={() => void handleDraw(true)}
                 whileTap={reduced ? undefined : { scale: 0.98 }}
-                className="mx-auto min-h-[48px] w-full max-w-[325px] rounded-md bg-zhihu-blue px-space-24 font-label text-label-md text-on-primary transition-colors duration-state-change hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue focus-visible:ring-offset-2">
-                重试抽卡
+                className="draw-glass-button mx-auto min-h-[52px] w-full max-w-[325px]">
+                {t('重试抽卡')}
               </motion.button>
             ) : exhausted ? (
               <button type="button" disabled aria-disabled="true"
                 className="mx-auto min-h-[48px] w-full max-w-[325px] cursor-not-allowed rounded-md border border-outline bg-surface px-space-24 font-label text-label-md text-grade-legend">
-                今日 {view.poolSize}/{view.poolSize} 已抽完
+                {t('今日 {count}/{count} 已抽完', { count: view.poolSize })}
               </button>
             ) : (
               <motion.button
@@ -296,7 +303,7 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
                 aria-busy={flipping}
                 whileTap={reduced || !ritual.canDraw ? undefined : { scale: 0.98 }}
                 whileHover={reduced || !ritual.canDraw ? undefined : { y: -1 }}
-                className="mx-auto min-h-[48px] w-full max-w-[325px] rounded-md bg-zhihu-blue px-space-24 font-label text-label-md text-on-primary transition-colors duration-state-change hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue focus-visible:ring-offset-2 disabled:opacity-60">
+                className="draw-glass-button mx-auto min-h-[52px] w-full max-w-[325px]">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.span
                     key={view.drawnCount === 0 ? 'first' : `next-${view.drawnCount}`}
@@ -306,46 +313,26 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
                     transition={{ duration: 0.16 }}
                     className="inline-block"
                   >
-                    {view.drawnCount === 0 ? "抽今日卡 / Draw today's card" : `再抽一张（剩 ${view.remaining}）`}
+                    {view.drawnCount === 0 ? t('抽今日卡') : t('再抽一张（剩 {remaining}）', { remaining: view.remaining })}
                   </motion.span>
                 </AnimatePresence>
               </motion.button>
             )}
-            <p className="text-center font-caption text-caption text-on-surface-variant">
+            <p className="today-draw-note">
               {exhausted
-                ? `今日卡组已抽完 · ${new Date(view.nextResetAt).toLocaleString('zh-CN')} 更新`
-                : `每日 ${view.poolSize} 张 · 已抽 ${view.drawnCount}/${view.poolSize}，抽完明日 00:00 更新`}
+                ? t('今日卡组已抽完 · {time} 更新', { time: new Date(view.nextResetAt).toLocaleString(locale === 'zh' ? 'zh-CN' : 'en-US') })
+                : <><span>{t('每日 {pool} 张 · 已抽 {drawn}/{pool}', { pool: view.poolSize, drawn: view.drawnCount })}</span><span>{t('抽完明日 00:00 更新')}</span></>}
             </p>
           </div>
         </div>
 
-        {/* ---------- 右：卡组条 + 仪式说明 + 分级图例（Web 专属列） ---------- */}
-        {/* ---------- 右：卡组条 + 抽卡提示 + 分级图例（Web 专属列） ----------
-            与左侧卡片垂直对齐：顶部 = 标题(42px) + 卡台上边距(64px) = 106px，
-            容器高度 = 卡台高度 476px，两张卡片在容器内两端对齐（上贴卡框上沿、下贴卡框下沿）。 */}
-        <aside className="mt-space-24 flex flex-col gap-space-24 lg:mt-[40px]">
-          <div className="hidden lg:block shrink-0">
-            <DrawnCardsStrip cards={view.drawnCards} onPick={onExpand} activeCardNo={focused?.cardNo} />
-          </div>
-
-          <section className="hidden rounded-xl border border-outline bg-surface-card px-space-24 py-space-16 lg:block">
-            <h2 className="font-headline text-title-sm text-on-surface">抽卡提示</h2>
-            <p className="mt-space-8 font-body text-body-sm text-on-surface-variant">
-              每天一组知识卡片，抽完即止
-            </p>
-            <p className="mt-space-12 font-body text-body-sm text-on-surface-variant">
-              卡片按六级可信度标注，颜色与图形同时表意
-            </p>
-          </section>
-
-          <div className="hidden lg:block">
-            <GradeLegend />
-          </div>
-        </aside>
+        <div aria-hidden="true" className="h-6 shrink-0 lg:hidden" />
       </div>
 
       {/* 冲击层：fixed 定位，不参与布局，因此不影响「手机端一屏」的高度约束 */}
       <DrawFx stage={fxStage} burstId={burst} anchor={anchor} reduced={reduced} />
+      {flight && !reduced && <CardFlight key={flight.id} flight={flight} onComplete={finishFlight} />}
+      {view.justDrawn && (phase === 'settled' || phase === 'exhausted') && <TrajectoryHint key={view.justDrawn.cardNo} />}
     </div>
   )
 }

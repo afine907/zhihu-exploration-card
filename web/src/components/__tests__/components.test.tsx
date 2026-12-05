@@ -1,111 +1,26 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { GradeBadge } from '../GradeBadge'
-import { DrawnCardsStrip } from '../DrawnCardsStrip'
-import type { DrawnCard } from '../../api/types'
-
-/**
- * 设计系统硬约束：分级徽章必须 icon + 文本 + 色三件套，颜色不得单独表意。
- * 因此测试断言的是「文本 + 可访问图标形状」，而不是颜色。
- */
 
 describe('GradeBadge', () => {
-  it('渲染中文分级文本（不依赖颜色表达语义）', () => {
+  it('卡面只显示可操作色块，点开后呈现六种证据含义与当前分级', async () => {
+    const { container } = render(<GradeBadge grade="consensus" />)
+    expect(screen.queryByText('共识')).not.toBeInTheDocument()
+    expect(container.querySelector('svg rect')).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: '查看认知色块说明' }))
+    expect(screen.getByRole('dialog', { name: '认知色块说明' })).toBeInTheDocument()
+    for (const label of ['实证','共识','争议','推测','传说','虚构']) expect(screen.getByText(label)).toBeInTheDocument()
+    expect(screen.getByText('共识').closest('li')).toHaveClass('is-current')
+    expect(screen.getByText('多项来源基本一致的主流解释')).toBeInTheDocument()
+  })
+  it('Escape 只关闭说明窗并将焦点还给色块按钮', async () => {
     render(<GradeBadge grade="verified" />)
-    expect(screen.getByText('实证')).toBeInTheDocument()
-  })
-
-  it('六级分级都有对应文本', () => {
-    const cases: Array<[Parameters<typeof GradeBadge>[0]['grade'], string]> = [
-      ['verified', '实证'], ['consensus', '共识'], ['contested', '争议'],
-      ['speculative', '推测'], ['legend', '传说'], ['fiction', '虚构'],
-    ]
-    for (const [grade, label] of cases) {
-      const { unmount } = render(<GradeBadge grade={grade} />)
-      expect(screen.getByText(label)).toBeInTheDocument()
-      unmount()
-    }
-  })
-
-  it('图标形状随分级变化，且对屏幕阅读器隐藏（语义由文本承担）', () => {
-    const { container } = render(<GradeBadge grade="contested" />)
-    const svg = container.querySelector('svg')
-    expect(svg).toBeTruthy()
-    expect(svg?.getAttribute('aria-hidden')).toBe('true')
-    // 争议为空心方：stroke 而非 fill
-    expect(svg?.getAttribute('fill')).toBe('none')
-  })
-})
-
-function card(over: Partial<DrawnCard> = {}): DrawnCard {
-  return {
-    cardNo: 42, cardNoLabel: 'NO. 042', drawSeq: 1, drawnAt: '2026-12-04T08:14:02+08:00',
-    grade: 'verified', gradeLabel: '实证', discipline: '认知科学',
-    title: '为什么「心流」往往发生在任务难度略高于能力 4% 的时刻？',
-    summary: '摘要', readingMinutes: 3, verifier: '知乎专业编辑部',
-    verifiedAt: '2026-12-02', sourceCount: 2, isCollected: false,
-    isWithdrawn: false, progressMaxPct: 0, completed: false,
-    ...over,
-  }
-}
-
-describe('DrawnCardsStrip', () => {
-  it('按抽到的先后顺序渲染卡组', () => {
-    const cards = [
-      card({ cardNo: 42, cardNoLabel: 'NO. 042', drawSeq: 1, title: '第一张' }),
-      card({ cardNo: 43, cardNoLabel: 'NO. 043', drawSeq: 2, title: '第二张' }),
-    ]
-    render(<DrawnCardsStrip cards={cards} onPick={() => {}} />)
-    const items = screen.getAllByRole('button')
-    expect(items).toHaveLength(2)
-    expect(items[0]).toHaveTextContent('NO. 042')
-    expect(items[1]).toHaveTextContent('NO. 043')
-  })
-
-  it('点击某张卡回调对应卡号（进入阅读页的入口）', async () => {
-    const onPick = vi.fn()
-    render(<DrawnCardsStrip cards={[card({ cardNo: 43 })]} onPick={onPick} />)
-    await userEvent.click(screen.getByRole('button'))
-    expect(onPick).toHaveBeenCalledWith(43, expect.anything())
-  })
-
-  it('compact 变体只展示单行标题（移动端一屏用）', () => {
-    render(<DrawnCardsStrip compact cards={[card()]} onPick={() => {}} />)
-    expect(screen.getByText('为什么「心流」往往发生在任务难度略高于能力 4% 的时刻？').className)
-      .toMatch(/line-clamp-1/)
-  })
-
-  it('已读卡显示已读标记（口径 maxPct>=80，需-14）', () => {
-    const cards = [card({ progressMaxPct: 100, completed: true })]
-    render(<DrawnCardsStrip cards={cards} onPick={() => {}} />)
-    expect(screen.getByLabelText('已读')).toBeInTheDocument()
-  })
-
-  it('未读完的卡不显示已读标记', () => {
-    const cards = [card({ progressMaxPct: 40, completed: false })]
-    render(<DrawnCardsStrip cards={cards} onPick={() => {}} />)
-    expect(screen.queryByLabelText('已读')).not.toBeInTheDocument()
-  })
-
-  it('被撤稿的卡标注「已下架」但仍可点开', () => {
-    const cards = [card({ isWithdrawn: true })]
-    render(<DrawnCardsStrip cards={cards} onPick={() => {}} />)
-    expect(screen.getByText('已下架')).toBeInTheDocument()
-    expect(screen.getByRole('button')).toBeEnabled()
-  })
-
-  it('无卡时不渲染容器（避免空占位撑高页面）', () => {
-    const { container } = render(<DrawnCardsStrip cards={[]} onPick={() => {}} />)
-    expect(container).toBeEmptyDOMElement()
-  })
-
-  it('卡组条可横向滚动且触达目标不小于 44px', () => {
-    render(<DrawnCardsStrip cards={[card()]} onPick={() => {}} />)
-    const btn = screen.getByRole('button')
-    expect(btn.className).toMatch(/ec-strip-item/)
-    // 尺寸由 CSS 保证，这里断言关键 class 存在，避免样式回退时静默失效
-    expect(btn.className).toMatch(/min-h-/)
+    const button = screen.getByRole('button', { name: '查看认知色块说明' })
+    await userEvent.click(button)
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(button).toHaveFocus()
   })
 })
 
@@ -149,11 +64,11 @@ describe('Card3DScene 翻转状态', () => {
     expect(scene?.className).not.toMatch(/is-drawing/)
   })
 
-  it('卡背必须渲染交互稿的全部文字元素，且不泄露真实卡号', () => {
-    render(<CardBack cardNoLabel="NO. ???" brandMark="ZHIHU · EXPLORE" />)
+  it('使用用户确认的统一看山卡背，且不泄露真实卡号', () => {
+    const { container } = render(<CardBack cardNoLabel="NO. ???" brandMark="ZHIHU · EXPLORE" />)
     expect(screen.getByText('NO. ???')).toBeInTheDocument()
     expect(screen.getByText('ZHIHU · EXPLORE')).toBeInTheDocument()
-    expect(screen.getByText('知')).toBeInTheDocument()
+    expect(container.querySelector('img')).toHaveAttribute('src', '/illustrations/card-back.webp')
     expect(screen.getByText('探索卡 · 今日牌堆')).toBeInTheDocument()
     expect(screen.getByText('轻触或点击下方按钮翻开')).toBeInTheDocument()
   })

@@ -1,3 +1,5 @@
+import { useI18n } from './lib/i18n'
+import { LanguageSwitch } from './components/LanguageSwitch'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
@@ -23,6 +25,7 @@ function useIsDesktop() {
   return isDesktop
 }
 export function Welcome({ onAuthed }: { onAuthed: () => void }) {
+  const { t } = useI18n()
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
@@ -59,6 +62,7 @@ export function Welcome({ onAuthed }: { onAuthed: () => void }) {
   if (isDesktop) {
     return (
       <div className="grid min-h-screen-dvh grid-cols-2 bg-surface text-on-surface">
+        <div className="welcome-language"><LanguageSwitch /></div>
         {/* ---------- 左：视觉展示台 ---------- */}
         <section
           aria-label="探索卡视觉展示"
@@ -72,8 +76,8 @@ export function Welcome({ onAuthed }: { onAuthed: () => void }) {
               知
             </div>
             <div>
-              <p className="font-headline text-title-sm text-on-surface">探索卡 / Exploration Card</p>
-              <p className="font-caption text-caption text-on-surface-variant">知乎每日知识卡片</p>
+              <p className="font-headline text-title-sm text-on-surface">{t('探索卡')}</p>
+              <p className="font-caption text-caption text-on-surface-variant">{t('知乎每日知识卡片')}</p>
             </div>
           </header>
 
@@ -133,21 +137,21 @@ export function Welcome({ onAuthed }: { onAuthed: () => void }) {
         >
           <div className="flex w-full max-w-[400px] flex-col gap-space-24">
             <div className="flex flex-col gap-space-12">
-              <h1 className="font-headline text-headline-lg text-on-surface">今天你想知道点什么？</h1>
+              <h1 className="font-headline text-headline-lg text-on-surface">{t('今天你想知道点什么？')}</h1>
               <p className="font-body text-body-md text-on-surface-variant">
-                探索有卡，撬开问题的答案
+                {t('探索有卡，撬开问题的答案')}
               </p>
             </div>
 
             <div className="flex flex-col gap-space-12 pt-space-8">
-              {err && <p role="alert" className="font-caption text-caption text-grade-contested">{err}</p>}
+              {err && <p role="alert" className="font-caption text-caption text-grade-contested">{t(err)}</p>}
               <button
                 type="button"
                 onClick={() => void loginZhihu()}
                 disabled={busy}
                 className="min-h-[48px] w-full rounded-md border border-zhihu-blue bg-zhihu-blue px-space-24 py-space-12 font-label text-label-md text-on-primary transition-colors duration-state-change hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue focus-visible:ring-offset-2 disabled:opacity-60"
               >
-                使用知乎账号登录 / Continue with Zhihu
+                {t('使用知乎账号登录')}
               </button>
               <button
                 type="button"
@@ -155,30 +159,30 @@ export function Welcome({ onAuthed }: { onAuthed: () => void }) {
                 disabled={busy}
                 className="min-h-[48px] w-full rounded-md border border-outline bg-surface-card px-space-24 py-space-12 font-label text-label-md text-primary-text transition-colors duration-state-change hover:border-zhihu-blue hover:bg-zhihu-blue-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue disabled:opacity-60"
               >
-                先看看今日卡 / Preview as guest
+                {t('先看看今日卡')}
               </button>
             </div>
 
             <div className="flex flex-col gap-space-8 border-t border-outline pt-space-16">
               <p className="font-caption text-caption text-on-surface-variant">
-                使用知乎账号登录可同步你的阅读轨迹，访客模式也可完整体验今日抽卡与专题阅读流程
+                {t('使用知乎账号登录可同步你的阅读轨迹，访客模式也可完整体验今日抽卡与专题阅读流程')}
               </p>
               <div className="flex items-center gap-space-8 font-caption text-caption text-on-surface-variant">
-                <span>继续即代表同意</span>
+                <span>{t('继续即代表同意')}</span>
                 <a
                   href="#privacy"
                   onClick={(e) => e.preventDefault()}
                   className="inline-flex min-h-[44px] items-center text-primary-text underline underline-offset-2"
                 >
-                  隐私政策
+                  {t('隐私政策')}
                 </a>
-                <span>与</span>
+                <span>{t('与')}</span>
                 <a
                   href="#terms"
                   onClick={(e) => e.preventDefault()}
                   className="inline-flex min-h-[44px] items-center text-primary-text underline underline-offset-2"
                 >
-                  用户协议
+                  {t('用户协议')}
                 </a>
               </div>
             </div>
@@ -190,6 +194,7 @@ export function Welcome({ onAuthed }: { onAuthed: () => void }) {
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-[375px] flex-col justify-between border-x border-outline bg-[#E0EDFE] px-space-24 py-space-32">
+      <div className="welcome-language"><LanguageSwitch /></div>
       <motion.header
         className="flex flex-col items-center gap-3 pt-3 text-center"
         initial={{ opacity: 0, y: 12 }}
@@ -200,8 +205,8 @@ export function Welcome({ onAuthed }: { onAuthed: () => void }) {
           知
         </div>
         <div>
-          <h1 className="font-headline text-headline-md text-on-surface">探索卡</h1>
-          <p className="mt-1 font-caption text-caption text-on-surface-variant">知乎每日知识卡片 · Exploration Card</p>
+          <h1 className="font-headline text-headline-md text-on-surface">{t('探索卡')}</h1>
+          <p className="mt-1 font-caption text-caption text-on-surface-variant">{t('知乎每日知识卡片')}</p>
         </div>
       </motion.header>
 
@@ -242,20 +247,20 @@ export function Welcome({ onAuthed }: { onAuthed: () => void }) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
       >
-        {err && <p role="alert" className="text-center font-caption text-caption text-grade-contested">{err}</p>}
+        {err && <p role="alert" className="text-center font-caption text-caption text-grade-contested">{t(err)}</p>}
         <button type="button" onClick={() => void loginZhihu()} disabled={busy}
           className="min-h-[48px] w-full rounded-md bg-zhihu-blue font-label text-label-md text-white disabled:opacity-60">
-          使用知乎账号登录 / Continue with Zhihu
+          {t('使用知乎账号登录')}
         </button>
         <button type="button" onClick={() => void enterAsGuest()} disabled={busy}
           className="min-h-[48px] w-full rounded-md border border-outline bg-white font-label text-label-md text-primary-text disabled:opacity-60">
-          先看看今日卡 / Preview as guest
+          {t('先看看今日卡')}
         </button>
         <p className="text-center font-caption text-caption text-on-surface-variant">
-          登录即同意
-          <a href="#privacy" onClick={(e) => e.preventDefault()} className="mx-1 text-primary-text underline">隐私政策</a>
-          与
-          <a href="#terms" onClick={(e) => e.preventDefault()} className="mx-1 text-primary-text underline">用户协议</a>
+          {t('登录即同意')}
+          <a href="#privacy" onClick={(e) => e.preventDefault()} className="mx-1 text-primary-text underline">{t('隐私政策')}</a>
+          {t('与')}
+          <a href="#terms" onClick={(e) => e.preventDefault()} className="mx-1 text-primary-text underline">{t('用户协议')}</a>
         </p>
       </motion.footer>
     </div>

@@ -1,5 +1,7 @@
 # 探索卡 · Exploration Card
 
+看山插画卡面、杂志阅读页、双题互动、评论与海报的本地查看方式见 [插画阅读页接入说明](docs/editorial-reading.md)。使用 `-content-set illustrated` 显式启用 15 张专题，默认编排保持兼容。
+
 一个「每日抽卡 + 深度阅读」的 Web 应用：用户每天从卡池抽取认知卡片，逐张阅读、投票、收藏，并在轨迹页看到自己的认知地图。
 
 仓库包含完整的前后端实现与部署配置：**Go 1.22 + Gin** 后端、**React 18 + TypeScript + Vite** 前端、**PostgreSQL / SQLite** 双存储适配器，以及部署到**阿里云 104 服务器**（Docker Compose）的完整编排。

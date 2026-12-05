@@ -160,6 +160,17 @@ type Collection struct {
 	CollectedAt time.Time
 }
 
+// Comment 为卡片下的纯文本讨论，用户身份字段仅用于服务端判定。
+type Comment struct {
+	ID        int64     `json:"id"`
+	UserID    int64     `json:"-"`
+	Author    string    `json:"author"`
+	AvatarURL string    `json:"avatarUrl,omitempty"`
+	Body      string    `json:"body"`
+	CreatedAt time.Time `json:"createdAt"`
+	IsMine    bool      `json:"isMine"`
+}
+
 // ReadingProgress 阅读进度，max_pct 单调不回退 [需-14]。
 type ReadingProgress struct {
 	UserID      int64
