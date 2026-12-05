@@ -24,11 +24,16 @@ try {
         const button = document.querySelector('.draw-glass-button').getBoundingClientRect()
         const rail = document.querySelector('.side-rail-nav').closest('aside').getBoundingClientRect()
         const nav = [...document.querySelectorAll('.side-rail-nav a')].map((e) => ({ height: e.getBoundingClientRect().height, label: e.querySelector('.rail-nav-label').getBoundingClientRect().width, icon: e.querySelector('svg').getBoundingClientRect().width }))
+        const deckBottom = Math.max(stage.bottom, ...[...document.querySelectorAll('.deck-layer-left,.deck-layer-right')].map((e) => e.getBoundingClientRect().bottom))
         const note = document.querySelector('.today-draw-note').getBoundingClientRect()
-        return { cardWidth: stage.width, topGap: stage.y - title.bottom, bottomGap: innerHeight - note.bottom, center: stage.x + stage.width / 2, contentCenter: (innerWidth + rail.width) / 2, buttonCenter: button.x + button.width / 2, buttonWidth: button.width, titleCenter: title.y + title.height / 2, controlCenter: controls.y + controls.height / 2, nav }
+        return { cardWidth: stage.width, topGap: stage.y - title.bottom, bottomGap: innerHeight - note.bottom, cardButtonGap: button.top - deckBottom, center: stage.x + stage.width / 2, contentCenter: (innerWidth + rail.width) / 2, buttonCenter: button.x + button.width / 2, buttonCenterY: button.y + button.height / 2, buttonHeight: button.height, buttonFont: getComputedStyle(document.querySelector('.draw-glass-button')).fontSize, buttonWidth: button.width, titleCenter: title.y + title.height / 2, controlCenter: controls.y + controls.height / 2, nav }
       })
       assert.ok(geometry.cardWidth >= 410, '桌面主卡放大')
-      assert.ok(geometry.topGap > 60 && Math.abs(geometry.topGap - geometry.bottomGap) < 2, '标题到卡面与说明到底边的留白一致')
+      assert.ok(geometry.cardButtonGap >= 28, '牌堆上移，与按钮之间留出明显空隙')
+      assert.ok(Math.abs(geometry.buttonCenterY - 845) < 3, '加高后按钮中心位置保持不变')
+      assert.equal(geometry.buttonHeight, 64)
+      assert.equal(geometry.buttonFont, '18px')
+      assert.equal(await page.getByText('访客读者', { exact: true }).count(), 0)
       assert.ok(Math.abs(geometry.center - geometry.contentCenter) < 2 && Math.abs(geometry.buttonCenter - geometry.contentCenter) < 2, '卡面和按钮位于内容区中间')
       assert.ok(geometry.buttonWidth <= 325, '按钮保持原尺寸')
       assert.ok(Math.abs(geometry.titleCenter - geometry.controlCenter) < 3, '账号与语言控件和标题对齐')
@@ -75,9 +80,10 @@ try {
           const title = document.querySelector('.today-editorial-title').getBoundingClientRect()
           const card = document.querySelector('.today-card-stage > div').getBoundingClientRect()
           const note = document.querySelector('.today-draw-note').getBoundingClientRect()
-          return { top: card.y - title.bottom, bottom: innerHeight - note.bottom }
+          const button = document.querySelector('.draw-glass-button').getBoundingClientRect()
+          return { top: card.y - title.bottom, bottom: innerHeight - note.bottom, cardButtonGap: button.top - card.bottom }
         })
-        assert.ok(space.bottom >= 20 && Math.abs(space.top - space.bottom) < 2, `${width}×${height}: 上下留白一致且说明完整可见`)
+        assert.ok(space.top >= 25 && space.bottom >= 20 && space.cardButtonGap >= 40, `${width}×${height}: 主卡与按钮有足够空隙且说明完整可见`)
       }
     }
     await context.close()

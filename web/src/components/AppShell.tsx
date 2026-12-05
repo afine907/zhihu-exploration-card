@@ -35,9 +35,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className={`flex min-w-0 flex-1 flex-col ${isToday ? 'bg-[#E0EDFE]' : ''}`}>
         <header className={`app-user-controls ${isToday ? 'app-user-controls-today' : ''} sticky top-0 z-20 flex h-14 items-center justify-end border-b border-outline px-space-16 backdrop-blur ${isToday ? 'bg-[#E0EDFE]/95' : 'bg-surface/95'}`}>
           <div className="app-user-control-group flex items-center gap-space-12">
-          <span className="hidden max-w-[160px] truncate font-caption text-caption text-on-surface-variant sm:inline">
-            {me?.nickname ?? ''}
-          </span>
           <LanguageSwitch />
           <Link
             to="/me/profile"

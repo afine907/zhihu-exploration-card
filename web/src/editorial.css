@@ -274,10 +274,11 @@ body, .font-body, .font-label, .font-caption, .font-headline { font-family: Kans
 .trajectory-hint > button { float: right; padding: 7px 12px; min-height: 38px; border-radius: 10px; background: #edf4ff; color: #056de8; font-size: 13px; font-weight: 600; }
 @media (min-width: 1024px) { .today-editorial-title { font-size: 42px; } }
 @media (min-width: 1024px) {
-  .today-layout { --desktop-card-height: clamp(420px, calc(100dvh - 347px), 588px); min-height: 100dvh; padding-bottom: 0; }
-  .today-card-stage { height: var(--desktop-card-height); margin-top: auto; }
+  .today-layout { --desktop-card-height: clamp(420px, calc(100dvh - 347px), 588px); --desktop-card-lift: clamp(12px, calc((100dvh - 820px) / 6), 32px); min-height: 100dvh; padding-bottom: 0; }
+  .today-card-stage { height: var(--desktop-card-height); margin-top: auto; top: calc(-1 * var(--desktop-card-lift)); }
   .today-card-stage > div { height: var(--desktop-card-height); width: calc(var(--desktop-card-height) * 5 / 7); }
   .today-draw-actions { margin-bottom: auto; }
+  .draw-glass-button { min-height: 64px; padding: 16px 22px; font-size: 18px; }
   .app-user-controls-today { position: relative; top: auto; height: 0; min-height: 0; padding: 0; border: 0; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
   .app-user-controls-today .app-user-control-group { position: absolute; top: 45px; right: max(48px, calc((100% - 1040px) / 2 + 32px)); }
   .side-rail-nav > a { min-height: 72px; padding: 14px 16px; border-radius: 14px; }
