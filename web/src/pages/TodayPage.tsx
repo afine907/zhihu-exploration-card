@@ -11,11 +11,6 @@ import { useDrawRitual } from '../features/today/useDrawRitual'
 import { useReducedMotion } from '../features/today/useReducedMotion'
 import { DRAW_FAST_WINDOW_MS, DRAW_TIMELINE } from '../lib/motion'
 
-/** 业务日期 YYYY-MM-DD → 稿内展示格式 2026.12.04（设计系统 tabular-nums + 点分隔） */
-function formatBizDate(iso: string): string {
-  return iso.split('-').join('.')
-}
-
 /** DOMRect → 可放进 history state 的普通对象 */
 function toOrigin(rect?: DOMRect) {
   if (!rect) return undefined
@@ -190,14 +185,11 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
         {/* ---------- 左：卡台 ---------- */}
         <div className="flex min-h-0 flex-1 flex-col">
           {/* 头部：标题 + 日期。动效不可调整，因此不再提供任何开关/跳过入口。 */}
-          <header className="shrink-0">
+          <header className="shrink-0 lg:pl-[20px]">
             <h1 className="font-headline text-title-sm text-on-surface">今日探索卡</h1>
-            <p className="mt-space-4 font-caption text-caption tabular-nums text-on-surface-variant">
-              {formatBizDate(view.bizDate)} · 每日 {view.poolSize} 张
-            </p>
           </header>
 
-          <div className="relative flex min-h-[200px] flex-1 items-center justify-center py-space-8 lg:mt-[64px] lg:h-[476px] lg:w-[360px] lg:flex-none lg:py-0">
+          <div className="relative flex min-h-[200px] flex-1 items-center justify-center py-space-8 lg:mx-auto lg:mt-[18px] lg:h-[476px] lg:w-[360px] lg:flex-none lg:py-0">
             <div
               ref={cardRef}
               className="relative flex aspect-[16/23] h-full max-h-[368px] w-auto max-w-full shrink-0 items-center justify-center lg:aspect-auto lg:h-[476px] lg:max-h-none lg:w-[340px]"
@@ -282,7 +274,7 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
           </div>
 
           {/* ---------- CTA ---------- */}
-          <div className="mt-space-8 flex shrink-0 flex-col gap-space-8 lg:mt-[78px]">
+          <div className="mt-space-8 flex shrink-0 flex-col gap-space-8 lg:mt-[36px]">
             {phase === 'error' ? (
               <motion.button
                 type="button"
@@ -328,18 +320,21 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
         </div>
 
         {/* ---------- 右：卡组条 + 仪式说明 + 分级图例（Web 专属列） ---------- */}
-        <aside className="mt-space-24 flex flex-col gap-space-24 lg:mt-0">
-          <div className="hidden lg:block">
-            <DrawnCardsStrip cards={flipping ? [] : view.drawnCards} onPick={onExpand} activeCardNo={focused?.cardNo} />
+        {/* ---------- 右：卡组条 + 抽卡提示 + 分级图例（Web 专属列） ----------
+            与左侧卡片垂直对齐：顶部 = 标题(42px) + 卡台上边距(64px) = 106px，
+            容器高度 = 卡台高度 476px，两张卡片在容器内两端对齐（上贴卡框上沿、下贴卡框下沿）。 */}
+        <aside className="mt-space-24 flex flex-col gap-space-24 lg:mt-[40px]">
+          <div className="hidden lg:block shrink-0">
+            <DrawnCardsStrip cards={view.drawnCards} onPick={onExpand} activeCardNo={focused?.cardNo} />
           </div>
 
-          <section className="hidden rounded-xl border border-outline bg-surface-card p-space-24 lg:block">
-            <h2 className="font-headline text-title-sm text-on-surface">今日仪式</h2>
+          <section className="hidden rounded-xl border border-outline bg-surface-card px-space-24 py-space-16 lg:block">
+            <h2 className="font-headline text-title-sm text-on-surface">抽卡提示</h2>
             <p className="mt-space-8 font-body text-body-sm text-on-surface-variant">
-              每天一组经过事实核查的知识卡片，抽完即止，不设无限信息流。
+              每天一组知识卡片，抽完即止
             </p>
-            <p className="mt-space-12 font-caption text-caption text-on-surface-variant">
-              卡片按六级可信度标注，颜色与图形同时表意。
+            <p className="mt-space-12 font-body text-body-sm text-on-surface-variant">
+              卡片按六级可信度标注，颜色与图形同时表意
             </p>
           </section>
 

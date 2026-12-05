@@ -19,7 +19,7 @@ export function GradeLegend() {
   return (
     <section
       aria-label="认知分级图例"
-      className="rounded-xl border border-outline bg-surface-card p-space-24"
+      className="rounded-xl border border-outline bg-surface-card px-space-24 py-space-16"
     >
       <h2 className="font-headline text-title-sm text-on-surface">认知分级</h2>
       <ul className="mt-space-12 flex flex-col gap-space-12">
