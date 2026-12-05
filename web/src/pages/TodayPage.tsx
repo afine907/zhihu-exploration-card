@@ -305,10 +305,10 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
                 </AnimatePresence>
               </motion.button>
             )}
-            <p className="text-center font-caption text-caption text-on-surface-variant">
+            <p className="today-draw-note">
               {exhausted
                 ? t('今日卡组已抽完 · {time} 更新', { time: new Date(view.nextResetAt).toLocaleString(locale === 'zh' ? 'zh-CN' : 'en-US') })
-                : t('每日 {pool} 张 · 已抽 {drawn}/{pool}，抽完明日 00:00 更新', { pool: view.poolSize, drawn: view.drawnCount })}
+                : <><span>{t('每日 {pool} 张 · 已抽 {drawn}/{pool}', { pool: view.poolSize, drawn: view.drawnCount })}</span><span>{t('抽完明日 00:00 更新')}</span></>}
             </p>
           </div>
         </div>

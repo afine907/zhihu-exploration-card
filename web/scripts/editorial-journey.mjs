@@ -67,6 +67,12 @@ try {
     await page.evaluate(() => document.fonts.ready)
     assert.equal(await page.evaluate(() => [...document.fonts].filter((font) => font.family.startsWith('Kanshan')).every((font) => font.status === 'loaded')), true)
     await page.waitForFunction(() => { const image = document.querySelector('.editorial-cover img'); return image?.complete && image.naturalWidth > 0 })
+    assert.equal(await page.locator('.editorial-byline').count(), 0, '首屏移除整理署名行')
+    assert.equal(await page.locator('.editorial-masthead .grade-dot').count(), 1, '证据色块位于右上角信息行')
+    if (name === 'desktop') {
+      const cover = await page.locator('.editorial-cover img').boundingBox()
+      assert.ok(cover.width >= 520 && cover.y < 480, '桌面封面放大并上移')
+    }
     await page.screenshot({ path: path.join(output, `${name}-reading-cover.png`) })
     await page.getByRole('button', { name: 'Switch to English' }).click()
     await page.getByRole('button', { name: 'Save to favourites', exact: true }).waitFor()

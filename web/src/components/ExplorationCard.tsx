@@ -1,9 +1,10 @@
 import { motion } from 'motion/react'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { DrawnCard } from '../api/types'
 import { GradeBadge } from './GradeBadge'
 import { illustrationPath } from '../lib/editorial'
 import { useI18n } from '../lib/i18n'
+import { useReducedMotion } from '../features/today/useReducedMotion'
 
 /**
  * 探索卡卡面与卡背（设计系统 Elevation & Depth / Shapes）。
@@ -26,15 +27,40 @@ interface FaceProps {
 }
 
 /** 卡面：科技玻璃卡框 + 纸质微颗粒 + 内高光 + 柔和环境投影 */
-export function CardFace({ card, onOpen, className = '' }: FaceProps) {
+export function CardFace({ card, onOpen, className = '', reveal = true }: FaceProps) {
   const { t } = useI18n()
+  const reduced = useReducedMotion()
+  const [opening, setOpening] = useState(false)
+  const indicator = useRef<SVGSVGElement>(null)
+  const animateHint = Boolean(onOpen) && reveal && !opening && !reduced
+  // 轻提示使用浏览器合成层循环，刷新、抽卡与关闭阅读后遵守同一生命周期。
+  useEffect(() => {
+    if (!animateHint || !indicator.current?.animate) return
+    const animation = indicator.current.animate([
+      { transform: 'translateY(-3px)', opacity: .45, offset: 0 },
+      { transform: 'translateY(5px)', opacity: 1, offset: .68 },
+      { transform: 'translateY(5px)', opacity: 0, offset: .88 },
+      { transform: 'translateY(-3px)', opacity: 0, offset: 1 },
+    ], { duration: 3050, iterations: Infinity, easing: 'ease-in-out' })
+    return () => animation.cancel()
+  }, [animateHint])
+  useEffect(() => {
+    const resume = () => setOpening(false)
+    window.addEventListener('exploration:reading-close', resume)
+    return () => window.removeEventListener('exploration:reading-close', resume)
+  }, [])
   const cover = illustrationPath(card.editorial?.cover)
   return <article data-testid="card-face" className={`editorial-face card-face ${cover ? '' : 'editorial-face-plain'} ${className}`}>
     <div className="editorial-face-meta"><span>{card.cardNoLabel}</span><GradeBadge grade={card.grade} /></div>
     <button type="button" className="editorial-face-open" disabled={!onOpen} aria-label={`${card.cardNoLabel} ${card.title}，${t('轻触展开阅读')}`}
-      onClick={(event) => onOpen?.(event.currentTarget.closest('article')?.getBoundingClientRect() ?? event.currentTarget.getBoundingClientRect())}>
+      onClick={(event) => { setOpening(true); onOpen?.(event.currentTarget.closest('article')?.getBoundingClientRect() ?? event.currentTarget.getBoundingClientRect()) }}>
       {cover && <div className="editorial-face-image"><img src={cover} alt={card.editorial?.coverAlt ?? ''} width="941" height="1672" /></div>}
-      <div className="editorial-face-title"><p>{card.discipline}</p><h2>{card.editorial?.shortTitle ?? card.title}</h2><span>{t('轻触展开阅读')} <span aria-hidden="true">↗</span></span></div>
+      <div className="editorial-face-title"><p>{card.discipline}</p><h2>{card.editorial?.shortTitle ?? card.title}</h2><span className="editorial-face-open-hint">
+        <svg ref={indicator} data-expand-indicator viewBox="0 0 48 44" width="40" height="36" fill="currentColor" aria-hidden="true">
+          <circle cx="24" cy="3.5" r="1.2" opacity=".25" /><circle cx="24" cy="11.5" r="1.8" opacity=".5" /><circle cx="24" cy="20.5" r="2.7" opacity=".85" />
+          <path d="M5 26Q4 24.7 6.5 25.6L24 33.2 41.5 25.6Q44 24.7 43 26L25.8 39Q24 40.5 22.2 39Z" />
+        </svg><span>{t('轻触展开阅读')}</span>
+      </span></div>
     </button>
   </article>
 }

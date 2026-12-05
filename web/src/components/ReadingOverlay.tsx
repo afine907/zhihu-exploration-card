@@ -39,6 +39,7 @@ export function ReadingOverlay({ location }: Props) {
     root.current?.focus()
     return () => {
       document.body.style.overflow = previous
+      window.dispatchEvent(new Event('exploration:reading-close'))
       requestAnimationFrame(() => previousFocus?.focus())
     }
   }, [])

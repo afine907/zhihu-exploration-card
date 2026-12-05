@@ -25,9 +25,9 @@ const ITEMS: Item[] = [
     icon: (a) => (
       <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"
         fill="none" stroke="currentColor" strokeWidth={a ? '1.9' : '1.6'} strokeLinejoin="round">
-        <path d="m8 3 9-1a2 2 0 0 1 2.2 1.8L21 18M5 5l9-1a2 2 0 0 1 2.2 1.8L18 21" />
-        <rect x="3" y="7" width="12" height="15" rx="2" fill={a ? 'currentColor' : 'none'} fillOpacity={a ? '.12' : '0'} />
-        <path d="M6 12h6M6 16h4" strokeLinecap="round" />
+        <rect x="4" y="4" width="13" height="16" rx="2.6" transform="rotate(-15 10.5 12)" fill="white" />
+        <rect x="8" y="4" width="13" height="16" rx="2.6" transform="rotate(15 14.5 12)" fill="white" />
+        <rect x="6" y="5" width="13" height="16" rx="2.6" fill={a ? '#eaf3ff' : 'white'} />
       </svg>
     ),
   },

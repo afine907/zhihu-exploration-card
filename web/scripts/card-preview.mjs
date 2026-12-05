@@ -1,6 +1,7 @@
 import { chromium } from 'playwright'
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import assert from 'node:assert/strict'
 
 const output = path.resolve(process.argv[2])
 await fs.mkdir(output, { recursive: true })
@@ -27,6 +28,22 @@ try {
     await page.getByRole('dialog', { name: '轨迹提示' }).waitFor()
     await page.screenshot({ path: path.join(output, `${name}_03_轨迹提示.png`) })
     await page.getByRole('button', { name: '我知道了' }).click()
+    const face = page.locator('.editorial-face')
+    const balance = await face.evaluate((element) => {
+      const r = element.getBoundingClientRect(), label = element.querySelector('.editorial-face-meta > span').getBoundingClientRect(), square = element.querySelector('.grade-dot svg rect').getBoundingClientRect()
+      return Math.abs(label.left - r.left - (r.right - square.right))
+    })
+    assert.ok(balance < 2, '色块与卡号的左右边距对齐')
+    assert.equal(await face.locator('[data-expand-indicator] circle').count(), 3)
+    const alignment = await face.evaluate((element) => {
+      const graphic = element.querySelector('[data-expand-indicator]').getBoundingClientRect(), label = element.querySelector('.editorial-face-open-hint > span').getBoundingClientRect()
+      return { difference: Math.abs(graphic.x + graphic.width / 2 - label.x - label.width / 2), labelBelow: label.top > graphic.bottom - 6 }
+    })
+    assert.ok(alignment.difference < 1 && alignment.labelBelow, '展开文字居中位于箭头下方')
+    assert.equal(await face.locator('.editorial-face-open-hint').evaluate((element) => getComputedStyle(element).borderTopWidth), '0px')
+    assert.equal(await page.locator('.today-draw-note > span').count(), 2)
+    assert.equal(await page.locator('.today-draw-note').evaluate((element) => getComputedStyle(element).opacity), '0.6')
+    await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('[data-expand-indicator]')).opacity) > .75)
     await page.screenshot({ path: path.join(output, `${name}_02_翻卡后.png`) })
     await page.locator('.editorial-face').screenshot({ path: path.join(output, `${name}_卡面细节.png`) })
     await context.close()

@@ -9,6 +9,8 @@ const en: Record<string, string> = {
   '抽今日卡': 'Draw a card', '再抽一张（剩 {remaining}）': 'Draw again · {remaining} left',
   '重试抽卡': 'Try drawing again', '今日 {count}/{count} 已抽完': 'All {count} cards explored',
   '每日 {pool} 张 · 已抽 {drawn}/{pool}，抽完明日 00:00 更新': '{pool} cards today · {drawn}/{pool} drawn · Resets at midnight',
+  '每日 {pool} 张 · 已抽 {drawn}/{pool}': '{pool} cards today · {drawn}/{pool} drawn',
+  '抽完明日 00:00 更新': 'Next set arrives tomorrow at midnight',
   '今日卡组已抽完 · {time} 更新': 'All cards drawn · Next update: {time}',
   '今日卡组正在编排中': 'The next set is being prepared', '下次更新 {time}': 'Next update: {time}',
   '重新检查': 'Check again', '重试': 'Try again', '加载中…': 'Loading…', '抽卡提示': 'A little curiosity, every day',

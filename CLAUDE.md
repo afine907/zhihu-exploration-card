@@ -97,6 +97,7 @@ domain：纯实体、枚举、错误，不依赖 Gin/DB
 - **Cookie**：`COOKIE_SECURE` 默认 true；纯 HTTP 部署必须显式设 false，否则浏览器丢弃会话 Cookie。
 - **种子只覆盖一天**：`daily_pool` 对 `card_id` 有唯一索引，且 `seed.Load` 只补当前业务日的池；过了该日 00:00 当天池为空，`/today` 会变 `not_ready` 且重启无法恢复（同一张卡不能进第二天的池）。长期演示用 `FIXED_NOW`；要做真实每日轮换需同时调整「用户-卡」与「卡-池」的唯一约束并加日切编排。
 - **动效不可由应用内调整**：今日页没有「减弱动态 / 跳过动画」入口，抽卡演出固定 **1.6s**（连抽 4s 内自动压到 1s，见 `web/src/lib/motion.ts` 的 `DRAW_TIMELINE`）；只跟随系统 `prefers-reduced-motion` 降级。页面/抽卡/阅读 Overlay 的过渡统一由 Motion 驱动（`web/src/lib/motion.ts` + `MotionConfig reducedMotion="user"`），**冲击层（闪白/冲击波/粒子）例外，用 CSS 关键帧**：Motion 的 keyframes 数组在「挂载即播放」的元素上会直接跳到末帧。
+- **卡面展开轻提示**：三个圆点与渐变粗细的向下箭头使用原生 Web Animations API 循环（约 3 秒），避免当前 Motion 在挂载 SVG 关键帧循环时直接落到末帧。该提示打开阅读时取消动画、返回时重建，系统减弱动态时静止；抽卡和阅读页的页面过渡继续使用 Motion。
 - **新卡必须在翻面结束前挂载**：`useDrawRitual` 在接口一返回就 `setToday`，但相位保持 `flipping` 直到演出走完；否则翻转揭晓的是一张空白占位卡。
 - **阅读页是 Overlay**：`/today/reading/:cardNo`、`/cards/:cardNo` 通过 `location.state.background` 叠在壳布局上，底下的今日页保持挂载；深链进入时以 `/today` 为底图。
 - **知乎 OAuth**：凭证默认内置于 `internal/zhihu/config.go`，环境变量优先。内置 App Key 为空，因此 `OAuthReady=false` 时登录入口会返回 503；回调地址留空时按请求 Host + `X-Forwarded-Proto` 推导，且必须与开放平台登记值完全一致。Nginx 的 `proxy_set_header Host $host` 会丢掉非默认端口，需要时改用 `$http_host` 或显式 `ZHIHU_OAUTH_REDIRECT_URI`。

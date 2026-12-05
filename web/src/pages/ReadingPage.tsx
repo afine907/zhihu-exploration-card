@@ -99,11 +99,10 @@ function EditorialArticle({ card, close }: { card: CardDetail; close: () => void
     </header>
     {notice && <p role="status" className="editorial-top-notice">{t(notice)}</p>}
     <article className="editorial-article">
-      <div className="editorial-masthead"><span>{t('看山的知识手记')}</span><span>{card.discipline} · {t('约 {minutes} 分钟', { minutes: card.readingMinutes })}</span></div>
+      <div className="editorial-masthead"><span>{t('看山的知识手记')}</span><div className="editorial-masthead-meta"><span>{card.discipline} · {t('约 {minutes} 分钟', { minutes: card.readingMinutes })}</span><GradeBadge grade={card.grade} /></div></div>
       <section className={`editorial-hero ${cover ? '' : 'editorial-hero-text'}`} aria-labelledby="story-title">
         <div className="editorial-heading"><p className="editorial-kicker">{editorial?.eyebrow ?? card.cardNoLabel}</p><h1 id="story-title">{editorial?.shortTitle ?? card.title}</h1>
           <p className="editorial-deck">{editorial?.hook ?? (editorial ? card.title : card.summary)}</p>
-          <div className="editorial-byline"><GradeBadge grade={card.grade} /><span>{card.verifier}{editorial ? ` · ${t('图解演绎')}` : ` · ${card.verifiedAt}`}</span></div>
         </div>
         {cover && <figure className="editorial-cover"><img src={cover} width="941" height="1672" alt={editorial?.coverAlt ?? card.title} loading="eager" /><figcaption>FIG. {editorial?.issue} / {card.title}</figcaption></figure>}
       </section>

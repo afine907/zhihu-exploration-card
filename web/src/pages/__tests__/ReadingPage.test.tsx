@@ -28,6 +28,8 @@ describe('杂志阅读页', () => {
     read()
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('柔软的生存术')
     expect(screen.getAllByAltText(/^插图/)).toHaveLength(3)
+    expect(document.querySelector('.editorial-masthead .grade-dot')).toBeInTheDocument()
+    expect(screen.queryByText(/图解演绎/)).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /署名原文/ })).toHaveAttribute('href', 'https://www.zhihu.com/question/1')
     expect(screen.getByRole('link', { name: /跳过/ })).toHaveAttribute('href', '#story-start')
     await userEvent.click(screen.getByRole('button', { name: '收起返回今日探索卡' }))
