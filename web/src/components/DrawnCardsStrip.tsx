@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { motion } from 'motion/react'
 import type { DrawnCard } from '../api/types'
 import { GradeBadge } from './GradeBadge'
@@ -22,6 +23,12 @@ interface Props {
 }
 
 export function DrawnCardsStrip({ cards, onPick, activeCardNo, compact = false }: Props) {
+  const listRef = useRef<HTMLUListElement>(null)
+
+  function scrollStrip(dir: -1 | 1) {
+    listRef.current?.scrollBy({ left: dir * 300, behavior: 'smooth' })
+  }
+
   if (cards.length === 0) return null
 
   // 移动端一屏模式：不用 132px 的迷你卡（会吃掉 ~100px 高度），
@@ -31,7 +38,7 @@ export function DrawnCardsStrip({ cards, onPick, activeCardNo, compact = false }
       <section aria-label="今日卡组" className="w-full">
         <div className="mb-space-4 flex items-center px-space-4">
           <h2 className="font-caption text-caption text-on-surface-variant">
-            今日卡组 {cards.length} 张 · 点按继续阅读
+            今日卡组 {cards.length} 张
           </h2>
         </div>
         <ul className="flex snap-x gap-space-8 overflow-x-auto pb-space-4">
@@ -78,10 +85,33 @@ export function DrawnCardsStrip({ cards, onPick, activeCardNo, compact = false }
         <h2 className="font-caption text-caption text-on-surface-variant">
           今日卡组 {cards.length} 张
         </h2>
-        <span className="font-caption text-caption text-primary-text">点按继续阅读</span>
+        {cards.length > 4 && (
+          <div className="flex items-center gap-space-4">
+            <button
+              type="button"
+              aria-label="向前浏览卡组"
+              onClick={() => scrollStrip(-1)}
+              className="flex h-6 w-6 items-center justify-center rounded-md border border-outline bg-surface text-on-surface-variant transition-colors duration-state-change hover:border-zhihu-blue hover:text-zhihu-blue"
+            >
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M7.5 2.5 4 6l3.5 3.5" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              aria-label="向后浏览卡组"
+              onClick={() => scrollStrip(1)}
+              className="flex h-6 w-6 items-center justify-center rounded-md border border-outline bg-surface text-on-surface-variant transition-colors duration-state-change hover:border-zhihu-blue hover:text-zhihu-blue"
+            >
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4.5 2.5 8 6l-3.5 3.5" />
+              </svg>
+            </button>
+          </div>
+        )}
       </div>
 
-      <ul className="flex snap-x gap-space-12 overflow-x-auto pb-space-8">
+      <ul ref={listRef} className="flex snap-x gap-space-12 overflow-x-auto pb-space-8">
         {cards.map((c, i) => {
           const active = c.cardNo === activeCardNo
           return (

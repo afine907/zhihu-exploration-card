@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { api, ApiError, uuid } from './api/client'
@@ -6,11 +6,27 @@ import { api, ApiError, uuid } from './api/client'
 /**
  * 登录/游客入口（交互稿 zhihu_oauth_entry_*）。
  * 交互稿明确「不强制登录，访客模式即可完整体验」，因此游客入口与登录按钮同等显著。
+ * 桌面端（≥1024px）使用双栏稿；移动端保持原单栏布局，两套布局只渲染其一，避免重复的可交互元素。
  */
+function useIsDesktop() {
+  const query = '(min-width: 1024px)'
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(query).matches : false,
+  )
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return
+    const mq = window.matchMedia(query)
+    const onChange = () => setIsDesktop(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+  return isDesktop
+}
 export function Welcome({ onAuthed }: { onAuthed: () => void }) {
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const isDesktop = useIsDesktop()
 
   async function enterAsGuest() {
     setBusy(true)
@@ -40,8 +56,140 @@ export function Welcome({ onAuthed }: { onAuthed: () => void }) {
     window.location.assign('/api/v1/auth/zhihu/authorize')
   }
 
+  if (isDesktop) {
+    return (
+      <div className="grid min-h-screen-dvh grid-cols-2 bg-surface text-on-surface">
+        {/* ---------- 左：视觉展示台 ---------- */}
+        <section
+          aria-label="探索卡视觉展示"
+          className="flex flex-col justify-between border-r border-outline bg-[#E0EDFE] p-space-32"
+        >
+          <header className="flex items-center gap-space-12">
+            <div
+              aria-hidden="true"
+              className="flex h-9 w-9 items-center justify-center rounded-md bg-zhihu-blue font-headline text-[20px] text-on-primary"
+            >
+              知
+            </div>
+            <div>
+              <p className="font-headline text-title-sm text-on-surface">探索卡 / Exploration Card</p>
+              <p className="font-caption text-caption text-on-surface-variant">知乎每日知识卡片</p>
+            </div>
+          </header>
+
+          <div className="flex flex-1 flex-col items-center justify-center py-space-32">
+            <div className="relative flex h-[440px] w-[340px] items-center justify-center">
+              <div
+                aria-hidden="true"
+                className="poker-card-back absolute h-[384px] w-[272px] rounded-lg border border-outline"
+                style={{ transform: 'translate(-24px, 10px) rotate(-6deg)' }}
+              />
+              <div
+                aria-hidden="true"
+                className="poker-card-back absolute h-[384px] w-[272px] rounded-lg border border-outline"
+                style={{ transform: 'translate(24px, 6px) rotate(5deg)' }}
+              />
+
+              <article className="poker-card-paper relative flex h-[404px] w-[288px] flex-col justify-between rounded-lg border border-outline p-space-24">
+                <div className="flex items-center justify-between gap-space-8">
+                  <span className="font-caption text-caption tabular-nums text-on-surface-variant">
+                    NO. 042 · 今日一卡
+                  </span>
+                  <span className="inline-flex items-center gap-space-8 rounded-md border border-outline bg-surface px-space-12 py-space-4 font-caption text-caption">
+                    <svg className="text-grade-verified" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                      <rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="currentColor" />
+                    </svg>
+                    <span className="text-on-surface">实证</span>
+                  </span>
+                </div>
+
+                <div className="my-space-24">
+                  <p className="mb-space-8 font-caption text-caption text-primary-text">认知科学 · 注意力机制</p>
+                  <h2 className="mb-space-12 font-headline text-headline-md text-on-surface">
+                    为什么「心流」往往发生在任务难度略高于能力 4% 的时刻？
+                  </h2>
+                  <p className="font-body text-body-sm text-on-surface-variant">
+                    前额叶皮层在恰到好处的挑战下进入「瞬态低额叶」状态，自我监控退场，专注力自然接管。
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between border-t border-outline pt-space-16">
+                  <span className="font-caption text-caption tabular-nums text-on-surface-variant">2026.12.03</span>
+                  <span className="font-caption text-caption text-primary-text">每日卡组</span>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <p className="font-caption text-caption text-on-surface-variant">
+            实证 · 共识 · 争议 · 推测 · 传说 · 虚构 — 清晰标注每一条知识的边界
+          </p>
+        </section>
+
+        {/* ---------- 右：登录与访客入口 ---------- */}
+        <section
+          aria-label="登录与访客入口"
+          className="flex flex-col items-center justify-center bg-surface-card p-space-32"
+        >
+          <div className="flex w-full max-w-[400px] flex-col gap-space-24">
+            <div className="flex flex-col gap-space-12">
+              <h1 className="font-headline text-headline-lg text-on-surface">今天你想知道点什么？</h1>
+              <p className="font-body text-body-md text-on-surface-variant">
+                探索有卡，撬开问题的答案
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-space-12 pt-space-8">
+              {err && <p role="alert" className="font-caption text-caption text-grade-contested">{err}</p>}
+              <button
+                type="button"
+                onClick={() => void loginZhihu()}
+                disabled={busy}
+                className="min-h-[48px] w-full rounded-md border border-zhihu-blue bg-zhihu-blue px-space-24 py-space-12 font-label text-label-md text-on-primary transition-colors duration-state-change hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue focus-visible:ring-offset-2 disabled:opacity-60"
+              >
+                使用知乎账号登录 / Continue with Zhihu
+              </button>
+              <button
+                type="button"
+                onClick={() => void enterAsGuest()}
+                disabled={busy}
+                className="min-h-[48px] w-full rounded-md border border-outline bg-surface-card px-space-24 py-space-12 font-label text-label-md text-primary-text transition-colors duration-state-change hover:border-zhihu-blue hover:bg-zhihu-blue-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue disabled:opacity-60"
+              >
+                先看看今日卡 / Preview as guest
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-space-8 border-t border-outline pt-space-16">
+              <p className="font-caption text-caption text-on-surface-variant">
+                使用知乎账号登录可同步你的阅读轨迹，访客模式也可完整体验今日抽卡与专题阅读流程
+              </p>
+              <div className="flex items-center gap-space-8 font-caption text-caption text-on-surface-variant">
+                <span>继续即代表同意</span>
+                <a
+                  href="#privacy"
+                  onClick={(e) => e.preventDefault()}
+                  className="inline-flex min-h-[44px] items-center text-primary-text underline underline-offset-2"
+                >
+                  隐私政策
+                </a>
+                <span>与</span>
+                <a
+                  href="#terms"
+                  onClick={(e) => e.preventDefault()}
+                  className="inline-flex min-h-[44px] items-center text-primary-text underline underline-offset-2"
+                >
+                  用户协议
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    )
+  }
+
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-[375px] flex-col justify-between border-x border-outline bg-surface px-space-24 py-space-32">
+    <div className="mx-auto flex min-h-screen w-full max-w-[375px] flex-col justify-between border-x border-outline bg-[#E0EDFE] px-space-24 py-space-32">
       <motion.header
         className="flex flex-col items-center gap-3 pt-3 text-center"
         initial={{ opacity: 0, y: 12 }}
@@ -86,9 +234,6 @@ export function Welcome({ onAuthed }: { onAuthed: () => void }) {
             </div>
           </article>
         </div>
-        <p className="mt-4 max-w-[280px] text-center font-body text-body-sm text-on-surface-variant">
-          每天只发经过事实核查的知识卡片，不设无限信息流。
-        </p>
       </motion.section>
 
       <motion.footer

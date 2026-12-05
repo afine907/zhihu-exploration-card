@@ -29,17 +29,6 @@ const ITEMS: Item[] = [
     ),
   },
   {
-    to: '/library',
-    label: '卡片库',
-    icon: (a) => (
-      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"
-        fill={a ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.6">
-        <rect x="4" y="3" width="16" height="18" rx="2" strokeLinejoin="round" />
-        <path d="M9 3v8l3-2 3 2V3" strokeLinejoin="round" fill={a ? 'var(--ec-surface-card,#fff)' : 'none'} />
-      </svg>
-    ),
-  },
-  {
     to: '/trajectory',
     label: '我的轨迹',
     icon: (a) => (
@@ -47,17 +36,6 @@ const ITEMS: Item[] = [
         fill="none" stroke="currentColor" strokeWidth={a ? '2.2' : '1.6'} strokeLinecap="round">
         <path d="M3 17l5-5 4 3 5-7" strokeLinejoin="round" />
         <circle cx="20" cy="7" r="1.6" fill={a ? 'currentColor' : 'none'} />
-      </svg>
-    ),
-  },
-  {
-    to: '/me',
-    label: '我的',
-    icon: (a) => (
-      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"
-        fill={a ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.6">
-        <circle cx="12" cy="8" r="3.6" />
-        <path d="M4.5 20c1.4-3.6 4.1-5.4 7.5-5.4s6.1 1.8 7.5 5.4" strokeLinecap="round" />
       </svg>
     ),
   },
@@ -154,10 +132,6 @@ export function SideRail() {
           </NavLink>
         ))}
       </nav>
-
-      <p className="mt-auto px-space-8 font-caption text-caption text-on-surface-variant">
-        双端同构导航 · 每日一组卡
-      </p>
     </aside>
   )
 }

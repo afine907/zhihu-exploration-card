@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { api } from '../api/client'
 import type { Me } from '../api/types'
 import { BottomTabBar, SideRail } from './PrimaryNav'
@@ -23,12 +23,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [])
 
   const initial = me?.nickname?.trim().charAt(0) || '知'
+  // 今日页内容区使用浅蓝底，左侧菜单栏保持原底色
+  const isToday = useLocation().pathname.startsWith('/today')
 
   return (
     <div className="flex min-h-screen-dvh bg-surface">
       <SideRail />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-end gap-space-12 border-b border-outline bg-surface/95 px-space-16 backdrop-blur">
+      <div className={`flex min-w-0 flex-1 flex-col ${isToday ? 'bg-[#E0EDFE]' : ''}`}>
+        <header className={`sticky top-0 z-20 flex h-14 items-center justify-end gap-space-12 border-b border-outline px-space-16 backdrop-blur ${isToday ? 'bg-[#E0EDFE]/95' : 'bg-surface/95'}`}>
           <span className="hidden max-w-[160px] truncate font-caption text-caption text-on-surface-variant sm:inline">
             {me?.nickname ?? ''}
           </span>
