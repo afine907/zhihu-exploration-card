@@ -1,3 +1,4 @@
+import { useI18n } from '../lib/i18n'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { motion } from 'motion/react'
@@ -5,6 +6,8 @@ import { api, ApiError } from '../api/client'
 import type { Grade, LibraryItem, LibraryResult, Me, TrajectoryResult } from '../api/types'
 import { GRADE_META } from '../api/types'
 import { GradeBadge } from '../components/GradeBadge'
+import { illustrationPath } from '../lib/editorial'
+import { StarIcon } from '../components/ReadingIcons'
 
 /* ---------------- 卡片库 ---------------- */
 
@@ -121,41 +124,48 @@ function LibraryRow({ item, background }: { item: LibraryItem; background: Retur
 /* ---------------- 我的轨迹 ---------------- */
 
 export function TrajectoryPage() {
+  const { t: tr } = useI18n()
   const [data, setData] = useState<TrajectoryResult | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [onlyCollected, setOnlyCollected] = useState(false)
+  const location = useLocation()
 
   useEffect(() => {
-    api.trajectory()
-      .then(setData)
-      .catch((e) => setError(e instanceof ApiError ? e.message : '轨迹取不到'))
+    let alive = true
+    const load = () => api.trajectory()
+      .then((result) => { if (alive) { setData(result); setError(null) } })
+      .catch((e) => { if (alive) setError(e instanceof ApiError ? e.message : '轨迹取不到') })
+    void load()
+    window.addEventListener('exploration:collection-change', load)
+    return () => { alive = false; window.removeEventListener('exploration:collection-change', load) }
   }, [])
 
   if (error) return <p className="py-8 text-center font-body text-body-sm text-grade-contested">{error}</p>
-  if (!data) return <p className="py-8 text-center font-body text-body-sm text-on-surface-variant">加载中…</p>
+  if (!data) return <p className="py-8 text-center font-body text-body-sm text-on-surface-variant">{tr('加载中…')}</p>
 
   return (
     <div className="mx-auto w-full max-w-[760px] px-4 py-6">
-      <h1 className="font-headline text-headline-md text-on-surface">我的轨迹</h1>
+      <h1 className="font-headline text-headline-md text-on-surface">{tr('我的轨迹')}</h1>
 
       {data.guestNotice && (
         <p className="mt-3 rounded-md bg-zhihu-blue-tint px-3 py-2 font-caption text-caption text-primary-text">
-          {data.guestNotice}
+          {tr('绑定知乎账号后可长期同步阅读轨迹')}
         </p>
       )}
 
       <div className="mt-4 grid grid-cols-3 gap-3">
-        <Stat label="已阅读卡片" value={data.stats.cardsRead} />
-        <Stat label="涉及领域" value={data.stats.disciplines} />
-        <Stat label="连续天数" value={data.stats.streakDays} />
+        <Stat label={tr('已阅读卡片')} value={data.stats.cardsRead} />
+        <Stat label={tr('涉及领域')} value={data.stats.disciplines} />
+        <Stat label={tr('连续天数')} value={data.stats.streakDays} />
       </div>
 
       {data.stats.preferredGrades.length > 0 && (
         <section className="mt-4 rounded-xl border border-outline p-4">
-          <h2 className="font-body text-body-sm font-semibold leading-5 text-on-surface">偏好可信度</h2>
+          <h2 className="font-body text-body-sm font-semibold leading-5 text-on-surface">{tr('偏好可信度')}</h2>
           <ul className="mt-2 space-y-1">
             {data.stats.preferredGrades.map((g) => (
               <li key={g.grade} className="flex items-center justify-between font-body text-body-sm text-on-surface-variant">
-                <span>{g.gradeLabel}</span>
+                <span>{tr(g.gradeLabel)}</span>
                 <span className="tabular-nums">{Math.round(g.ratio * 100)}%</span>
               </li>
             ))}
@@ -163,20 +173,19 @@ export function TrajectoryPage() {
         </section>
       )}
 
-      <h2 className="mt-6 font-body text-body-sm font-semibold leading-5 text-on-surface">阅读记录</h2>
-      {data.timeline.length === 0 ? (
-        <p className="mt-3 font-body text-body-sm text-on-surface-variant">还没有抽卡记录</p>
+      <div className="trajectory-filter"><h2>{tr('抽卡记录')} <small>{tr('{count} 张', { count: (onlyCollected ? data.timeline.filter((t) => t.isCollected) : data.timeline).length })}</small></h2>
+        <button type="button" aria-pressed={onlyCollected} onClick={() => setOnlyCollected((on) => !on)} className="editorial-button trajectory-collection-filter"><StarIcon filled={onlyCollected} />{tr('只看收藏')}</button></div>
+      {(onlyCollected ? data.timeline.filter((t) => t.isCollected) : data.timeline).length === 0 ? (
+        <p className="mt-3 font-body text-body-sm text-on-surface-variant">{tr(onlyCollected ? '还没有收藏。在卡片详情中点亮星号，就会出现在这里。' : '还没有抽卡记录，去今日页翻开第一张吧。')}</p>
       ) : (
-        <ul className="mt-3 divide-y divide-outline">
-          {data.timeline.map((t) => (
-            <li key={t.cardNo}>
-              <Link to={`/cards/${t.cardNo}`} className="flex min-h-[44px] items-center justify-between py-3">
-                <span className="flex-1 truncate font-body text-body-sm text-on-surface">
-                  {t.cardNoLabel} {t.title}
-                </span>
-                <span className="ml-2 shrink-0 font-caption text-caption tabular-nums text-on-surface-variant">
-                  {t.bizDate} · {t.maxPct}%
-                </span>
+        <ul className="trajectory-cards">
+          {(onlyCollected ? data.timeline.filter((t) => t.isCollected) : data.timeline).map((t) => (
+            <li key={t.cardNo} className="trajectory-card">
+              <Link to={`/cards/${t.cardNo}`} state={{ background: location }}>
+                {illustrationPath(t.cover) && <img src={t.cover} alt="" loading="lazy" />}
+                <div><span className="editorial-small">{t.cardNoLabel} · {t.bizDate}</span><h3>{t.title}</h3>
+                  <span className="editorial-small">{tr('阅读进度 {progress}%', { progress: t.maxPct })}</span></div>
+                {t.isCollected && <span className="trajectory-star" aria-label="已收藏"><StarIcon filled /></span>}
               </Link>
             </li>
           ))}
@@ -198,6 +207,7 @@ function Stat({ label, value }: { label: string; value: number }) {
 /* ---------------- 我的 ---------------- */
 
 export function MePage() {
+  const { t } = useI18n()
   const [me, setMe] = useState<Me | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -206,26 +216,21 @@ export function MePage() {
   }, [])
 
   if (error) return <p className="py-8 text-center font-body text-body-sm text-grade-contested">{error}</p>
-  if (!me) return <p className="py-8 text-center font-body text-body-sm text-on-surface-variant">加载中…</p>
+  if (!me) return <p className="py-8 text-center font-body text-body-sm text-on-surface-variant">{t('加载中…')}</p>
 
   return (
     <div className="mx-auto w-full max-w-[760px] px-4 py-6">
-      <h1 className="font-headline text-headline-md text-on-surface">我的</h1>
+      <h1 className="font-headline text-headline-md text-on-surface">{t('我的')}</h1>
 
       <div className="mt-4 rounded-xl border border-outline p-4">
         <p className="text-[15px] font-semibold leading-[22px] text-on-surface">{me.nickname}</p>
         <p className="mt-1 font-caption text-caption text-on-surface-variant">{me.subtitle}</p>
         <ul className="mt-3 space-y-1 font-caption text-caption text-on-surface-variant">
-          <li>可抽卡：{me.capabilities.canDraw ? '是' : '否'}</li>
-          <li>可收藏：{me.capabilities.canCollect ? '是' : '需绑定知乎账号'}</li>
-          <li>轨迹同步：{me.capabilities.canSyncTrajectory ? '已开启' : '需绑定知乎账号'}</li>
-          <li>负向标签管理：二期开放</li>
+          <li>{t('可抽卡')}：{t(me.capabilities.canDraw ? '是' : '否')}</li>
+          <li>{t('可收藏')}：{t(me.capabilities.canCollect ? '是' : '需绑定知乎账号')}</li>
+          <li>{t('轨迹同步')}：{t(me.capabilities.canSyncTrajectory ? '已开启' : '需绑定知乎账号')}</li>
         </ul>
       </div>
-
-      <p className="mt-4 font-caption text-caption text-grade-legend">
-        动效时长由产品统一设定；系统开启「减弱动态」时会自动降级为淡入。
-      </p>
     </div>
   )
 }

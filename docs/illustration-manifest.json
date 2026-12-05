@@ -1,0 +1,302 @@
+[
+  {
+    "source": "01-深海鱼\\00_已认可示例_写实建模_9比16.png",
+    "output": "web\\public\\illustrations\\01\\cover.webp",
+    "bytes": 69878
+  },
+  {
+    "source": "01-深海鱼\\01_已认可示例_莫兰迪涂鸦_1比1.png",
+    "output": "web\\public\\illustrations\\01\\story-1.webp",
+    "bytes": 28672
+  },
+  {
+    "source": "01-深海鱼\\02_手绘故事_近景_瓶子被压瘪_1比1.png",
+    "output": "web\\public\\illustrations\\01\\story-2.webp",
+    "bytes": 35282
+  },
+  {
+    "source": "01-深海鱼\\03_手绘故事_鱼体细节_内外压力平衡_1比1.png",
+    "output": "web\\public\\illustrations\\01\\story-3.webp",
+    "bytes": 34118
+  },
+  {
+    "source": "02-企鹅案例_封面与三格故事\\00_写实全景封面_9比16.png",
+    "output": "web\\public\\illustrations\\02\\cover.webp",
+    "bytes": 155148
+  },
+  {
+    "source": "02-企鹅案例_封面与三格故事\\01_手绘故事_踩冰生疑_1比1.png",
+    "output": "web\\public\\illustrations\\02\\story-1.webp",
+    "bytes": 44358
+  },
+  {
+    "source": "02-企鹅案例_封面与三格故事\\02_手绘故事_观察血管_1比1.png",
+    "output": "web\\public\\illustrations\\02\\story-2.webp",
+    "bytes": 52010
+  },
+  {
+    "source": "02-企鹅案例_封面与三格故事\\03_手绘故事_热量留在身体_1比1.png",
+    "output": "web\\public\\illustrations\\02\\story-3.webp",
+    "bytes": 56952
+  },
+  {
+    "source": "03-水熊虫案例_封面与三格故事\\00_写实全景封面_9比16.png",
+    "output": "web\\public\\illustrations\\03\\cover.webp",
+    "bytes": 147922
+  },
+  {
+    "source": "03-水熊虫案例_封面与三格故事\\新版_01_中景_发现缺水_1比1.png",
+    "output": "web\\public\\illustrations\\03\\story-1.webp",
+    "bytes": 46106
+  },
+  {
+    "source": "03-水熊虫案例_封面与三格故事\\新版_02_俯视近景_完整盘子_1比1.png",
+    "output": "web\\public\\illustrations\\03\\story-2.webp",
+    "bytes": 46528
+  },
+  {
+    "source": "03-水熊虫案例_封面与三格故事\\新版_03_近景_补水苏醒_1比1.png",
+    "output": "web\\public\\illustrations\\03\\story-3.webp",
+    "bytes": 48520
+  },
+  {
+    "source": "04-木蛙案例_封面与三格故事\\00_写实封面_俯拍新构图_9比16.png",
+    "output": "web\\public\\illustrations\\04\\cover.webp",
+    "bytes": 259216
+  },
+  {
+    "source": "04-木蛙案例_封面与三格故事\\01_手绘故事_中景_发现冻僵木蛙_单幅版_1比1.png",
+    "output": "web\\public\\illustrations\\04\\story-1.webp",
+    "bytes": 47114
+  },
+  {
+    "source": "04-木蛙案例_封面与三格故事\\02_手绘故事_近景_细胞外结冰_1比1.png",
+    "output": "web\\public\\illustrations\\04\\story-2.webp",
+    "bytes": 67432
+  },
+  {
+    "source": "04-木蛙案例_封面与三格故事\\03_手绘故事_低机位近景_回暖恢复活动_1比1.png",
+    "output": "web\\public\\illustrations\\04\\story-3.webp",
+    "bytes": 48218
+  },
+  {
+    "source": "05-高原烧水案例_封面与三格故事\\00_写实封面_低机位前景锅_9比16.png",
+    "output": "web\\public\\illustrations\\05\\cover.webp",
+    "bytes": 156542
+  },
+  {
+    "source": "05-高原烧水案例_封面与三格故事\\01_手绘故事_中景_锅里明明沸腾了_1比1.png",
+    "output": "web\\public\\illustrations\\05\\story-1.webp",
+    "bytes": 44120
+  },
+  {
+    "source": "05-高原烧水案例_封面与三格故事\\02_手绘故事_近景_沸腾却只有90度_1比1.png",
+    "output": "web\\public\\illustrations\\05\\story-2.webp",
+    "bytes": 54154
+  },
+  {
+    "source": "05-高原烧水案例_封面与三格故事\\03_手绘故事_俯视对照_气压低沸点低_1比1.png",
+    "output": "web\\public\\illustrations\\05\\story-3.webp",
+    "bytes": 68890
+  },
+  {
+    "source": "06-兵马俑案例_封面与三格故事\\00_写实封面_越肩前景与博物馆纵深_9比16.png",
+    "output": "web\\public\\illustrations\\06\\cover.webp",
+    "bytes": 119322
+  },
+  {
+    "source": "06-兵马俑案例_封面与三格故事\\01_手绘故事_中景_熟悉的灰陶印象_1比1.png",
+    "output": "web\\public\\illustrations\\06\\story-1.webp",
+    "bytes": 37290
+  },
+  {
+    "source": "06-兵马俑案例_封面与三格故事\\02_手绘故事_近景_发现残彩与卷翘_1比1.png",
+    "output": "web\\public\\illustrations\\06\\story-2.webp",
+    "bytes": 57734
+  },
+  {
+    "source": "06-兵马俑案例_封面与三格故事\\03_手绘故事_俯视对照_彩绘复原示意_1比1.png",
+    "output": "web\\public\\illustrations\\06\\story-3.webp",
+    "bytes": 64316
+  },
+  {
+    "source": "07-敦煌壁画案例_封面与三格故事\\00_写实封面_9比16.png",
+    "output": "web\\public\\illustrations\\07\\cover.webp",
+    "bytes": 302326
+  },
+  {
+    "source": "07-敦煌壁画案例_封面与三格故事\\01_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\07\\story-1.webp",
+    "bytes": 69556
+  },
+  {
+    "source": "07-敦煌壁画案例_封面与三格故事\\02_手绘故事_近景修订_1比1.png",
+    "output": "web\\public\\illustrations\\07\\story-2.webp",
+    "bytes": 76972
+  },
+  {
+    "source": "07-敦煌壁画案例_封面与三格故事\\03_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\07\\story-3.webp",
+    "bytes": 101618
+  },
+  {
+    "source": "08-青铜器案例_封面与三格故事\\00_写实封面_9比16.png",
+    "output": "web\\public\\illustrations\\08\\cover.webp",
+    "bytes": 157280
+  },
+  {
+    "source": "08-青铜器案例_封面与三格故事\\01_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\08\\story-1.webp",
+    "bytes": 45786
+  },
+  {
+    "source": "08-青铜器案例_封面与三格故事\\02_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\08\\story-2.webp",
+    "bytes": 50872
+  },
+  {
+    "source": "08-青铜器案例_封面与三格故事\\03_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\08\\story-3.webp",
+    "bytes": 60066
+  },
+  {
+    "source": "09-古希腊雕塑案例_封面与三格故事\\00_写实封面_9比16.png",
+    "output": "web\\public\\illustrations\\09\\cover.webp",
+    "bytes": 184782
+  },
+  {
+    "source": "09-古希腊雕塑案例_封面与三格故事\\01_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\09\\story-1.webp",
+    "bytes": 55028
+  },
+  {
+    "source": "09-古希腊雕塑案例_封面与三格故事\\02_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\09\\story-2.webp",
+    "bytes": 64424
+  },
+  {
+    "source": "09-古希腊雕塑案例_封面与三格故事\\03_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\09\\story-3.webp",
+    "bytes": 71200
+  },
+  {
+    "source": "10-金字塔案例_封面与三格故事\\00_写实封面_完整白色外壳修订_9比16.png",
+    "output": "web\\public\\illustrations\\10\\cover.webp",
+    "bytes": 153412
+  },
+  {
+    "source": "10-金字塔案例_封面与三格故事\\01_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\10\\story-1.webp",
+    "bytes": 32990
+  },
+  {
+    "source": "10-金字塔案例_封面与三格故事\\02_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\10\\story-2.webp",
+    "bytes": 42876
+  },
+  {
+    "source": "10-金字塔案例_封面与三格故事\\03_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\10\\story-3.webp",
+    "bytes": 29946
+  },
+  {
+    "source": "11-琥珀昆虫案例_封面与三格故事\\00_写实封面_9比16.png",
+    "output": "web\\public\\illustrations\\11\\cover.webp",
+    "bytes": 127556
+  },
+  {
+    "source": "11-琥珀昆虫案例_封面与三格故事\\01_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\11\\story-1.webp",
+    "bytes": 49674
+  },
+  {
+    "source": "11-琥珀昆虫案例_封面与三格故事\\02_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\11\\story-2.webp",
+    "bytes": 65774
+  },
+  {
+    "source": "11-琥珀昆虫案例_封面与三格故事\\03_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\11\\story-3.webp",
+    "bytes": 54848
+  },
+  {
+    "source": "12-旅鼠案例_封面与三格故事\\00_写实封面_9比16.png",
+    "output": "web\\public\\illustrations\\12\\cover.webp",
+    "bytes": 169968
+  },
+  {
+    "source": "12-旅鼠案例_封面与三格故事\\01_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\12\\story-1.webp",
+    "bytes": 50276
+  },
+  {
+    "source": "12-旅鼠案例_封面与三格故事\\02_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\12\\story-2.webp",
+    "bytes": 52386
+  },
+  {
+    "source": "12-旅鼠案例_封面与三格故事\\03_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\12\\story-3.webp",
+    "bytes": 53722
+  },
+  {
+    "source": "13-大脑误解案例_封面与三格故事\\00_写实封面_9比16.png",
+    "output": "web\\public\\illustrations\\13\\cover.webp",
+    "bytes": 88152
+  },
+  {
+    "source": "13-大脑误解案例_封面与三格故事\\01_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\13\\story-1.webp",
+    "bytes": 36394
+  },
+  {
+    "source": "13-大脑误解案例_封面与三格故事\\02_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\13\\story-2.webp",
+    "bytes": 56090
+  },
+  {
+    "source": "13-大脑误解案例_封面与三格故事\\03_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\13\\story-3.webp",
+    "bytes": 49390
+  },
+  {
+    "source": "14-金鱼记忆案例_封面与三格故事\\00_写实封面_单条金鱼完整构图_9比16.png",
+    "output": "web\\public\\illustrations\\14\\cover.webp",
+    "bytes": 167388
+  },
+  {
+    "source": "14-金鱼记忆案例_封面与三格故事\\01_手绘故事_移除错误食盘_1比1.png",
+    "output": "web\\public\\illustrations\\14\\story-1.webp",
+    "bytes": 44030
+  },
+  {
+    "source": "14-金鱼记忆案例_封面与三格故事\\02_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\14\\story-2.webp",
+    "bytes": 56802
+  },
+  {
+    "source": "14-金鱼记忆案例_封面与三格故事\\03_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\14\\story-3.webp",
+    "bytes": 65168
+  },
+  {
+    "source": "15-味觉地图案例_封面与三格故事\\00_写实封面_9比16.png",
+    "output": "web\\public\\illustrations\\15\\cover.webp",
+    "bytes": 148720
+  },
+  {
+    "source": "15-味觉地图案例_封面与三格故事\\01_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\15\\story-1.webp",
+    "bytes": 52548
+  },
+  {
+    "source": "15-味觉地图案例_封面与三格故事\\02_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\15\\story-2.webp",
+    "bytes": 68882
+  },
+  {
+    "source": "15-味觉地图案例_封面与三格故事\\03_手绘故事_1比1.png",
+    "output": "web\\public\\illustrations\\15\\story-3.webp",
+    "bytes": 51754
+  }
+]

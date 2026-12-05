@@ -1,3 +1,4 @@
+import { useI18n } from './lib/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { matchPath, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'motion/react'
@@ -40,6 +41,7 @@ function AuthedShell({ auth }: { auth: AuthState }) {
 }
 
 export function App() {
+  const { t } = useI18n()
   const [auth, setAuth] = useState<AuthState>('checking')
   const location = useLocation()
   const shellRef = useRef<HTMLDivElement>(null)
@@ -68,7 +70,7 @@ export function App() {
   if (auth === 'checking') {
     return (
       <main className="flex min-h-screen-dvh items-center justify-center bg-surface">
-        <p className="font-body text-body-sm text-on-surface-variant">加载中…</p>
+        <p className="font-body text-body-sm text-on-surface-variant">{t('加载中…')}</p>
       </main>
     )
   }

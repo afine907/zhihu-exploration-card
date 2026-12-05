@@ -29,7 +29,7 @@ type Seeder interface {
 	SetCardMeta(cardNo int32, subTopic, rationale string) error
 	SeedBlock(cardID int64, seq int16, typ, grade, payload string) (int64, error)
 	SeedPollBlock(cardID int64, seq int16) (int64, error)
-	SeedSource(cardID int64, seq int16, citation, url string) error
+	SeedSource(cardID int64, seq int16, citation, url string, peerReviewed ...bool) error
 	SeedPollVotes(blockID int64, option string, n int64) error
 	// CardCount 已装载的卡片总数，用于让 Load 具备幂等性：
 	// 容器每次启动都会跑 seed，重复插入会撞 card_no 唯一约束并让服务起不来。

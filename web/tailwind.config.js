@@ -45,9 +45,9 @@ export default {
         'space-32': '32px',
       },
       fontFamily: {
-        headline: ['"Noto Sans SC"', '"PingFang SC"', 'sans-serif'],
-        title: ['"Noto Sans SC"', '"PingFang SC"', 'sans-serif'],
-        body: ['"Noto Sans SC"', '"PingFang SC"', 'sans-serif'],
+        headline: ['KanshanSans', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+        title: ['KanshanSans', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+        body: ['KanshanSans', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
         label: ['"Noto Sans SC"', '"PingFang SC"', 'sans-serif'],
         caption: ['"Noto Sans SC"', '"PingFang SC"', 'sans-serif'],
       },

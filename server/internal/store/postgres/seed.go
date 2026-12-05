@@ -53,10 +53,14 @@ func (r *Repo) SeedPollBlock(cardID int64, seq int16) (int64, error) {
 	return r.SeedBlock(cardID, seq, "inline_poll", "", payload)
 }
 
-func (r *Repo) SeedSource(cardID int64, seq int16, citation, url string) error {
+func (r *Repo) SeedSource(cardID int64, seq int16, citation, url string, peerReviewed ...bool) error {
+	reviewed := true
+	if len(peerReviewed) > 0 {
+		reviewed = peerReviewed[0]
+	}
 	_, err := r.db.ExecContext(context.Background(), `
 		INSERT INTO card_sources (card_id, seq, citation, url, peer_reviewed)
-		VALUES ($1, $2, $3, NULLIF($4,''), TRUE)`, cardID, seq, citation, url)
+		VALUES ($1, $2, $3, NULLIF($4,''), $5)`, cardID, seq, citation, url, reviewed)
 	return err
 }
 

@@ -63,9 +63,13 @@ func (r *Repo) SeedBlock(cardID int64, seq int16, typ, grade, payload string) (i
 }
 
 // SeedSource 造一条溯源文献。
-func (r *Repo) SeedSource(cardID int64, seq int16, citation, url string) error {
-	_, err := r.db.Exec(`INSERT INTO card_sources (card_id,seq,citation,url,peer_reviewed) VALUES (?,?,?,?,1)`,
-		cardID, seq, citation, url)
+func (r *Repo) SeedSource(cardID int64, seq int16, citation, url string, peerReviewed ...bool) error {
+	reviewed := true // 保留原演示种子的调用语义；新内容需显式声明证据类型。
+	if len(peerReviewed) > 0 {
+		reviewed = peerReviewed[0]
+	}
+	_, err := r.db.Exec(`INSERT INTO card_sources (card_id,seq,citation,url,peer_reviewed) VALUES (?,?,?,?,?)`,
+		cardID, seq, citation, url, reviewed)
 	return err
 }
 

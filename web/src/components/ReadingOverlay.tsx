@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { motion } from 'motion/react'
 import type { Location } from 'react-router-dom'
 import { Route, Routes } from 'react-router-dom'
@@ -25,16 +25,21 @@ interface Props {
  * 没有 background 时，App 会以 /today 作为底图，这里仍负责渲染正文路由。
  */
 export function ReadingOverlay({ location }: Props) {
+  const root = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
   const state = location.state as { origin?: OriginRect } | null
   const origin = state?.origin
 
   // Overlay 自己滚动，锁住背后页面的 body 滚动
   useEffect(() => {
+    window.dispatchEvent(new Event('exploration:reading-open'))
+    const previousFocus = document.activeElement as HTMLElement | null
     const previous = document.body.style.overflow
     document.body.style.overflow = 'hidden'
+    root.current?.focus()
     return () => {
       document.body.style.overflow = previous
+      requestAnimationFrame(() => previousFocus?.focus())
     }
   }, [])
 
@@ -44,6 +49,17 @@ export function ReadingOverlay({ location }: Props) {
 
   return (
     <motion.div
+      ref={root}
+      tabIndex={-1}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') root.current?.querySelector<HTMLButtonElement>('[data-reading-close]')?.click()
+        if (event.key !== 'Tab' || !root.current) return
+        const elements = Array.from(root.current.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], [tabindex="0"]'))
+          .filter((element) => element.getClientRects().length > 0)
+        const first = elements[0], last = elements[elements.length - 1]
+        if (event.shiftKey && (document.activeElement === first || document.activeElement === root.current)) { event.preventDefault(); last?.focus() }
+        else if (!event.shiftKey && (document.activeElement === last || document.activeElement === root.current)) { event.preventDefault(); first?.focus() }
+      }}
       data-testid="reading-overlay"
       role="dialog"
       aria-modal="true"

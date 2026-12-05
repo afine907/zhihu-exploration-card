@@ -73,7 +73,11 @@ func main() {
 	withSeed := flag.Bool("seed", envBool("SEED", true), "装载演示数据")
 	webDir := flag.String("web", envStr("WEB_DIR", ""), "前端静态产物目录（可选，用于同源托管）")
 	storage := flag.String("storage", envStr("STORAGE", "postgres"), "存储后端：postgres | sqlite")
+	contentSet := flag.String("content-set", envStr("CONTENT_SET", "legacy"), "演示内容：legacy | illustrated")
 	flag.Parse()
+	if *contentSet != "legacy" && *contentSet != "illustrated" {
+		log.Fatal("content-set 只支持 legacy 或 illustrated")
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -98,10 +102,14 @@ func main() {
 	}
 
 	if *withSeed {
-		if err := seed.Load(ctx, st.seeder, bizDate); err != nil {
+		load := seed.Load
+		if *contentSet == "illustrated" {
+			load = seed.LoadIllustrated
+		}
+		if err := load(ctx, st.seeder, bizDate); err != nil {
 			log.Fatalf("seed: %v", err)
 		}
-		log.Printf("seeded daily pool for %s (up to 20 cards) + 3 historical cards", bizDate)
+		log.Printf("seeded daily pool for %s (up to 20 cards, content-set=%s)", bizDate, *contentSet)
 	}
 
 	// 知乎 OAuth：凭证默认取自源码内置值，环境变量可覆盖（见 internal/zhihu/config.go）。

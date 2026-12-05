@@ -127,6 +127,17 @@ CREATE TABLE IF NOT EXISTS card_sources (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uk_card_sources_seq ON card_sources(card_id, seq);
 
+CREATE TABLE IF NOT EXISTS card_comments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  card_id INTEGER NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  client_key TEXT NOT NULL,
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE(user_id, card_id, client_key)
+);
+CREATE INDEX IF NOT EXISTS idx_comments_card_id ON card_comments(card_id, id DESC);
+
 CREATE TABLE IF NOT EXISTS daily_pool (
   biz_date TEXT NOT NULL,
   seq INTEGER NOT NULL,

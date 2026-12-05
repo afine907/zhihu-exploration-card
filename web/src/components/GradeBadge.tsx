@@ -1,89 +1,48 @@
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { Grade } from '../api/types'
+import { GRADE_META } from '../api/types'
+import { useI18n } from '../lib/i18n'
 
-/**
- * 六级认知分级徽章。
- *
- * 设计系统硬约束：icon + 文本 + 色三件套，颜色绝不单独表意。
- * icon 形状固定（灰度截图下仍可区分）：
- *   实证/共识 = 实心方，争议 = 空心方（1.75 描边），推测 = 虚线方，
- *   传说 = 波浪，虚构 = 斜条。
- * 分级色只允许出现在徽章内部，不得用作页面主题或卡片底色。
- */
-
-interface Props {
-  grade: Grade
-  size?: 'sm' | 'md'
+const DETAILS: Record<Grade, string> = {
+  verified: '有可复查的观测或实验支撑', consensus: '多项来源基本一致的主流解释',
+  contested: '不同来源或研究之间仍有分歧', speculative: '有推理基础，但尚缺充分验证',
+  legend: '流传的故事，证据仍需核对', fiction: '创作与想象中的设定',
 }
 
-/** 分级 → Tailwind 文字色类（令牌来自 tailwind.config 的 grade-* ） */
-const GRADE_TEXT: Record<Grade, string> = {
-  verified: 'text-grade-verified',
-  consensus: 'text-grade-consensus',
-  contested: 'text-grade-contested',
-  speculative: 'text-grade-speculative',
-  legend: 'text-grade-legend',
-  fiction: 'text-grade-fiction',
-}
-
-const GRADE_LABEL: Record<Grade, string> = {
-  verified: '实证',
-  consensus: '共识',
-  contested: '争议',
-  speculative: '推测',
-  legend: '传说',
-  fiction: '虚构',
-}
-
-function GradeIcon({ grade }: { grade: Grade }) {
-  const cls = `${GRADE_TEXT[grade]} shrink-0`
-  switch (grade) {
-    case 'verified':
-    case 'consensus':
-      return (
-        <svg className={cls} width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-          <rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="currentColor" />
-        </svg>
-      )
-    case 'contested':
-      return (
-        <svg className={cls} width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-          <rect x="1.75" y="1.75" width="8.5" height="8.5" rx="1.5" stroke="currentColor" strokeWidth="1.75" />
-        </svg>
-      )
-    case 'speculative':
-      return (
-        <svg className={cls} width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-          <rect
-            x="1.75" y="1.75" width="8.5" height="8.5" rx="1.5"
-            stroke="currentColor" strokeWidth="1.5" strokeDasharray="2 1.6"
-          />
-        </svg>
-      )
-    case 'legend':
-      return (
-        <svg className={cls} width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-          <path d="M1 7c1.6-3 3.4-3 5 0s3.4 3 5 0" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-        </svg>
-      )
-    case 'fiction':
-      return (
-        <svg className={cls} width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-          <rect x="1.75" y="1.75" width="8.5" height="8.5" rx="1.5" stroke="currentColor" strokeWidth="1.4" />
-          <path d="M2.5 9.5 9.5 2.5" stroke="currentColor" strokeWidth="1.4" />
-        </svg>
-      )
-  }
-}
-
-export function GradeBadge({ grade, size = 'sm' }: Props) {
-  const pad = size === 'sm' ? 'px-space-8 py-space-4' : 'px-space-12 py-space-8'
-  return (
-    <span
-      data-grade={grade}
-      className={`inline-flex items-center gap-space-4 rounded-md border border-outline bg-surface font-caption text-caption ${pad}`}
-    >
-      <GradeIcon grade={grade} />
-      <span className="text-on-surface">{GRADE_LABEL[grade]}</span>
-    </span>
-  )
+/** 卡面只呈现小色块；名称、含义和当前分级在点开的说明窗中展示。 */
+export function GradeBadge({ grade, size = 'sm' }: { grade: Grade; size?: 'sm' | 'md' }) {
+  const { t } = useI18n()
+  const [open, setOpen] = useState(false)
+  const [position, setPosition] = useState({ top: 80, left: 16, width: 320 })
+  const trigger = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
+  function close() { setOpen(false); trigger.current?.focus() }
+  useEffect(() => {
+    if (!open) return
+    const box = trigger.current!.getBoundingClientRect()
+    const width = Math.min(330, window.innerWidth - 32)
+    setPosition({ width, left: Math.max(16, Math.min(window.innerWidth - width - 16, box.right - width)), top: Math.min(box.bottom + 10, Math.max(16, window.innerHeight - 460)) })
+    closeButton.current?.focus()
+    const outside = (event: PointerEvent) => { if (!panel.current?.contains(event.target as Node) && !trigger.current?.contains(event.target as Node)) setOpen(false) }
+    const resize = () => setOpen(false)
+    document.addEventListener('pointerdown', outside)
+    window.addEventListener('resize', resize)
+    return () => { document.removeEventListener('pointerdown', outside); window.removeEventListener('resize', resize) }
+  }, [open])
+  return <span className="grade-dot-wrap" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => { if (open || event.key === 'Enter' || event.key === ' ') event.stopPropagation() }}>
+    <button ref={trigger} type="button" className={`grade-dot grade-dot-${size}`} data-grade={grade} aria-expanded={open} aria-label={t('查看认知色块说明')} title={t('查看认知色块说明')} onClick={(event) => { event.preventDefault(); event.stopPropagation(); setOpen((value) => !value) }}>
+      <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" rx="1.5" fill={GRADE_META[grade].color} /></svg>
+    </button>
+    {open && createPortal(<div ref={panel} role="dialog" aria-label={t('认知色块说明')} className="grade-popover" style={position} onClick={(event) => { event.preventDefault(); event.stopPropagation() }} onKeyDown={(event) => {
+      event.stopPropagation()
+      if (event.key === 'Escape') close()
+      if (event.key === 'Tab') { event.preventDefault(); closeButton.current?.focus() }
+    }}>
+      <header><h2>{t('色块说明')}</h2><button ref={closeButton} type="button" onClick={close} aria-label={t('关闭色块说明')}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" /></svg></button></header>
+      <ul>{(Object.keys(DETAILS) as Grade[]).map((key) => <li key={key} className={key === grade ? 'is-current' : ''}><span className="grade-legend-square" style={{ backgroundColor: GRADE_META[key].color }} /><div><strong>{t(GRADE_META[key].label)}</strong>{key === grade && <small>{t('当前')}</small>}<p>{t(DETAILS[key])}</p></div></li>)}</ul>
+      <p className="grade-popover-note">{t('色块标识证据性质，也请留意正文的适用边界。')}</p>
+    </div>, document.body)}
+  </span>
 }

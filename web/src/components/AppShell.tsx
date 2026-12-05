@@ -4,6 +4,8 @@ import { Link, useLocation } from 'react-router-dom'
 import { api } from '../api/client'
 import type { Me } from '../api/types'
 import { BottomTabBar, SideRail } from './PrimaryNav'
+import { LanguageSwitch } from './LanguageSwitch'
+import { useI18n } from '../lib/i18n'
 
 /**
  * 应用外壳（交互稿 app_shell_4_tabs_*）。
@@ -15,6 +17,7 @@ import { BottomTabBar, SideRail } from './PrimaryNav'
  * 点击进入用户主页（资料 + 关注 + 创作）。未登录/游客显示昵称首字母。
  */
 export function AppShell({ children }: { children: ReactNode }) {
+  const { t } = useI18n()
   const [me, setMe] = useState<Me | null>(null)
 
   useEffect(() => {
@@ -34,9 +37,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="hidden max-w-[160px] truncate font-caption text-caption text-on-surface-variant sm:inline">
             {me?.nickname ?? ''}
           </span>
+          <LanguageSwitch />
           <Link
             to="/me/profile"
-            aria-label="我的知乎主页"
+            aria-label={t('我的知乎主页')}
             data-testid="me-avatar-link"
             className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-outline bg-surface-card transition-colors duration-state-change hover:border-outline-strong"
           >

@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { motion } from 'motion/react'
+import { useI18n } from '../lib/i18n'
 
 /**
  * 四 tab 导航（交互稿 app_shell_4_tabs_mobile / _web）。
@@ -23,8 +24,10 @@ const ITEMS: Item[] = [
     label: '今日',
     icon: (a) => (
       <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"
-        fill={a ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.6">
-        <path d="M12 3l2.4 5.2 5.6.7-4.1 3.9 1 5.6-4.9-2.7-4.9 2.7 1-5.6L4 8.9l5.6-.7L12 3z" strokeLinejoin="round" />
+        fill="none" stroke="currentColor" strokeWidth={a ? '1.9' : '1.6'} strokeLinejoin="round">
+        <path d="m8 3 9-1a2 2 0 0 1 2.2 1.8L21 18M5 5l9-1a2 2 0 0 1 2.2 1.8L18 21" />
+        <rect x="3" y="7" width="12" height="15" rx="2" fill={a ? 'currentColor' : 'none'} fillOpacity={a ? '.12' : '0'} />
+        <path d="M6 12h6M6 16h4" strokeLinecap="round" />
       </svg>
     ),
   },
@@ -43,18 +46,20 @@ const ITEMS: Item[] = [
 
 /** 移动端：固定底栏 */
 export function BottomTabBar() {
+  const { t } = useI18n()
   return (
     // BUG-6：原来写死 max-w-[375px]。当页面出现竖向滚动条时视口可用宽变成 360px，
     // 固定 375 的底栏被截断，右侧留下约 15px 死区，最右的「我的」tab 命中区被切掉近 1/6，
     // 手指略偏右就点不到。改为跟随视口宽度（left/right-0 + w-full），不再固定像素。
     <nav
-      aria-label="主导航"
+      aria-label={t('主导航')}
       className="tab-bar-safe fixed bottom-0 left-0 right-0 z-20 flex w-full border-t border-outline bg-surface-card lg:hidden"
     >
       {ITEMS.map((it) => (
         <NavLink
           key={it.to}
           to={it.to}
+          data-trajectory-link={it.to === '/trajectory' ? '' : undefined}
           className={({ isActive }) =>
             [
               'relative flex min-h-[48px] flex-1 flex-col items-center justify-center gap-space-4 py-space-8',
@@ -73,7 +78,7 @@ export function BottomTabBar() {
                 />
               )}
               {it.icon(isActive)}
-              <span>{it.label}</span>
+              <span>{t(it.label)}</span>
             </>
           )}
         </NavLink>
@@ -84,9 +89,10 @@ export function BottomTabBar() {
 
 /** 桌面端：左侧 240px rail */
 export function SideRail() {
+  const { t } = useI18n()
   return (
     <aside
-      aria-label="主导航"
+      aria-label={t('主导航')}
       className="hidden w-[240px] shrink-0 flex-col border-r border-outline bg-surface-card px-space-16 py-space-24 lg:flex"
     >
       <div className="mb-space-32 flex items-center gap-space-12 px-space-8">
@@ -94,8 +100,8 @@ export function SideRail() {
           知
         </div>
         <div>
-          <p className="font-headline text-title-sm text-on-surface">探索卡</p>
-          <p className="font-caption text-caption text-on-surface-variant">Exploration Card</p>
+          <p className="font-headline text-title-sm text-on-surface">{t('探索卡')}</p>
+          <p className="font-caption text-caption text-on-surface-variant">{t('知乎每日知识卡片')}</p>
         </div>
       </div>
 
@@ -104,6 +110,7 @@ export function SideRail() {
           <NavLink
             key={it.to}
             to={it.to}
+            data-trajectory-link={it.to === '/trajectory' ? '' : undefined}
             className={({ isActive }) =>
               [
                 'relative flex min-h-[44px] items-center gap-space-12 rounded-md px-space-12',
@@ -125,7 +132,7 @@ export function SideRail() {
                 )}
                 <span className="relative z-10 flex items-center gap-space-12">
                   {it.icon(isActive)}
-                  <span>{it.label}</span>
+                  <span>{t(it.label)}</span>
                 </span>
               </>
             )}

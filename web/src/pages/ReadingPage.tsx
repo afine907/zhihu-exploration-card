@@ -1,277 +1,218 @@
-import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { motion } from 'motion/react'
+import { LanguageSwitch } from '../components/LanguageSwitch'
+import { useI18n } from '../lib/i18n'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
 import type { Block, CardDetail } from '../api/types'
 import { GradeBadge } from '../components/GradeBadge'
-
-/**
- * 阅读页（技术方案 2.2 / 2.6.2 / 2.6.4）。
- * 卡号在路由上（/today/reading/:cardNo）：当日可能已抽多张，无卡号无法确定读哪张。
- * 越权（40302）时不白屏，引导回今日页或卡片库。
- *
- * 页面本身由 App 渲染成全屏 Overlay；这里只负责内容与关闭入口，
- * 关闭时若存在 background 就后退（保留今日页状态），深链进入则回今日页。
- */
+import { PosterDialog } from '../components/PosterDialog'
+import { StarIcon, ShareIcon, GlassArrowIcon } from '../components/ReadingIcons'
+import { CommentsSection } from '../components/CommentsSection'
+import { illustrationPath, sourceUrl } from '../lib/editorial'
 
 export function ReadingPage() {
+  const { t } = useI18n()
   const { cardNo } = useParams<{ cardNo: string }>()
-  const navigate = useNavigate()
   const location = useLocation()
+  const navigate = useNavigate()
   const [card, setCard] = useState<CardDetail | null>(null)
   const [error, setError] = useState<{ code?: number; message: string } | null>(null)
   const [loading, setLoading] = useState(true)
+  const [reload, setReload] = useState(0)
   const no = Number(cardNo)
-  const hasBackground = Boolean((location.state as { background?: unknown } | null)?.background)
-  const close = () => {
-    if (hasBackground) navigate(-1)
+  function close() {
+    if ((location.state as { background?: unknown } | null)?.background) navigate(-1)
     else navigate('/today')
   }
-
   useEffect(() => {
     let alive = true
-    setLoading(true)
-    api.card(no)
-      .then((c) => { if (alive) { setCard(c); setError(null) } })
-      .catch((e) => {
-        if (!alive) return
-        if (e instanceof ApiError) setError({ code: e.code, message: e.message })
-        else setError({ message: '正文暂时取不到' })
-      })
+    setLoading(true); setError(null); setCard(null)
+    api.card(no).then((data) => { if (alive) setCard(data) })
+      .catch((e) => { if (alive) setError({ code: e instanceof ApiError ? e.code : undefined, message: e instanceof ApiError ? e.message : '正文暂时取不到' }) })
       .finally(() => { if (alive) setLoading(false) })
     return () => { alive = false }
-  }, [no])
-
-  if (loading) {
-    return (
-      <div className="mx-auto w-full max-w-[375px] px-4 py-6">
-        <div className="h-6 w-32 animate-pulse rounded bg-outline" />
-        <div className="mt-6 h-8 w-full animate-pulse rounded bg-outline" />
-        <div className="mt-3 h-4 w-3/4 animate-pulse rounded bg-outline" />
-        <div className="mt-8 space-y-2">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-4 w-full animate-pulse rounded bg-outline" />
-          ))}
-        </div>
-      </div>
-    )
-  }
-
-  if (error || !card) {
-    const locked = error?.code === 40302
-    return (
-      <div className="mx-auto flex min-h-[812px] w-full max-w-[375px] flex-col items-center justify-center gap-4 px-6 text-center">
-        <p className="font-headline text-title-sm text-on-surface">
-          {locked ? '这张卡还没抽到' : (error?.message ?? '正文暂时取不到')}
-        </p>
-        <p className="font-body text-body-sm leading-5 text-on-surface-variant">
-          {locked ? '先回今日页抽取，或到卡片库浏览已发布的历史卡。' : '请检查网络后重试。'}
-        </p>
-        <div className="flex gap-3">
-          <button type="button" onClick={close}
-            className="min-h-[44px] rounded-md bg-zhihu-blue px-5 font-label text-label-md text-white">
-            回今日页
-          </button>
-          <Link to="/library"
-            className="min-h-[44px] rounded-md border border-outline px-5 font-body text-body-sm leading-[44px] text-primary-text">
-            卡片库
-          </Link>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="mx-auto w-full max-w-[760px] px-4 pb-16">
-      <header className="sticky top-0 z-10 -mx-4 flex items-center justify-between border-b border-outline bg-white/95 px-4 py-2 backdrop-blur-0">
-        <button type="button" onClick={close}
-          className="inline-flex min-h-[44px] items-center gap-1 font-body text-body-sm text-primary-text"
-          aria-label="收起返回今日探索卡">
-          ← 收起
-        </button>
-        <span className="font-caption text-caption text-on-surface-variant">
-          来自今日探索卡 · {card.cardNoLabel}
-        </span>
-      </header>
-
-      <motion.article
-        className="pt-6"
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.32, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <h1 className="font-headline text-headline-md text-on-surface md:text-[24px] md:leading-8">
-          {card.title}
-        </h1>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <GradeBadge grade={card.grade} />
-          <span className="font-caption text-caption text-on-surface-variant">
-            {card.verifier} · {card.discipline}
-          </span>
-          <span className="font-caption text-caption tabular-nums text-on-surface-variant">
-            约 {card.readingMinutes} 分钟
-          </span>
-        </div>
-
-        <div className="mt-6 space-y-5">
-          {card.blocks.map((b) => (
-            <BlockView key={b.id} block={b} cardNo={card.cardNo} />
-          ))}
-        </div>
-
-        <motion.section
-          className="mt-8 rounded-xl border border-outline bg-surface p-4"
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <h2 className="font-body text-body-sm font-semibold leading-5 text-on-surface">查看溯源 / View sources</h2>
-          <p className="mt-1 font-caption text-caption text-on-surface-variant">{card.sources.summary}</p>
-          <ul className="mt-3 space-y-2">
-            {card.sources.items.map((s) => (
-              <li key={s.seq} className="font-caption text-caption text-on-surface-variant">
-                <span className="mr-1 tabular-nums">[{s.seq}]</span>
-                {s.citation}
-                {s.peerReviewed && <span className="ml-1 text-grade-verified">· 同行评审</span>}
-              </li>
-            ))}
-          </ul>
-        </motion.section>
-
-        {card.isWithdrawn && (
-          <p className="mt-4 rounded-md bg-zhihu-blue-tint px-3 py-2 font-caption text-caption text-grade-contested">
-            这张卡已被下架，内容仅作存档阅读。
-          </p>
-        )}
-
-        <p className="mt-6 font-caption text-caption text-grade-legend">{card.readingBoundary}</p>
-      </motion.article>
-    </div>
-  )
+  }, [no, reload])
+  if (loading || error || !card) return <div className="editorial-state">
+    <p role={error ? 'alert' : 'status'}>{t(loading ? '正在展开这一页…' : error?.code === 40302 ? '这张卡还没抽到，先回今日页探索吧。' : error?.message ?? '正文暂时取不到')}</p>
+    <div className="editorial-actions"><button type="button" data-reading-close className="editorial-button" onClick={close}>{t('返回今日')}</button>
+      {error && error.code !== 40302 && <button type="button" className="editorial-button" onClick={() => setReload((n) => n + 1)}>{t('重新加载')}</button>}</div>
+  </div>
+  return <EditorialArticle key={card.cardNo} card={card} close={close} />
 }
 
-function BlockView({ block, cardNo }: { block: Block; cardNo: number }) {
-  const payload = block.payload as Record<string, unknown>
-  switch (block.type) {
-    case 'lead':
-      return (
-        <p className="font-body text-body-md text-on-surface">
-          {String(payload.text ?? '')}
-        </p>
-      )
-    case 'paragraph':
-      return (
-        <p className="font-body text-body-md text-on-surface">
-          {String(payload.text ?? '')}
-        </p>
-      )
-    case 'mechanism_card':
-      return (
-        <div className="rounded-xl border border-outline bg-white p-4">
-          <h3 className="font-body text-body-sm font-semibold leading-5 text-on-surface">
-            {String(payload.title ?? '')}
-          </h3>
-          <p className="mt-2 font-body text-body-sm text-on-surface-variant">
-            {String(payload.body ?? '')}
-          </p>
-        </div>
-      )
-    case 'conclusion':
-      return (
-        <div className="flex gap-3">
-          <GradeBadge grade={(block.grade ?? 'consensus')} />
-          <p className="flex-1 font-body text-body-md text-on-surface">
-            {String(payload.text ?? '')}
-          </p>
-        </div>
-      )
-    case 'inline_poll':
-      return <InlinePoll block={block} cardNo={cardNo} />
-    default:
-      // 前向兼容：未知 block 类型静默跳过（技术方案 4.3）
-      return null
+function EditorialArticle({ card, close }: { card: CardDetail; close: () => void }) {
+  const { t } = useI18n()
+  const [collected, setCollected] = useState(card.isCollected)
+  const [pending, setPending] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [poster, setPoster] = useState(false)
+  const articleRef = useRef<HTMLDivElement>(null)
+  const maxProgress = useRef(card.readingProgress.maxPct)
+  const [progress, setProgress] = useState(card.readingProgress.maxPct)
+  const editorial = card.editorial
+  const cover = illustrationPath(editorial?.cover)
+  const polls = card.blocks.filter((b) => b.type === 'inline_poll')
+  const body = card.blocks.filter((b) => b.type !== 'editorial' && b.type !== 'inline_poll')
+  const comics = body.filter((b) => b.type === 'illustration')
+  useEffect(() => {
+    const scroller = articleRef.current?.closest<HTMLElement>('[data-testid="reading-overlay"]')
+    if (!scroller) return
+    const started = Date.now()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let sent = card.readingProgress.maxPct
+    function flush() {
+      if (maxProgress.current <= sent) return
+      const pct = maxProgress.current
+      void api.progress(card.cardNo, pct, Date.now() - started).then(() => { sent = Math.max(sent, pct) }).catch(() => {})
+    }
+    function scroll() {
+      if (!scroller) return
+      const available = scroller.scrollHeight - scroller.clientHeight
+      const pct = available > 0 ? Math.min(100, Math.round(scroller.scrollTop / available * 100)) : 0
+      maxProgress.current = Math.max(maxProgress.current, pct)
+      setProgress(maxProgress.current)
+      clearTimeout(timer); timer = setTimeout(flush, 800)
+    }
+    scroller.addEventListener('scroll', scroll, { passive: true })
+    return () => { clearTimeout(timer); scroller.removeEventListener('scroll', scroll); flush() }
+  }, [card.cardNo, card.readingProgress.maxPct])
+  async function collect() {
+    if (pending) return
+    setPending(true); setNotice('')
+    try {
+      const result = await api.collect(card.cardNo)
+      setCollected(result.isCollected)
+      setNotice(result.isCollected ? '已收藏，在「我的轨迹」中可以只看收藏。' : '已取消收藏，抽卡记录仍保留。')
+      window.dispatchEvent(new Event('exploration:collection-change'))
+    } catch (e) {
+      setNotice(e instanceof ApiError && e.status === 403 ? '收藏需要先绑定知乎账号；你仍然可以阅读和保存海报。' : '收藏暂未成功，请重试。')
+    } finally { setPending(false) }
   }
+  return <div className="editorial-reader" ref={articleRef}>
+    <header className="editorial-toolbar">
+      <button type="button" data-reading-close onClick={close} aria-label={t('收起返回今日探索卡')}>{t('← 收起')}</button><span className="editorial-brand"><b>知乎</b><i />{t('探索卡')}</span>
+      <div className="editorial-top-actions"><LanguageSwitch />
+        <button type="button" className={collected ? 'is-collected' : ''} disabled={pending} aria-pressed={collected} onClick={() => void collect()} aria-label={t(collected ? '取消收藏' : '收藏')} title={t(collected ? '取消收藏' : '收藏')}><StarIcon filled={collected} /></button>
+        <button type="button" onClick={() => setPoster(true)} aria-label={t('分享或保存')} title={t('分享或保存')}><ShareIcon /></button>
+      </div>
+      <div className="editorial-progress" style={{ width: `${progress}%` }} aria-hidden="true" />
+    </header>
+    {notice && <p role="status" className="editorial-top-notice">{t(notice)}</p>}
+    <article className="editorial-article">
+      <div className="editorial-masthead"><span>{t('看山的知识手记')}</span><span>{card.discipline} · {t('约 {minutes} 分钟', { minutes: card.readingMinutes })}</span></div>
+      <section className={`editorial-hero ${cover ? '' : 'editorial-hero-text'}`} aria-labelledby="story-title">
+        <div className="editorial-heading"><p className="editorial-kicker">{editorial?.eyebrow ?? card.cardNoLabel}</p><h1 id="story-title">{editorial?.shortTitle ?? card.title}</h1>
+          <p className="editorial-deck">{editorial?.hook ?? (editorial ? card.title : card.summary)}</p>
+          <div className="editorial-byline"><GradeBadge grade={card.grade} /><span>{card.verifier}{editorial ? ` · ${t('图解演绎')}` : ` · ${card.verifiedAt}`}</span></div>
+        </div>
+        {cover && <figure className="editorial-cover"><img src={cover} width="941" height="1672" alt={editorial?.coverAlt ?? card.title} loading="eager" /><figcaption>FIG. {editorial?.issue} / {card.title}</figcaption></figure>}
+      </section>
+      {polls[0] && <InlinePoll key={polls[0].id} block={polls[0]} cardNo={card.cardNo} />}
+      <div id="story-start" className="editorial-story" tabIndex={-1}>
+        {comics.length > 0 && <ComicSequence blocks={comics} />}
+        {body.filter((b) => b.type !== 'illustration').map((block) => <BlockView key={block.id} block={block} />)}
+      </div>
+      {polls.slice(1).map((poll) => <InlinePoll key={poll.id} block={poll} cardNo={card.cardNo} />)}
+      {editorial?.imageNote && <p className="editorial-image-note">{t('图解说明 / ')}{editorial.imageNote}</p>}
+      <section className="editorial-sources" aria-labelledby="source-heading">
+        <div><p className="editorial-kicker">{t('继续追问')}</p><h2 id="source-heading">{t('每个发现，都有来处。')}</h2><p>{card.sources.summary}</p></div>
+        <ol>{card.sources.items.map((s) => <li key={s.seq}><span className="editorial-source-index">{String(s.seq).padStart(2, '0')}</span><div>
+          {sourceUrl(s.url) ? <a href={sourceUrl(s.url)} target="_blank" rel="noopener noreferrer">{s.citation}<span aria-hidden="true"> ↗</span><span className="sr-only">{t('（在新标签页打开）')}</span></a> : <span>{s.citation}</span>}
+          {s.peerReviewed && <small>{t('同行评审文献')}</small>}</div></li>)}</ol>
+      </section>
+      {card.gradeRationale && <p className="editorial-small">{t('证据说明 / ')}{card.gradeRationale}</p>}
+      {card.isWithdrawn && <p role="status" className="editorial-notice">{t('这张卡已下架，当前为存档阅读。')}</p>}
+      <footer className="editorial-end"><span>{t('今天的发现，到这里。')}</span><p>{t('你可以收藏，也可以带着这个新视角回到生活里。')}</p></footer>
+      <CommentsSection cardNo={card.cardNo} withdrawn={card.isWithdrawn} />
+    </article>
+    {poster && <PosterDialog card={card} onClose={() => setPoster(false)} />}
+  </div>
+}
+
+function ComicSequence({ blocks }: { blocks: Block[] }) {
+  const { t } = useI18n()
+  const track = useRef<HTMLDivElement>(null)
+  const [active, setActive] = useState(0)
+  const [sliding, setSliding] = useState(false)
+  const idleTimer = useRef<ReturnType<typeof setTimeout>>()
+  useEffect(() => () => clearTimeout(idleTimer.current), [])
+  function go(index: number) {
+    const element = track.current?.children[index] as HTMLElement | undefined
+    if (element && track.current) {
+      track.current.scrollTo({ left: element.offsetLeft - track.current.offsetLeft, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+    }
+  }
+  return <section className="editorial-comics" aria-label={t('看山的三步故事')}>
+    <div className="editorial-comic-header"><h2>{t('跟着看山，发现答案。')}</h2><span>{t('三个画面，一个新视角')}</span></div>
+    <div className="editorial-comic-viewport">
+    <div className="editorial-comic-track" ref={track} tabIndex={0} aria-label={t('故事插图，可左右滑动')} onScroll={() => {
+      if (!track.current) return
+      const first = track.current.firstElementChild as HTMLElement | null
+      if (first) setActive(Math.max(0, Math.min(blocks.length - 1, Math.round(track.current.scrollLeft / (first.offsetWidth + 20)))))
+      setSliding(true)
+      clearTimeout(idleTimer.current)
+      idleTimer.current = setTimeout(() => setSliding(false), 300)
+    }} onKeyDown={(event) => {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault()
+        go(active + (event.key === 'ArrowRight' ? 1 : -1))
+      }
+    }}>
+      {blocks.map((block, i) => <BlockView key={block.id} block={block} chapter={i + 1} />)}
+    </div>
+    <div className={`editorial-comic-arrows ${sliding ? 'is-sliding' : ''}`} aria-hidden={!sliding}>
+      <button type="button" tabIndex={sliding ? 0 : -1} onClick={() => go(active - 1)} disabled={active === 0} aria-label={t('上一张漫画')}><GlassArrowIcon left /></button>
+      <button type="button" tabIndex={sliding ? 0 : -1} onClick={() => go(active + 1)} disabled={active === blocks.length - 1} aria-label={t('下一张漫画')}><GlassArrowIcon /></button>
+    </div>
+    <div className="editorial-comic-progress" aria-live="polite">{t('{current} / {total} · 滑动看小漫画', {current: active + 1, total: blocks.length})}</div>
+    </div>
+  </section>
+}
+
+function BlockView({ block, chapter }: { block: Block; chapter?: number }) {
+  const { t } = useI18n()
+  const p = block.payload
+  if (block.type === 'illustration') {
+    const src = illustrationPath(p.src)
+    return <section className={`editorial-chapter ${(chapter ?? 1) % 2 === 0 ? 'editorial-chapter-reverse' : ''}`}>
+      <figure>{src && <img src={src} width="1000" height="1000" loading="lazy" alt={String(p.alt ?? p.title ?? '看山故事插图')} />}</figure>
+      <div className="editorial-chapter-text"><span className="editorial-chapter-no">{String(chapter).padStart(2, '0')}</span><h2>{String(p.title ?? '')}</h2><p>{String(p.text ?? '')}</p></div></section>
+  }
+  if (block.type === 'conclusion') return <aside className="editorial-takeaway"><p className="editorial-kicker">{t('带走一个新发现')}</p><p>{String(p.text ?? '')}</p></aside>
+  if (block.type === 'lead' || block.type === 'paragraph') return <p className="editorial-paragraph">{String(p.text ?? '')}</p>
+  if (block.type === 'mechanism_card') return <section className="editorial-mechanism"><h2>{String(p.title ?? '')}</h2><p>{String(p.body ?? '')}</p></section>
+  if (block.type === 'quote') return <blockquote className="editorial-paragraph">{String(p.text ?? '')}</blockquote>
+  return null
 }
 
 type OptionKey = 'low' | 'optimal' | 'high'
-
 function InlinePoll({ block, cardNo }: { block: Block; cardNo: number }) {
-  const payload = block.payload as {
-    eyebrow?: string
-    question?: string
-    options?: { key: OptionKey; label: string }[]
-    resultTitle?: string
-    resultBody?: string
-  }
-  // 交互稿里 B 选项默认选中会污染分布，这里刻意无默认选择（8.1-③）
-  const [voted, setVoted] = useState<OptionKey | null>(block.userVote ?? null)
+  const { t } = useI18n()
+  const p = block.payload as { position?: string; eyebrow?: string; question?: string; options?: { key: OptionKey; label: string }[]; resultTitle?: string; resultBody?: string; correctKey?: string }
+  const [vote, setVote] = useState<OptionKey | null>(block.userVote ?? null)
   const [dist, setDist] = useState(block.distribution ?? null)
-  const [pending, setPending] = useState<OptionKey | null>(null)
-  const [err, setErr] = useState<string | null>(null)
-
+  const [pending, setPending] = useState(false)
+  const [correct, setCorrect] = useState<boolean | null>(block.userVote && p.correctKey ? block.userVote === p.correctKey : null)
+  const [error, setError] = useState('')
   async function choose(key: OptionKey) {
-    if (voted || pending) return
-    setPending(key)
-    setErr(null)
+    if (vote || pending) return
+    setPending(true); setError('')
     try {
-      const res = await api.vote(cardNo, block.id, key)
-      setVoted(res.userVote)
-      setDist(res.distribution)
-    } catch (e) {
-      setErr(e instanceof ApiError ? e.message : '提交失败，请重试')
-    } finally {
-      setPending(null)
-    }
+      const result = await api.vote(cardNo, block.id, key)
+      setVote(result.userVote); setDist(result.distribution); setCorrect(result.isCorrect)
+    } catch (e) { setError(e instanceof ApiError ? e.message : '提交失败，请重试') }
+    finally { setPending(false) }
   }
-
-  return (
-    <section className="rounded-xl border border-outline bg-zhihu-blue-tint p-4">
-      <p className="font-caption text-caption text-primary-text">{payload.eyebrow ?? '卡片内嵌思考'}</p>
-      <p className="mt-1 font-body text-body-md font-medium text-on-surface">{payload.question}</p>
-
-      <ul className="mt-3 space-y-2">
-        {(payload.options ?? []).map((o) => {
-          const isPicked = voted === o.key
-          const pct = dist ? (dist as Record<string, number>)[o.key] : undefined
-          return (
-            <li key={o.key}>
-              <button
-                type="button"
-                onClick={() => void choose(o.key)}
-                disabled={Boolean(voted) || Boolean(pending)}
-                aria-pressed={isPicked}
-                aria-busy={pending === o.key}
-                className={[
-                  'flex min-h-[44px] w-full items-center justify-between rounded-md border px-3 py-2 text-left font-body text-body-sm transition-colors duration-150',
-                  isPicked ? 'border-zhihu-blue bg-white' : 'border-outline bg-white',
-                  voted ? 'cursor-default' : 'hover:border-zhihu-blue',
-                ].join(' ')}
-              >
-                <span className="text-on-surface">{o.label}</span>
-                {pct !== undefined && (
-                  <span className="ml-2 shrink-0 tabular-nums font-caption text-caption text-on-surface-variant">
-                    {Math.round(pct * 100)}%
-                  </span>
-                )}
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-
-      {err && (
-        <p role="alert" className="mt-2 font-caption text-caption text-grade-contested">{err}</p>
-      )}
-
-      {voted && (
-        <div className="mt-3 border-t border-outline-strong pt-3">
-          <p className="font-body text-body-sm font-semibold leading-5 text-on-surface">{payload.resultTitle}</p>
-          <p className="mt-1 font-body text-body-sm text-on-surface-variant">{payload.resultBody}</p>
-          {!dist && (
-            <p className="mt-2 font-caption text-caption text-grade-legend">样本不足，暂不展示占比</p>
-          )}
-        </div>
-      )}
-    </section>
-  )
+  return <section className="editorial-poll" aria-labelledby={`poll-${block.id}`}>
+    <div className="editorial-poll-heading"><p className="editorial-kicker">{t(p.eyebrow ?? '读之前，先猜一次')}</p><a href={p.position === 'end' ? '#comments' : '#story-start'} onClick={(event) => {
+      event.preventDefault()
+      const target = document.getElementById(p.position === 'end' ? 'comments' : 'story-start')
+      target?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' })
+      target?.focus({ preventScroll: true })
+    }}>{t(p.position === 'end' ? '去评论区聊聊 ↓' : '跳过，直接阅读 ↓')}</a></div>
+    <h2 id={`poll-${block.id}`}>{p.question}</h2>
+    <div className="editorial-options">{(p.options ?? []).map((option, i) => <button type="button" key={option.key} disabled={pending || Boolean(vote)} aria-pressed={vote === option.key} onClick={() => void choose(option.key)}><span className="editorial-option-letter">{String.fromCharCode(65 + i)}</span><span>{option.label}</span>{dist && vote && <small>{Math.round((dist[option.key] ?? 0) * 100)}%</small>}</button>)}</div>
+    {pending && <p role="status" className="editorial-small">{t('正在提交你的选择…')}</p>}{error && <p role="alert" className="editorial-notice">{t(error)}</p>}
+    {vote && <div className="editorial-poll-result" role="status"><strong>{t(correct === true ? '猜中了。' : correct === false ? '答案可能有点意外。' : '你的选择已记录。')}</strong> {p.resultBody ?? p.resultTitle}{!dist && <small>{t('样本不足，暂不展示占比')}</small>}</div>}
+  </section>
 }

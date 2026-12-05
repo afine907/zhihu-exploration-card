@@ -1,0 +1,44 @@
+import { chromium } from 'playwright'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+
+const output = path.resolve(process.argv[2])
+await fs.mkdir(output, { recursive: true })
+const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) })
+try {
+  for (const [name, viewport] of [['桌面', { width: 1440, height: 1024 }], ['手机', { width: 390, height: 844 }]]) {
+    const context = await browser.newContext({ viewport, baseURL: 'http://127.0.0.1:8788' })
+    await context.request.post('/api/v1/auth/guest', { data: { deviceId: `card-preview-${name}-${Date.now()}` } })
+    const page = await context.newPage()
+    await page.goto('/today')
+    await page.locator('.editorial-back-image').waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    await page.waitForFunction(() => document.querySelector('.editorial-back-image')?.naturalWidth > 0)
+    await page.waitForTimeout(400)
+    await page.screenshot({ path: path.join(output, `${name}_01_翻卡前.png`) })
+    await page.locator('[data-testid="card-back"]').click()
+    await page.getByRole('button', { name: /再抽一张/ }).waitFor()
+    await page.waitForFunction(() => {
+      const button = [...document.querySelectorAll('button')].find((e) => e.textContent?.includes('再抽一张'))
+      return button && !button.disabled && document.querySelector('.editorial-face-image img')?.naturalWidth > 0
+    })
+    await page.evaluate(() => document.fonts.ready)
+    await page.waitForTimeout(1200) // 等翻面之后的 spring / 冲击余波落定，截图使用静止状态。
+    await page.getByRole('dialog', { name: '轨迹提示' }).waitFor()
+    await page.screenshot({ path: path.join(output, `${name}_03_轨迹提示.png`) })
+    await page.getByRole('button', { name: '我知道了' }).click()
+    await page.screenshot({ path: path.join(output, `${name}_02_翻卡后.png`) })
+    await page.locator('.editorial-face').screenshot({ path: path.join(output, `${name}_卡面细节.png`) })
+    await context.close()
+  }
+  const html = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>翻卡前后 · 当前实现预览</title><style>
+    *{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#18232e;font-family:'Microsoft YaHei','PingFang SC',sans-serif}main{max-width:1440px;margin:auto;padding:36px}header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:24px}h1{font-size:28px;margin:0}header p{font-size:14px;color:#8590a6;margin:0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}figure{margin:0;background:white;border:1px solid #e1e6ee;border-radius:10px;overflow:hidden}figcaption{padding:16px 20px;border-bottom:1px solid #e1e6ee;font-size:16px;font-weight:600}img{display:block;width:100%;height:auto}.phones{display:grid;grid-template-columns:390px 390px;justify-content:center;gap:36px;margin-top:48px}.note{font-size:13px;line-height:1.8;color:#8590a6;margin-top:24px}@media(max-width:800px){main{padding:20px}.grid,.phones{grid-template-columns:minmax(0,1fr)}header{display:block}header p{margin-top:12px}}
+    </style><main><header><h1>翻卡前后 · 当前实现</h1><p>同一张「深海鱼」 · 真实运行截图</p></header><div class="grid"><figure><figcaption>01　翻卡前：统一看山卡背</figcaption><img src="桌面_01_翻卡前.png" alt="桌面翻卡前"></figure><figure><figcaption>02　翻卡后：封面与概括标题</figcaption><img src="桌面_02_翻卡后.png" alt="桌面翻卡后"></figure></div><div class="phones"><figure><figcaption>手机 · 翻卡前</figcaption><img src="手机_01_翻卡前.png" alt="手机翻卡前"></figure><figure><figcaption>手机 · 翻卡后</figcaption><img src="手机_02_翻卡后.png" alt="手机翻卡后"></figure></div><p class="note">截图来自本机当前实现，尚未合入主分支。翻开后轻触卡面进入详情；详情中的收藏与分享在右上角，漫画在手机端横滑，文末有延伸题和评论区。</p></main></html>`
+  await fs.writeFile(path.join(output, '翻卡前后对照.html'), html)
+  const board = await browser.newPage({ viewport: { width: 1440, height: 1024 }, deviceScaleFactor: 1 })
+  await board.goto('file:///' + path.join(output, '翻卡前后对照.html').replaceAll('\\', '/'))
+  await board.waitForFunction(() => [...document.images].every((img) => img.complete && img.naturalWidth))
+  await board.screenshot({ path: path.join(output, '翻卡前后_桌面对照.png'), clip: { x: 0, y: 0, width: 1440, height: 668 } })
+  await board.close()
+  console.log('Saved desktop/mobile before and after previews, plus comparison page.')
+} finally { await browser.close() }
