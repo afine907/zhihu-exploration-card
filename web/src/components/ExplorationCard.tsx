@@ -17,6 +17,8 @@ import { useReducedMotion } from '../features/today/useReducedMotion'
 
 interface FaceProps {
   card: DrawnCard
+  /** 飞向轨迹的视觉副本，不进入交互和测试用的主卡片选择器。 */
+  decorative?: boolean
   /** 点击卡面进入阅读页；回传卡面矩形，供阅读页 Overlay 从卡片位置展开。 */
   onOpen?: (origin?: DOMRect) => void
   className?: string
@@ -27,7 +29,7 @@ interface FaceProps {
 }
 
 /** 卡面：科技玻璃卡框 + 纸质微颗粒 + 内高光 + 柔和环境投影 */
-export function CardFace({ card, onOpen, className = '', reveal = true }: FaceProps) {
+export function CardFace({ card, onOpen, className = '', reveal = true, decorative = false }: FaceProps) {
   const { t } = useI18n()
   const reduced = useReducedMotion()
   const [opening, setOpening] = useState(false)
@@ -50,7 +52,7 @@ export function CardFace({ card, onOpen, className = '', reveal = true }: FacePr
     return () => window.removeEventListener('exploration:reading-close', resume)
   }, [])
   const cover = illustrationPath(card.editorial?.cover)
-  return <article data-testid="card-face" className={`editorial-face card-face ${cover ? '' : 'editorial-face-plain'} ${className}`}>
+  return <article data-testid={decorative ? undefined : 'card-face'} className={`editorial-face card-face ${cover ? '' : 'editorial-face-plain'} ${className}`}>
     <div className="editorial-face-meta"><span>{card.cardNoLabel}</span><GradeBadge grade={card.grade} /></div>
     <button type="button" className="editorial-face-open" disabled={!onOpen} aria-label={`${card.cardNoLabel} ${card.title}，${t('轻触展开阅读')}`}
       onClick={(event) => { setOpening(true); onOpen?.(event.currentTarget.closest('article')?.getBoundingClientRect() ?? event.currentTarget.getBoundingClientRect()) }}>

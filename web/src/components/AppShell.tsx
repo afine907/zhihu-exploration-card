@@ -13,7 +13,7 @@ import { useI18n } from '../lib/i18n'
  * 移动端：内容区 + 固定底栏，内容底部留 88px 避免被底栏遮挡（稿内 pb-[88px]）。
  * 桌面端：左 rail + 内容区，内容居中不拉伸。
  *
- * 顶部右上角固定「我的知乎」头像入口：桌面端是内容列的右上角，移动端同样吸顶，
+ * 「我的知乎」头像入口：桌面今日页与标题同行，移动端和其他页面使用顶栏，
  * 点击进入用户主页（资料 + 关注 + 创作）。未登录/游客显示昵称首字母。
  */
 export function AppShell({ children }: { children: ReactNode }) {
@@ -33,7 +33,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen-dvh bg-surface">
       <SideRail />
       <div className={`flex min-w-0 flex-1 flex-col ${isToday ? 'bg-[#E0EDFE]' : ''}`}>
-        <header className={`sticky top-0 z-20 flex h-14 items-center justify-end gap-space-12 border-b border-outline px-space-16 backdrop-blur ${isToday ? 'bg-[#E0EDFE]/95' : 'bg-surface/95'}`}>
+        <header className={`app-user-controls ${isToday ? 'app-user-controls-today' : ''} sticky top-0 z-20 flex h-14 items-center justify-end border-b border-outline px-space-16 backdrop-blur ${isToday ? 'bg-[#E0EDFE]/95' : 'bg-surface/95'}`}>
+          <div className="app-user-control-group flex items-center gap-space-12">
           <span className="hidden max-w-[160px] truncate font-caption text-caption text-on-surface-variant sm:inline">
             {me?.nickname ?? ''}
           </span>
@@ -50,6 +51,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="font-label text-label-md text-on-surface-variant">{initial}</span>
             )}
           </Link>
+          </div>
         </header>
         <div className="flex-1 pb-[var(--app-tabbar-reserve)] lg:pb-0">{children}</div>
       </div>

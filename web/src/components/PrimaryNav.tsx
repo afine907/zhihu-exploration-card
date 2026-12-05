@@ -3,7 +3,7 @@ import { motion } from 'motion/react'
 import { useI18n } from '../lib/i18n'
 
 /**
- * 四 tab 导航（交互稿 app_shell_4_tabs_mobile / _web）。
+ * 今日与我的轨迹：双端共用的导航入口。
  *
  * 双端同构但形态不同：
  *   <1024px → fixed bottom tab bar（移动稿 nav.fixed.bottom-0，min-h-48px）
@@ -17,7 +17,7 @@ interface Item {
   icon: (active: boolean) => JSX.Element
 }
 
-/** 图标与交互稿 Material Symbols 对应：style / collections_bookmark / timeline / person */
+/** 自绘 SVG：叠放卡片与轨迹折线。 */
 const ITEMS: Item[] = [
   {
     to: '/today',
@@ -59,6 +59,7 @@ export function BottomTabBar() {
         <NavLink
           key={it.to}
           to={it.to}
+          aria-label={t(it.label)}
           data-trajectory-link={it.to === '/trajectory' ? '' : undefined}
           className={({ isActive }) =>
             [
@@ -89,7 +90,7 @@ export function BottomTabBar() {
 
 /** 桌面端：左侧 240px rail */
 export function SideRail() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   return (
     <aside
       aria-label={t('主导航')}
@@ -105,11 +106,12 @@ export function SideRail() {
         </div>
       </div>
 
-      <nav className="flex flex-col gap-space-4">
+      <nav className="side-rail-nav flex flex-col gap-space-8">
         {ITEMS.map((it) => (
           <NavLink
             key={it.to}
             to={it.to}
+            aria-label={t(it.label)}
             data-trajectory-link={it.to === '/trajectory' ? '' : undefined}
             className={({ isActive }) =>
               [
@@ -130,9 +132,9 @@ export function SideRail() {
                     transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                   />
                 )}
-                <span className="relative z-10 flex items-center gap-space-12">
+                <span className="rail-nav-item-content relative z-10 flex w-full items-center justify-between gap-space-12">
                   {it.icon(isActive)}
-                  <span>{t(it.label)}</span>
+                  <span className={`rail-nav-label ${locale === 'zh' ? 'rail-nav-label-zh' : ''}`}>{t(it.label)}</span>
                 </span>
               </>
             )}

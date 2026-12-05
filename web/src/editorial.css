@@ -121,7 +121,7 @@ body, .font-body, .font-label, .font-caption, .font-headline { font-family: Kans
 .deck-layer-right { transform: translate(6%, 1%) rotate(9deg); }
 .deck-layer-left.deck-is-fanning { transform: translate(-12%, -1%) rotate(-14deg); }
 .deck-layer-right.deck-is-fanning { transform: translate(12%, -1%) rotate(13deg); }
-@media (max-width: 360px) { .deck-layer-left { transform: translate(-3%, 1%) rotate(-6deg); } .deck-layer-right { transform: translate(3%, 1%) rotate(6deg); } }
+@media (max-width: 360px) { .deck-layer-left { transform: translate(-3%, 1%) rotate(-6deg); } .deck-layer-right { transform: translate(3%, 1%) rotate(6deg); } .deck-layer-left.deck-is-fanning { transform: translate(-3.5%, -1%) rotate(-7deg); } .deck-layer-right.deck-is-fanning { transform: translate(3.5%, -1%) rotate(7deg); } }
 .strip-cover { display: block; width: 100%; height: 76px; object-fit: cover; object-position: 50% 58%; border-radius: 5px; }
 .trajectory-filter { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 28px; }
 .trajectory-filter h2 { font-size: 16px; font-weight: 600; }
@@ -242,6 +242,10 @@ body, .font-body, .font-label, .font-caption, .font-headline { font-family: Kans
 .draw-glass-button:disabled { opacity: .65; cursor: wait; }
 .today-draw-note { text-align: center; font: 11px/1.65 KanshanSans, sans-serif; color: #526079; opacity: .6; }
 .today-draw-note > span { display: block; }
+.trajectory-card-flight { position: fixed; z-index: 65; pointer-events: none; transform-origin: center; will-change: transform, opacity; }
+.trajectory-card-flight .editorial-face { box-shadow: 0 16px 42px #17365a2b; }
+.trajectory-card-flight .editorial-face-open-hint { visibility: hidden; }
+[data-trajectory-link] svg { transform-origin: center; }
 .language-switch { display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none; border: 0; background: transparent; color: #718096; border-radius: 12px; }
 .language-switch:hover { color: #056de8; background: #eff6ff; }
 .welcome-language { position: absolute; z-index: 5; top: 16px; right: 20px; }
@@ -269,5 +273,16 @@ body, .font-body, .font-label, .font-caption, .font-headline { font-family: Kans
 .trajectory-hint input { accent-color: #056de8; }
 .trajectory-hint > button { float: right; padding: 7px 12px; min-height: 38px; border-radius: 10px; background: #edf4ff; color: #056de8; font-size: 13px; font-weight: 600; }
 @media (min-width: 1024px) { .today-editorial-title { font-size: 42px; } }
+@media (min-width: 1024px) {
+  .today-layout { --desktop-card-gap: max(96px, calc(100dvh - 852px)); --desktop-card-height: clamp(420px, calc(100dvh - 258px - var(--desktop-card-gap)), 588px); }
+  .today-card-stage { height: var(--desktop-card-height); margin-top: var(--desktop-card-gap); }
+  .today-card-stage > div { height: var(--desktop-card-height); width: calc(var(--desktop-card-height) * 5 / 7); }
+  .app-user-controls-today { position: relative; top: auto; height: 0; min-height: 0; padding: 0; border: 0; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .app-user-controls-today .app-user-control-group { position: absolute; top: 45px; right: max(48px, calc((100% - 1040px) / 2 + 32px)); }
+  .side-rail-nav > a { min-height: 72px; padding: 14px 16px; border-radius: 14px; }
+  .side-rail-nav svg { width: 32px; height: 32px; flex: none; }
+  .rail-nav-label { font-size: 18px; text-align: right; white-space: nowrap; }
+  .rail-nav-label-zh { width: 4em; }
+}
 html[lang=en] .today-editorial-title { font-family: KanshanDisplay, Georgia, serif; font-weight: 400; letter-spacing: -.02em; }
 @media (max-width: 360px) { .editorial-brand { font-size: 12px; gap: 5px; } .editorial-brand b { font-size: 22px; } .editorial-toolbar { grid-template-columns: 48px 1fr 120px; padding: 0 8px; } .editorial-top-actions button { width: 40px; min-width: 40px; } .today-editorial-title { font-size: 29px; } }

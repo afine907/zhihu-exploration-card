@@ -16,6 +16,27 @@ try {
     await page.evaluate(() => document.fonts.ready)
     await page.waitForFunction(() => document.querySelector('.editorial-back-image')?.naturalWidth > 0)
     await page.waitForTimeout(400)
+    if (name === '桌面') {
+      const geometry = await page.evaluate(() => {
+        const stage = document.querySelector('.today-card-stage > div').getBoundingClientRect()
+        const title = document.querySelector('.today-editorial-title').getBoundingClientRect()
+        const controls = document.querySelector('.app-user-control-group').getBoundingClientRect()
+        const button = document.querySelector('.draw-glass-button').getBoundingClientRect()
+        const rail = document.querySelector('.side-rail-nav').closest('aside').getBoundingClientRect()
+        const nav = [...document.querySelectorAll('.side-rail-nav a')].map((e) => ({ height: e.getBoundingClientRect().height, label: e.querySelector('.rail-nav-label').getBoundingClientRect().width, icon: e.querySelector('svg').getBoundingClientRect().width }))
+        const note = document.querySelector('.today-draw-note').getBoundingClientRect()
+        return { cardWidth: stage.width, topGap: stage.y - title.bottom, bottomGap: innerHeight - note.bottom, center: stage.x + stage.width / 2, contentCenter: (innerWidth + rail.width) / 2, buttonCenter: button.x + button.width / 2, buttonWidth: button.width, titleCenter: title.y + title.height / 2, controlCenter: controls.y + controls.height / 2, nav }
+      })
+      assert.ok(geometry.cardWidth >= 410, '桌面主卡放大')
+      assert.ok(geometry.topGap >= 160 && geometry.bottomGap >= 30 && geometry.bottomGap <= 60, '整组下移，底部留约四十像素')
+      assert.ok(Math.abs(geometry.center - geometry.contentCenter) < 2 && Math.abs(geometry.buttonCenter - geometry.contentCenter) < 2, '卡面和按钮位于内容区中间')
+      assert.ok(geometry.buttonWidth <= 325, '按钮保持原尺寸')
+      assert.ok(Math.abs(geometry.titleCenter - geometry.controlCenter) < 3, '账号与语言控件和标题对齐')
+      assert.ok(geometry.nav.every((e) => e.height >= 72 && e.icon >= 32), '导航加高并放大图标')
+      assert.ok(Math.abs(geometry.nav[0].label - geometry.nav[1].label) < 1, '两个导航文字区域等宽，文字统一靠右')
+      assert.equal(await page.locator('.side-rail-nav .rail-nav-label').first().innerText(), '今日')
+      assert.equal(await page.getByRole('heading', { name: '抽卡提示', exact: true }).count(), 0)
+    }
     await page.screenshot({ path: path.join(output, `${name}_01_翻卡前.png`) })
     await page.locator('[data-testid="card-back"]').click()
     await page.getByRole('button', { name: /再抽一张/ }).waitFor()
