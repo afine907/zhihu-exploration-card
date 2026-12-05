@@ -195,7 +195,7 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
   const flipping = phase === 'flipping'
 
   return (
-    <div className="today-layout today-viewport mx-auto flex w-full max-w-[375px] flex-col px-space-24 pb-space-16 pt-space-16 lg:mx-auto lg:h-auto lg:max-w-[1040px] lg:px-space-32 lg:pb-[40px] lg:pt-[40px]">
+    <div className="today-layout today-viewport mx-auto flex w-full max-w-[375px] flex-col px-space-24 pb-space-16 pt-space-16 lg:mx-auto lg:h-auto lg:max-w-[1040px] lg:px-space-32 lg:pb-0 lg:pt-[40px]">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* ---------- 卡台 ---------- */}
         <div className="flex min-h-0 flex-1 flex-col">
@@ -281,7 +281,7 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
           </div>
 
           {/* ---------- CTA ---------- */}
-          <div className="mt-space-8 flex shrink-0 flex-col gap-space-8 lg:mt-[28px]">
+          <div className="today-draw-actions mt-space-8 flex shrink-0 flex-col gap-space-8 lg:mt-[28px]">
             {phase === 'error' ? (
               <motion.button
                 type="button"

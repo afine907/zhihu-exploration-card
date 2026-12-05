@@ -28,7 +28,7 @@ try {
         return { cardWidth: stage.width, topGap: stage.y - title.bottom, bottomGap: innerHeight - note.bottom, center: stage.x + stage.width / 2, contentCenter: (innerWidth + rail.width) / 2, buttonCenter: button.x + button.width / 2, buttonWidth: button.width, titleCenter: title.y + title.height / 2, controlCenter: controls.y + controls.height / 2, nav }
       })
       assert.ok(geometry.cardWidth >= 410, '桌面主卡放大')
-      assert.ok(geometry.topGap >= 160 && geometry.bottomGap >= 30 && geometry.bottomGap <= 60, '整组下移，底部留约四十像素')
+      assert.ok(geometry.topGap > 60 && Math.abs(geometry.topGap - geometry.bottomGap) < 2, '标题到卡面与说明到底边的留白一致')
       assert.ok(Math.abs(geometry.center - geometry.contentCenter) < 2 && Math.abs(geometry.buttonCenter - geometry.contentCenter) < 2, '卡面和按钮位于内容区中间')
       assert.ok(geometry.buttonWidth <= 325, '按钮保持原尺寸')
       assert.ok(Math.abs(geometry.titleCenter - geometry.controlCenter) < 3, '账号与语言控件和标题对齐')
@@ -67,6 +67,19 @@ try {
     await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('[data-expand-indicator]')).opacity) > .75)
     await page.screenshot({ path: path.join(output, `${name}_02_翻卡后.png`) })
     await page.locator('.editorial-face').screenshot({ path: path.join(output, `${name}_卡面细节.png`) })
+    if (name === '桌面') {
+      for (const [width, height] of [[1280, 768], [1440, 900], [1920, 1080]]) {
+        await page.setViewportSize({ width, height })
+        await page.waitForTimeout(100)
+        const space = await page.evaluate(() => {
+          const title = document.querySelector('.today-editorial-title').getBoundingClientRect()
+          const card = document.querySelector('.today-card-stage > div').getBoundingClientRect()
+          const note = document.querySelector('.today-draw-note').getBoundingClientRect()
+          return { top: card.y - title.bottom, bottom: innerHeight - note.bottom }
+        })
+        assert.ok(space.bottom >= 20 && Math.abs(space.top - space.bottom) < 2, `${width}×${height}: 上下留白一致且说明完整可见`)
+      }
+    }
     await context.close()
   }
   const html = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>翻卡前后 · 当前实现预览</title><style>
