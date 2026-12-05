@@ -67,7 +67,13 @@ describe('DrawnCardsStrip', () => {
     const onPick = vi.fn()
     render(<DrawnCardsStrip cards={[card({ cardNo: 43 })]} onPick={onPick} />)
     await userEvent.click(screen.getByRole('button'))
-    expect(onPick).toHaveBeenCalledWith(43)
+    expect(onPick).toHaveBeenCalledWith(43, expect.anything())
+  })
+
+  it('compact 变体只展示单行标题（移动端一屏用）', () => {
+    render(<DrawnCardsStrip compact cards={[card()]} onPick={() => {}} />)
+    expect(screen.getByText('为什么「心流」往往发生在任务难度略高于能力 4% 的时刻？').className)
+      .toMatch(/line-clamp-1/)
   })
 
   it('已读卡显示已读标记（口径 maxPct>=80，需-14）', () => {

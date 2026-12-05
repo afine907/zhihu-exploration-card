@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { motion } from 'motion/react'
 import { api, ApiError } from '../api/client'
 import type { Block, CardDetail } from '../api/types'
 import { GradeBadge } from '../components/GradeBadge'
@@ -8,15 +9,24 @@ import { GradeBadge } from '../components/GradeBadge'
  * 阅读页（技术方案 2.2 / 2.6.2 / 2.6.4）。
  * 卡号在路由上（/today/reading/:cardNo）：当日可能已抽多张，无卡号无法确定读哪张。
  * 越权（40302）时不白屏，引导回今日页或卡片库。
+ *
+ * 页面本身由 App 渲染成全屏 Overlay；这里只负责内容与关闭入口，
+ * 关闭时若存在 background 就后退（保留今日页状态），深链进入则回今日页。
  */
 
 export function ReadingPage() {
   const { cardNo } = useParams<{ cardNo: string }>()
   const navigate = useNavigate()
+  const location = useLocation()
   const [card, setCard] = useState<CardDetail | null>(null)
   const [error, setError] = useState<{ code?: number; message: string } | null>(null)
   const [loading, setLoading] = useState(true)
   const no = Number(cardNo)
+  const hasBackground = Boolean((location.state as { background?: unknown } | null)?.background)
+  const close = () => {
+    if (hasBackground) navigate(-1)
+    else navigate('/today')
+  }
 
   useEffect(() => {
     let alive = true
@@ -58,7 +68,7 @@ export function ReadingPage() {
           {locked ? '先回今日页抽取，或到卡片库浏览已发布的历史卡。' : '请检查网络后重试。'}
         </p>
         <div className="flex gap-3">
-          <button type="button" onClick={() => navigate('/today')}
+          <button type="button" onClick={close}
             className="min-h-[44px] rounded-md bg-zhihu-blue px-5 font-label text-label-md text-white">
             回今日页
           </button>
@@ -74,7 +84,7 @@ export function ReadingPage() {
   return (
     <div className="mx-auto w-full max-w-[760px] px-4 pb-16">
       <header className="sticky top-0 z-10 -mx-4 flex items-center justify-between border-b border-outline bg-white/95 px-4 py-2 backdrop-blur-0">
-        <button type="button" onClick={() => navigate(-1)}
+        <button type="button" onClick={close}
           className="inline-flex min-h-[44px] items-center gap-1 font-body text-body-sm text-primary-text"
           aria-label="收起返回今日探索卡">
           ← 收起
@@ -84,7 +94,12 @@ export function ReadingPage() {
         </span>
       </header>
 
-      <article className="pt-6">
+      <motion.article
+        className="pt-6"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.32, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
+      >
         <h1 className="font-headline text-headline-md text-on-surface md:text-[24px] md:leading-8">
           {card.title}
         </h1>
@@ -104,7 +119,12 @@ export function ReadingPage() {
           ))}
         </div>
 
-        <section className="mt-8 rounded-xl border border-outline bg-surface p-4">
+        <motion.section
+          className="mt-8 rounded-xl border border-outline bg-surface p-4"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+        >
           <h2 className="font-body text-body-sm font-semibold leading-5 text-on-surface">查看溯源 / View sources</h2>
           <p className="mt-1 font-caption text-caption text-on-surface-variant">{card.sources.summary}</p>
           <ul className="mt-3 space-y-2">
@@ -116,7 +136,7 @@ export function ReadingPage() {
               </li>
             ))}
           </ul>
-        </section>
+        </motion.section>
 
         {card.isWithdrawn && (
           <p className="mt-4 rounded-md bg-zhihu-blue-tint px-3 py-2 font-caption text-caption text-grade-contested">
@@ -125,7 +145,7 @@ export function ReadingPage() {
         )}
 
         <p className="mt-6 font-caption text-caption text-grade-legend">{card.readingBoundary}</p>
-      </article>
+      </motion.article>
     </div>
   )
 }

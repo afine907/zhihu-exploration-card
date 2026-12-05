@@ -43,8 +43,9 @@
 | `ZHIHU_OPENAPI_BASE` / `ZHIHU_API_GATEWAY` | 可选。指向 mock 服务，测试用 |
 
 授权回调地址必须与知乎侧登记的 `redirect_uri` 完全一致（协议、域名、端口、路径、尾斜杠）。
-本地默认是 `http://127.0.0.1:8787/api/v1/auth/zhihu/callback`，云托管上自动变成
-`https://<服务域名>/api/v1/auth/zhihu/callback`；网关若改写了 `Host`，用 `ZHIHU_OAUTH_REDIRECT_URI` 显式指定。
+本地默认是 `http://127.0.0.1:8787/api/v1/auth/zhihu/callback`，阿里云线上对应
+`http://47.253.141.104:8088/api/v1/auth/zhihu/callback`。若网关/Nginx 改写了 `Host`
+（例如 `proxy_set_header Host $host` 会丢掉非默认端口），务必用 `ZHIHU_OAUTH_REDIRECT_URI` 显式指定。
 
 启动日志会打印配置是否就绪（不含任何密钥）：
 

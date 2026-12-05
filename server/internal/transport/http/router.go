@@ -135,8 +135,9 @@ func NewRouter(d Deps) *gin.Engine {
 		requireIdempotencyKey(),
 		// BUG-2 修复：突发阈值必须大于池容量，否则用户抽完 N 张后立即点第 N+1 次
 		// 会先撞 429 而拿不到 40904，前端无法切到「已抽完」形态。
-		// 池容量默认 5 [假设 A8]，这里给 2 倍余量容纳网络重试与池空探测。
-		rateLimitMW(newRateLimiter(30, time.Minute), newRateLimiter(12, 10*time.Second)),
+		// 池容量 20 张（每日 20 张），这里给 25/10s + 60/min 的余量，
+		// 覆盖连抽、网络重试与抽空探测。
+		rateLimitMW(newRateLimiter(60, time.Minute), newRateLimiter(25, 10*time.Second)),
 		a.drawToday)
 	auth.GET("/cards", a.listCards)
 	auth.GET("/cards/:cardNo", a.getCard)

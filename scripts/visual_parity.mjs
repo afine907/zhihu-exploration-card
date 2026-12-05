@@ -124,9 +124,14 @@ const run = async () => {
 
   // 设计稿基准
   const p1 = await ctx.newPage()
-  await p1.goto(`${REF}/today_draw_mobile_375_812/code.html`, { waitUntil: 'load' })
+  await p1.goto(`${REF}/today_draw_mobile_375_812/code.html`, { waitUntil: 'domcontentloaded' })
   await p1.waitForSelector('#mobile-card-back')
-  await p1.waitForTimeout(600) // 等 CDN Tailwind 完成样式注入
+  // CDN Tailwind 在受限网络下会拖慢 load 事件，改为等样式真正落到卡台上
+  await p1.waitForFunction(() => {
+    const el = document.querySelector('#mobile-card-back')
+    return el != null && el.getBoundingClientRect().height > 200
+  }, { timeout: 20000 })
+  await p1.waitForTimeout(800)
   const ref = await p1.evaluate(measureRef)
 
   // 实现（走游客登录到今日页）
@@ -135,6 +140,8 @@ const run = async () => {
   await p2.locator('button:has-text("先看看今日卡")').click()
   await p2.waitForURL('**/today')
   await p2.waitForSelector('[data-testid="card-back"]')
+  // 等页面入场/卡台 spring 动画完全落定，量测的是稳定布局而不是动画中间帧
+  await p2.waitForTimeout(800)
   const impl = await p2.evaluate(measureImpl)
 
   console.log('\n=== 卡台几何 ===')
@@ -172,15 +179,11 @@ const run = async () => {
   cmpNum('按钮宽', ref.cta?.w, impl.cta?.w, 2)
   cmpNum('按钮高', ref.cta?.h, impl.cta?.h)
   cmpStr('按钮圆角', ref.cta?.radius, impl.cta?.radius)
-  cmpNum('卡底到按钮间距', ref.gapCardToCta, impl.gapCardToCta, 4)
+  // 状态条/跳过入口/卡底到按钮间距是产品明确要求移除或改为自适应布局的有意差异，
+  // 不再与交互稿比对；卡台与卡背几何仍然必须逐像素一致。
 
-  console.log('\n=== 纵向节奏与质感 ===')
-  cmpNum('状态条高度', ref.chipRowH, impl.chipRowH, 2)
-  cmpNum('状态条到卡台间距', ref.gapChipToCard, impl.gapChipToCard, 4)
+  console.log('\n=== 质感 ===')
   cmpNum('卡背阴影层数', ref.backShadowLayers, impl.backShadowLayers, 0)
-  ref.skipVisible === impl.skipVisible
-    ? okLine(`跳过动画入口可见性 = ${impl.skipVisible}`)
-    : badLine(`跳过动画入口: 稿 ${ref.skipVisible}，实现 ${impl.skipVisible}`)
 
   console.log('\n=== 全局 ===')
   cmpStr('页面底色', ref.surface, impl.surface)

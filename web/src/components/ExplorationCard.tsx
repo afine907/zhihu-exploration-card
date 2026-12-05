@@ -1,5 +1,7 @@
+import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import type { DrawnCard } from '../api/types'
+import { EASE_OUT_EXPO } from '../lib/motion'
 import { GradeBadge } from './GradeBadge'
 
 /**
@@ -13,19 +15,39 @@ import { GradeBadge } from './GradeBadge'
 
 interface FaceProps {
   card: DrawnCard
-  onOpen?: () => void
+  /** 点击卡面进入阅读页；回传卡面矩形，供阅读页 Overlay 从卡片位置展开。 */
+  onOpen?: (origin?: DOMRect) => void
   className?: string
+  /** 科技玻璃卡框（描边光弧 + 网格 + 光扫）；关闭后回到纯纸质卡面 */
+  glass?: boolean
+  /** 是否已揭晓：true 时三段文字错峰浮起并触发一次光扫 */
+  reveal?: boolean
 }
 
-/** 卡面：纸质微颗粒 + 内高光 + 柔和环境投影 */
-export function CardFace({ card, onOpen, className = '' }: FaceProps) {
+/** 卡面：科技玻璃卡框 + 纸质微颗粒 + 内高光 + 柔和环境投影 */
+export function CardFace({ card, onOpen, className = '', glass = true, reveal = true }: FaceProps) {
   const interactive = Boolean(onOpen)
+
+  /**
+   * 揭晓时的文字分层入场：卡号 → 学科/标题 → 页脚，每段错开 70ms。
+   * reveal 由 false 变 true 时 key 变化会重新挂载，动画得以重播；
+   * 未揭晓（抽卡过程中）时 initial={false}，保持静态可见，不出现闪隐。
+   */
+  const rise = (i: number) =>
+    reveal
+      ? {
+          initial: { opacity: 0, y: 8 },
+          animate: { opacity: 1, y: 0 },
+          transition: { duration: 0.42, delay: 0.06 + i * 0.07, ease: EASE_OUT_EXPO },
+        }
+      : { initial: false as const, animate: { opacity: 1, y: 0 } }
+
   return (
     <article
       data-testid="card-face"
       role={interactive ? 'button' : undefined}
       tabIndex={interactive ? 0 : undefined}
-      onClick={onOpen}
+      onClick={(e) => onOpen?.(e.currentTarget.getBoundingClientRect())}
       onKeyDown={(e) => {
         if (!onOpen) return
         if (e.key === 'Enter' || e.key === ' ') {
@@ -34,7 +56,8 @@ export function CardFace({ card, onOpen, className = '' }: FaceProps) {
         }
       }}
       className={[
-        'poker-card-paper card-face relative flex flex-col justify-between',
+        'poker-card-paper card-face relative flex flex-col justify-between overflow-hidden',
+        glass ? 'card-glass' : '',
         'rounded-lg border border-outline p-space-24',
         interactive
           ? 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue focus-visible:ring-offset-2'
@@ -43,27 +66,48 @@ export function CardFace({ card, onOpen, className = '' }: FaceProps) {
       ].join(' ')}
       aria-label={interactive ? `${card.cardNoLabel} ${card.title}，展开阅读` : undefined}
     >
-      <div className="flex items-center justify-between gap-space-8">
-        <span className="font-caption text-caption tabular-nums text-on-surface-variant">
-          {card.cardNoLabel}
-        </span>
-        <GradeBadge grade={card.grade} />
+      {glass && (
+        <div className="card-ring" aria-hidden="true">
+          <div className="card-ring-i" />
+        </div>
+      )}
+      {glass && <div className="card-grid-fx" aria-hidden="true" />}
+
+      <div className="relative z-[1] flex h-full flex-col justify-between">
+        <motion.div
+          key={`head-${reveal}`}
+          {...rise(0)}
+          className="flex items-center justify-between gap-space-8"
+        >
+          <span className="font-caption text-caption tabular-nums text-on-surface-variant">
+            {card.cardNoLabel}
+          </span>
+          <GradeBadge grade={card.grade} />
+        </motion.div>
+
+        <motion.div key={`mid-${reveal}`} {...rise(1)} className="my-space-12">
+          <p className="mb-space-8 font-caption text-caption text-primary-text">
+            {card.discipline}
+            {card.subTopic ? ` · ${card.subTopic}` : ''}
+          </p>
+          <h2 className="line-clamp-3 text-balance font-headline text-title-sm text-on-surface">{card.title}</h2>
+        </motion.div>
+
+        <motion.div
+          key={`foot-${reveal}`}
+          {...rise(2)}
+          className="card-face-foot flex items-center justify-between border-t border-outline pt-space-12"
+        >
+          <span className="font-caption text-caption tabular-nums text-on-surface-variant">
+            {card.verifiedAt}
+          </span>
+          <span className="font-caption text-caption text-primary-text">轻触展开阅读 →</span>
+        </motion.div>
       </div>
 
-      <div className="my-space-12">
-        <p className="mb-space-8 font-caption text-caption text-primary-text">
-          {card.discipline}
-          {card.subTopic ? ` · ${card.subTopic}` : ''}
-        </p>
-        <h2 className="text-balance font-headline text-title-sm text-on-surface">{card.title}</h2>
-      </div>
-
-      <div className="flex items-center justify-between border-t border-outline pt-space-12">
-        <span className="font-caption text-caption tabular-nums text-on-surface-variant">
-          {card.verifiedAt}
-        </span>
-        <span className="font-caption text-caption text-primary-text">轻触展开阅读 →</span>
-      </div>
+      {glass && (
+        <div className={`card-sheen ${reveal ? 'is-revealing' : ''}`} aria-hidden="true" />
+      )}
     </article>
   )
 }
@@ -113,8 +157,9 @@ export function CardBack({
         <span className="font-caption text-caption text-primary-text">{brandMark}</span>
       </div>
 
-      {/* 中部内嵌面板 152×204：描边圆形「知」徽章 + 标签 */}
-      <div className="flex h-[204px] w-[152px] flex-col items-center justify-center gap-space-12 rounded-md border border-outline bg-surface">
+      {/* 中部内嵌面板：368px 卡高时等于设计稿 152×204，随卡片等比缩放；
+          桌面卡台固定，保持稿内 152×204 原尺寸。 */}
+      <div className="flex h-[64.15%] w-[73.79%] flex-col items-center justify-center gap-space-12 rounded-md border border-outline bg-surface lg:h-[204px] lg:w-[152px]">
         <div className="flex h-[44px] w-[44px] items-center justify-center rounded-full border border-zhihu-blue font-headline text-headline-md text-primary-text">
           知
         </div>
@@ -129,21 +174,35 @@ export function CardBack({
   )
 }
 
-/** 牌堆装饰层：rotate(-6deg)/rotate(5deg)，取自交互稿 */
-export function CardStackLayers({ count }: { count: number }) {
+/** 牌堆装饰层：rotate(-3deg)/(2.5deg)，随卡台等比缩放；桌面保持稿内尺寸 */
+export function CardStackLayers({ count, flipping = false }: { count: number; flipping?: boolean }) {
   if (count <= 1) return null
   return (
     <>
-      <div
+      <motion.div
         aria-hidden="true"
-        className="stack-layer poker-card-back h-[352px] w-[244px]"
-        style={{ transform: 'translate(-8px, 6px) rotate(-3deg)' }}
+        initial={false}
+        animate={
+          flipping
+            ? { opacity: 0.55, x: -30, y: -2, rotate: -9, scale: 0.96 }
+            : { opacity: 1, x: -8, y: 6, rotate: -3, scale: 1 }
+        }
+        exit={{ opacity: 0, scale: 0.92, y: -10, transition: { duration: 0.2 } }}
+        transition={{ type: 'spring', stiffness: 260, damping: 26 }}
+        className="stack-layer poker-card-back absolute inset-0 m-auto h-[95.6%] w-[95.3%] lg:h-[352px] lg:w-[244px]"
       />
       {count > 2 && (
-        <div
+        <motion.div
           aria-hidden="true"
-          className="stack-layer poker-card-back h-[352px] w-[244px]"
-          style={{ transform: 'translate(6px, 4px) rotate(2.5deg)' }}
+          initial={false}
+          animate={
+            flipping
+              ? { opacity: 0.55, x: 30, y: -2, rotate: 9, scale: 0.96 }
+              : { opacity: 1, x: 6, y: 4, rotate: 2.5, scale: 1 }
+          }
+          exit={{ opacity: 0, scale: 0.92, y: -10, transition: { duration: 0.2 } }}
+          transition={{ type: 'spring', stiffness: 260, damping: 26 }}
+          className="stack-layer poker-card-back absolute inset-0 m-auto h-[95.6%] w-[95.3%] lg:h-[352px] lg:w-[244px]"
         />
       )}
     </>

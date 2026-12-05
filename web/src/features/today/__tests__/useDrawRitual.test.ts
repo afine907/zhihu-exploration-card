@@ -158,4 +158,30 @@ describe('useDrawRitual', () => {
     expect(result.current.phase).toBe('exhausted')
     expect(result.current.canDraw).toBe(false)
   })
+
+  /**
+   * 演出回归：新卡必须在翻面动画结束前就挂载，否则「翻出来的是一张空占位卡」。
+   * 因此接口一返回就更新 today，但相位要等演出时长走完才落定。
+   */
+  it('接口返回后立即更新 today，但演出未走完前仍是 flipping', async () => {
+    vi.useFakeTimers()
+    try {
+      const api = vi.fn().mockResolvedValue(makeToday({ drawState: 'partial', drawnCount: 1, remaining: 4 }))
+      const { result } = renderHook(() =>
+        useDrawRitual({ today: makeToday(), draw: api, reduced: reducedOff, animationMs: 1600 }),
+      )
+
+      act(() => { void result.current.onDraw() })
+      // 只让微任务跑完（接口 resolve），不推进定时器
+      await act(async () => { await Promise.resolve() })
+
+      expect(result.current.today.remaining).toBe(4) // 卡面已可挂载
+      expect(result.current.phase).toBe('flipping') // 演出还没结束
+
+      await act(async () => { vi.advanceTimersByTime(1600) })
+      expect(result.current.phase).toBe('settled')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

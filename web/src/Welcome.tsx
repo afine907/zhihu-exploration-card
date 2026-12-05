@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api, ApiError } from './api/client'
+import { motion } from 'motion/react'
+import { api, ApiError, uuid } from './api/client'
 
 /**
  * 登录/游客入口（交互稿 zhihu_oauth_entry_*）。
@@ -18,7 +19,7 @@ export function Welcome({ onAuthed }: { onAuthed: () => void }) {
       // deviceId 持久化，使同一设备重复进入复用同一游客账号（服务端 device_id 唯一）
       let dev = localStorage.getItem('ec.deviceId')
       if (!dev) {
-        dev = crypto.randomUUID()
+        dev = uuid()
         localStorage.setItem('ec.deviceId', dev)
       }
       await api.guestLogin(dev)
@@ -41,7 +42,12 @@ export function Welcome({ onAuthed }: { onAuthed: () => void }) {
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-[375px] flex-col justify-between border-x border-outline bg-surface px-space-24 py-space-32">
-      <header className="flex flex-col items-center gap-3 pt-3 text-center">
+      <motion.header
+        className="flex flex-col items-center gap-3 pt-3 text-center"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+      >
         <div className="flex h-11 w-11 items-center justify-center rounded-md bg-zhihu-blue text-[20px] font-semibold text-white">
           知
         </div>
@@ -49,9 +55,15 @@ export function Welcome({ onAuthed }: { onAuthed: () => void }) {
           <h1 className="font-headline text-headline-md text-on-surface">探索卡</h1>
           <p className="mt-1 font-caption text-caption text-on-surface-variant">知乎每日知识卡片 · Exploration Card</p>
         </div>
-      </header>
+      </motion.header>
 
-      <section aria-label="探索卡示例堆叠" className="flex flex-col items-center justify-center py-4">
+      <motion.section
+        aria-label="探索卡示例堆叠"
+        className="flex flex-col items-center justify-center py-4"
+        initial={{ opacity: 0, y: 16, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+      >
         <div className="relative flex h-[330px] w-[240px] items-center justify-center">
           <div aria-hidden="true" className="poker-card-back stack-layer h-[288px] w-[204px]"
             style={{ transform: 'translate(-14px, 6px) rotate(-6deg)' }} />
@@ -77,9 +89,14 @@ export function Welcome({ onAuthed }: { onAuthed: () => void }) {
         <p className="mt-4 max-w-[280px] text-center font-body text-body-sm text-on-surface-variant">
           每天只发经过事实核查的知识卡片，不设无限信息流。
         </p>
-      </section>
+      </motion.section>
 
-      <footer className="flex flex-col gap-3">
+      <motion.footer
+        className="flex flex-col gap-3"
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+      >
         {err && <p role="alert" className="text-center font-caption text-caption text-grade-contested">{err}</p>}
         <button type="button" onClick={() => void loginZhihu()} disabled={busy}
           className="min-h-[48px] w-full rounded-md bg-zhihu-blue font-label text-label-md text-white disabled:opacity-60">
@@ -95,7 +112,7 @@ export function Welcome({ onAuthed }: { onAuthed: () => void }) {
           与
           <a href="#terms" onClick={(e) => e.preventDefault()} className="mx-1 text-primary-text underline">用户协议</a>
         </p>
-      </footer>
+      </motion.footer>
     </div>
   )
 }

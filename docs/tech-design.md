@@ -3,6 +3,8 @@
 > 依据：Google Stitch 交互稿 `stitch_zhihu_exploration_card_demo/`（13 个页面 + `exploration_card_design_system.md`）
 > 版本：v0.2（Q1–Q6 已答复定稿，供开发直接落地）
 > 标注约定：`[稿:<页面>]` = 交互稿可追溯证据；`[需:<条目>]` = 已确认业务约束；`[假设 An]` = 本稿自行补全的假设；`[待确认 Qn]` = 需业主答复才能定稿
+>
+> **v0.3 产品变更（2026-12）**：每日 20 张、日切改为自然日 00:00；删除应用内「减弱动态 / 跳过动画」与三态状态条，抽卡改为固定 1.6s 的三段式演出（下文的 650ms 翻卡是其中的中间段）；移动端今日页改为一屏自适应；阅读页改为 Motion 全屏 Overlay。下文涉及这些旧设计的段落（2.6.3、8.1 等）保留为历史记录，以 v0.3 与 `implementation-report.md` 第 0 节为准。
 
 ### 版本变更（v0.1 → v0.2）
 
@@ -56,13 +58,13 @@
 | 编号 | 假设 | 若推翻的影响面 |
 |---|---|---|
 | ~~A1~~ | ~~每日卡为全站同一张~~ → 已由 [需-10][需-11] 替代：全站同一**候选池**，每日可连抽 | — |
-| A2 | 业务日切 = `Asia/Shanghai` 当日 04:00:00（避免跨零点阅读被切断） | 影响 `biz_date` 计算、唯一索引、缓存 TTL |
+| A2 | 业务日切 = `Asia/Shanghai` 自然日 00:00:00（v0.3 按产品要求从 04:00 调整；跨零点阅读会归入新一天的卡组） | 影响 `biz_date` 计算、唯一索引、缓存 TTL |
 | ~~A3~~ | ~~游客留痕与合并~~ → 已确认，见 [需-12] | — |
 | ~~A4~~ | ~~昨日未抽的卡不可补抽~~ → 已由 [需-10] 替代：当日池内可连抽，**跨日不补抽**；历史卡在卡片库可直接阅读 | — |
 | A5 | 会话态用 httpOnly + Secure + SameSite=Lax Cookie 承载 opaque session id（非 localStorage JWT） | 若改 Bearer JWT，前端需加 token 存储与刷新逻辑，CSRF 方案反转 |
 | A6 | 部署为单集群 Docker/K8s + PostgreSQL 15 + Redis 7，单区域 | 影响 3.6 缓存与队列选型 |
 | A7 | 卡片正文为**结构化区块**（非富文本 HTML），由后端下发 block 数组，前端按 block type 渲染 | 若改富文本，需 XSS 清洗管线与样式映射表 |
-| **A8** | 每日候选池容量默认 **5 张**（`daily_pool` 每日 5 条，`seq=1..5`），抽完提示「今日卡组已抽完，明日 04:00 更新」 | 池容量直接决定内容消耗速率：5 张/天 = 月需 150 张，而知乎配额极低 [需-7]，这是一期最大的内容供给风险（见 7.1）。改容量只需改配置，不改表结构 |
+| **A8** | 每日候选池容量 **20 张**（`daily_pool` 每日 20 条，`seq=1..20`；v0.3 从 5 张上调），抽完提示「今日卡组已抽完，明日 00:00 更新」 | 池容量直接决定内容消耗速率：20 张/天 = 月需 600 张，内容供给压力显著上升（见 7.1）。当前实现是 seed 预置 20 张，动态容量仍由池实际张数决定，不改表结构 |
 | **A9** | 抽卡顺序按 `daily_pool.seq` **固定顺序**发牌（非随机），保证同日同池所有用户看到的第 N 张一致 | 若要求随机，需按用户 seed 洗牌（`hash(uid, biz_date)`），可实现但会让客服复现问题变难 |
 | **A10** | 「今日页」只展示当日已抽卡组；跨日后昨日卡组移入卡片库，今日页重新从 0 张开始 | 若要求今日页保留连续多日卡组，则 `GET /today` 需改为按 `bizDate` 范围查询 |
 
@@ -157,7 +159,7 @@
 /library                  → 卡片库（六级分级归档）             [稿:app_shell_4_tabs_* 占位 + mobile_h5_demo 列表]
 /cards/:cardNo            → 历史卡正文（复用 ReadingView）     [需-10 跨日不补抽，但历史卡可读]
 /trajectory               → 我的轨迹                          [稿:mobile_h5_demo #tab-trajectory]
-/me                       → 我的（账号 + 减弱动态开关）        [稿:mobile_h5_demo #tab-profile]
+/me                       → 我的（账号与能力位）        [稿:mobile_h5_demo #tab-profile]
 *                         → NotFound
 ```
 
@@ -192,7 +194,7 @@
       │   │   └─ <ReducedMotionToggle/>
       │   ├─ <DrawnCardsStrip cards onPick/>                 // 【新增】当日已抽卡组：横向可滚缩略卡，点击进 /today/reading/:cardNo
       │   ├─ <DrawCta phase remaining/>                      // "抽今日卡" → "再抽一张（剩 N）" → "今日卡组已抽完"
-      │   ├─ <DrawQuotaHint remaining poolSize nextResetAt/> // 【替代原 SingleCardDisciplineHint】"今日已抽 2/5 · 明日 04:00 更新"
+      │   ├─ <DrawQuotaHint remaining poolSize nextResetAt/> // 【替代原 SingleCardDisciplineHint】"今日已抽 2/20 · 明日 00:00 更新"
       │   └─ <GradeLegend/>                                  // 仅 Web 右列 [稿:web_desktop_demo]
       ├─ <ReadingPage>                                      [稿:topic_content_page_*]
       │   ├─ <ReadingTopBar onCollapse/>                     // "收起" + "来自今日探索卡 · NO. 042"
@@ -330,7 +332,7 @@ const client = axios.create({
 <AsyncBoundary
   query={todayQuery}
   loading={<TodaySkeleton/>}       // 骨架：卡台矩形 240×330 + 两行文字条，shimmer 用 opacity 而非位移
-  empty={<TodayEmptyState/>}       // 「今日卡正在编排中」+ 下次更新时间（bizDate+1 的 04:00）
+  empty={<TodayEmptyState/>}       // 「今日卡正在编排中」+ 下次更新时间（bizDate+1 的 00:00）
   error={(e, retry) => <ErrorState error={e} onRetry={retry}/>}
   forbidden={<GuestUpgradeHint/>}  // 权限受限：不跳转，就地引导
 />
@@ -342,7 +344,7 @@ const client = axios.create({
 | 加载（刷新） | `isFetching && data` | 不遮挡内容，仅顶部 2px 进度条 |
 | 提交中 | mutation pending | 按钮内 spinner + `aria-busy` + 禁用，**文案不变**（防宽度抖动） |
 | 空态（当日无池） | `poolSize === 0 && drawnCards.length === 0` | 空态插画 + 「今日卡组正在编排中」+ `nextReadyAt` |
-| 抽空态（已抽完） | `remaining === 0 && drawnCards.length > 0` | 卡台换为卡组回看视图 + 「今日 5/5 已抽完 · 明日 04:00 更新」；与空态文案必须区分，不要都写「暂无」 |
+| 抽空态（已抽完） | `remaining === 0 && drawnCards.length > 0` | 卡台换为卡组回看视图 + 「今日 20/20 已抽完 · 明日 00:00 更新」；与空态文案必须区分，不要都写「暂无」 |
 | 错误 | 4xx/5xx/网络 | 文案 + 重试 + 可复制 traceId（折叠） |
 | 禁用 | `remaining===0`、已投票、无网络 | `disabled` + `aria-disabled` + 原因副文案；**不隐藏按钮** |
 | 权限受限（游客） | `code=40301` 或 `me.isGuest` | 功能点就地替换为「登录后同步轨迹」软引导，不打断阅读 |
@@ -498,7 +500,7 @@ TodayPage 的三种稳定形态（由服务端 today 数据唯一决定）：
 ```
 - **卡台中央显示哪一张**：优先 `ritual.justDrawnCardNo`；页面刷新后该值丢失，退化为 `drawnCards` 的最后一张（`drawn_at` 最大）。这是刻意的降级，不把它持久化到 localStorage——它属于动画上下文而非业务事实。
 - **卡组条排序**：严格按 `drawn_at` 升序（抽到的先后顺序），不按 `cardNo`，让用户的「牌」有时间叙事。
-- **卡组条不做虚拟滚动**：池容量 5 张 [假设 A8]，常规数量下虚拟滚动是过度设计；若后续池容量上到 20+ 再加。
+- **卡组条不做虚拟滚动**：池容量 20 张 [假设 A8]，常规数量下虚拟滚动是过度设计；若后续池容量上到 20+ 再加。
 - **已读标记**：卡组条每张卡角标显示 `maxPct>=80` 的已读态，让用户知道哪张还没读完（口径同 [需-14]）。
 
 ### 2.7 性能、兼容性、埋点与验收标准
@@ -542,7 +544,7 @@ TodayPage 的三种稳定形态（由服务端 today 数据唯一决定）：
 **前端验收标准（可测）**
 
 1. 同一账号同日重复进入 `/today`，已抽卡组数量、顺序、`remaining` 与刷新前一致，**刷新后不回到未抽卡**（修复 demo 无持久化缺陷）。
-2. 连抽 N 次（N = 池容量）后 CTA 变为禁用的「今日 N/N 已抽完」，再次点击不发请求；次日 04:00 后重新可抽。
+2. 连抽 N 次（N = 池容量）后 CTA 变为禁用的「今日 N/N 已抽完」，再次点击不发请求；次日 00:00 后重新可抽。
 3. 同一次点击因网络超时自动重试，最终只消耗一张卡（幂等键复用生效）；手动点「再抽一张」必定抽到新卡（幂等键更新生效）。
 4. 双端同时各抽一次，两端刷新后 `drawnCards` 完全一致且无重复卡号。
 5. 开启系统「减弱动态」后，翻卡、卡台归位与四向展开均无 3D/缩放，仅 150ms 淡入，且「跳过动画」按钮不渲染。
@@ -856,7 +858,7 @@ CREATE INDEX idx_events_event_time ON analytics_events(event, created_at DESC);
                     ┌──────────────┐  当日 daily_pool 无记录 / 池内卡均非 published
                     │ NOT_READY    │◄──────────────────────────────────┐
                     └──────┬───────┘                                   │
-          poolSize > 0     │                                           │ 日切 04:00
+          poolSize > 0     │                                           │ 日切 00:00
                            ▼                                           │ (drawnCount 归零)
                     ┌──────────────┐                                   │
                     │ FRESH        │  drawnCount = 0                   │
@@ -881,7 +883,7 @@ CREATE INDEX idx_events_event_time ON analytics_events(event, created_at DESC);
 | NOT_READY | `not_ready` | `poolSize:0, drawnCards:[], nextReadyAt` | 空态「今日卡组正在编排中」 |
 | FRESH | `fresh` | `poolSize:5, remaining:5, drawnCards:[], cardBack` | 牌堆 + 「抽今日卡 / Draw today's card」 |
 | PARTIAL | `partial` | `drawnCards:[...], remaining:N>0, justDrawn` | 卡台中央卡 + 卡组条 + 「再抽一张（剩 N）」 |
-| EXHAUSTED | `exhausted` | `drawnCards:[...满池], remaining:0, nextResetAt` | 卡组回看 + 禁用 CTA + 「今日 5/5 已抽完」 |
+| EXHAUSTED | `exhausted` | `drawnCards:[...满池], remaining:0, nextResetAt` | 卡组回看 + 禁用 CTA + 「今日 20/20 已抽完」 |
 
 **关键规则（连抽下依然成立，且更重要）**
 1. **未抽到的卡绝不下发任何内容字段。** `cardBack` 只含 `cardNo` 与 `bizDate`（交互稿卡背确实只显示这两项 [稿:today_draw_mobile]）。连抽场景下这点容易被破坏：实现时不要为了「卡组条预留占位」而把池内未抽卡的标题一起返回，那等于把整池内容提前泄露给抓包。
@@ -988,7 +990,7 @@ func (s *AuthSvc) MergeGuest(ctx context.Context, guestID, realID int64) error {
 
 ```go
 func (s *TodaySvc) Draw(ctx context.Context, uid int64, idemKey string) (*TodayView, error) {
-    bizDate := s.clock.BizDate()                        // [假设 A2] 04:00 日切
+    bizDate := s.clock.BizDate()                        // [假设 A2] 00:00 日切
 
     // ① 幂等：唯一防重入口。中间件已用 SETNX idem:{key} 拦截并回放，
     //    此处不再做"同日已抽即成功"的兜底——那会把合法的第二次抽卡误判为重复。
@@ -1121,7 +1123,7 @@ type LibraryQuery struct {
 | `today_draw_attempts` | Histogram | P99 > 2（发牌重试次数异常，池可能被并发打满） |
 | `pool_exhausted_total` | Counter | 与 DAU 比值 > 60% 时提示池容量偏小 [假设 A8]，内容供给要加量 |
 | `today_not_ready_total` | Counter | **> 0 即 P1 告警**（当日整池无卡可发） |
-| `pool_stock_days` | Gauge | **< 7 天库存即告警**。连抽后一天消耗 5 张 [假设 A8]，7 天库存 = 35 张，配额极低 [需-7]，这是最容易先爆的指标 |
+| `pool_stock_days` | Gauge | **< 7 天库存即告警**。连抽后一天消耗 20 张 [假设 A8]，7 天库存 = 140 张，配额极低 [需-7]，这是最容易先爆的指标 |
 | `zhihu_quota_remaining` | Gauge | < 20% 告警；=0 时断路器打开 |
 | `cache_hit_ratio{key=today}` | Gauge | < 0.95 排查 |
 | `llm_slot_fill_fail_total` | Counter | 连续失败 → 暂停流水线，走人工 |
@@ -1221,7 +1223,7 @@ MVP 不引入 Kafka/RabbitMQ：唯一的异步需求是埋点写入与计数校�
     "justDrawn": null,
     "cardBack": { "cardNoLabel": "NO. ???", "brandMark": "ZHIHU · EXPLORE" },
     "almanac": { "solarTerm": "大雪", "lunarDate": "乙巳年十月十五" },
-    "nextResetAt": "2026-12-05T04:00:00+08:00",
+    "nextResetAt": "2026-12-05T00:00:00+08:00",
     "motion": { "cardFlipMs": 650, "cardExpandMs": 420 }
   }
 }
@@ -1266,19 +1268,19 @@ MVP 不引入 Kafka/RabbitMQ：唯一的异步需求是埋点写入与计数校�
         "readingProgress": { "maxPct": 0, "completed": false }
       }
     ],
-    "nextResetAt": "2026-12-05T04:00:00+08:00"
+    "nextResetAt": "2026-12-05T00:00:00+08:00"
   }
 }
 ```
 
-**`drawState=exhausted`（今日 5/5 抽完）：** 结构同 `partial`，差异为 `remaining: 0`、`drawnCount: 5`、`drawnCards` 满池；前端据此切换到卡组回看视图并禁用 CTA。
+**`drawState=exhausted`（今日 20/20 抽完）：** 结构同 `partial`，差异为 `remaining: 0`、`drawnCount: 20`、`drawnCards` 满池；前端据此切换到卡组回看视图并禁用 CTA。
 
 **`drawState=not_ready`（当日整池未编排）：**
 ```json
 { "code": 0, "message": "ok", "data": {
   "bizDate": "2026-12-04", "drawState": "not_ready",
   "poolSize": 0, "drawnCount": 0, "remaining": 0, "drawnCards": [],
-  "reason": "scheduling", "nextReadyAt": "2026-12-05T04:00:00+08:00" } }
+  "reason": "scheduling", "nextReadyAt": "2026-12-05T00:00:00+08:00" } }
 ```
 
 #### ② `POST /api/v1/today/draw`
@@ -1296,7 +1298,7 @@ Content-Type: application/json
   "data": { "drawState": "partial", "poolSize": 5, "drawnCount": 3, "remaining": 2,
             "justDrawn": { "cardNo": 44, "drawSeq": 3, "title": "睡眠剥夺如何系统性削弱前额叶的判断力？" },
             "drawnCards": [ { "...": "3 张完整卡片，按 drawnAt 升序" } ],
-            "nextResetAt": "2026-12-05T04:00:00+08:00" } }
+            "nextResetAt": "2026-12-05T00:00:00+08:00" } }
 ```
 
 **幂等语义（v0.2 关键变更）**
@@ -1316,7 +1318,7 @@ Content-Type: application/json
 ```
 当日池已抽空 → `409`（**新增错误码**）
 ```json
-{ "code": 40904, "message": "今日卡组已抽完，明日 04:00 更新", "data": null, "traceId": "01HQ..." }
+{ "code": 40904, "message": "今日卡组已抽完，明日 00:00 更新", "data": null, "traceId": "01HQ..." }
 ```
 > 取舍：抽空返回 409 而非 200。与 v0.1「重复抽卡不报错」的理由不同——这里前端需要明确切到 `exhausted` 形态并禁用 CTA，用错误码表达比让前端自己比对 `remaining` 更不容易漏判。前端收到 40904 时不弹错误 Toast，只切形态（见 2.5）。
 
@@ -1462,7 +1464,7 @@ Content-Type: application/json
 | 字段 | 类型 | 必填 | 约束/边界 |
 |---|---|---|---|
 | `cardNo` | int32 | ✅ | 1–999999；展示补零到 3 位（`NO. 042`） |
-| `bizDate` | string(date) | ✅ | `YYYY-MM-DD`，Asia/Shanghai，日切 04:00 [假设 A2] |
+| `bizDate` | string(date) | ✅ | `YYYY-MM-DD`，Asia/Shanghai，日切 00:00 [假设 A2] |
 | `bizDateLabel.compact` / `.verbose` | string | ✅ | 后端统一下发两种格式，**解决交互稿三套日期格式混用**（8.1-②） |
 | `drawState` | enum | ✅ | **v0.2**：`not_ready` / `fresh` / `partial` / `exhausted`（原 `undrawn`/`drawn` 已废弃） |
 | `poolSize` | int16 | ✅ | 当日可抽总数，0–20；默认 5 [假设 A8] |
@@ -1502,7 +1504,7 @@ Content-Type: application/json
 | 409 | 40901 | `ERR_IN_PROGRESS` | 操作处理中 | 退避 300ms 重试 1 次 |
 | 409 | 40902 | `ERR_ALREADY_VOTED` | 已提交过选择 | 静默采用服务端结果 |
 | 409 | 40903 | `ERR_TODAY_NOT_READY` | 今日卡组尚未发布 | 空态 + `nextReadyAt` |
-| 409 | **40904** | **`ERR_POOL_EXHAUSTED`** | 今日卡组已抽完，明日 04:00 更新 | 切 `exhausted` 形态 + 禁用 CTA，**不弹错误 Toast** |
+| 409 | **40904** | **`ERR_POOL_EXHAUSTED`** | 今日卡组已抽完，明日 00:00 更新 | 切 `exhausted` 形态 + 禁用 CTA，**不弹错误 Toast** |
 | 422 | 42201 | `ERR_IDEMPOTENCY_CONFLICT` | 请求冲突，请重试 | 换新 key 重试 |
 | 429 | 42901 | `ERR_RATE_LIMITED` | 操作过于频繁 | 读 `Retry-After` 后重试 |
 | 500 | 50000 | `ERR_INTERNAL` | 服务异常，请稍后重试 | 错误态 + traceId |
@@ -1599,7 +1601,7 @@ B: deal → seq1/card42 → INSERT(uid,42) → 23505 唯一冲突（uk_draw_user
 ### 5.4 异常流程 C：当日未编排 / 池内撤稿
 
 ```
-日切 04:00 定时任务 → 读 daily_pool(biz_date=today) + 校验池内卡 status
+日切 00:00 定时任务 → 读 daily_pool(biz_date=today) + 校验池内卡 status
   ├─ 池内 published 卡数 == 期望容量 → 写 pool:{date} 缓存，正常
   ├─ 池内 published 卡数 < 期望容量（部分撤稿/漏编排）
   │    → 用 fallback:pool 补齐到 poolSize，标记 poolSource='mixed' [需-15]
@@ -1650,8 +1652,8 @@ cron 每日 02:00
        → INSERT daily_pool(biz_date, seq=1..N, card_id, locked_by=运营ID)
        → 同事务 UPDATE cards.status='scheduled'
     【二期】antifave.Pick 打分选卡填池（3.3.3），表结构无需变更 [需-13]
- ⑨ pool_stock_days < 7 → 告警。连抽后日消耗 5 张 [假设 A8]，
-    7 天库存 = 35 张；按知乎配额估算补货周期（见 7.1 风险 1）
+ ⑨ pool_stock_days < 7 → 告警。连抽后日消耗 20 张 [假设 A8]，
+    7 天库存 = 140 张；按知乎配额估算补货周期（见 7.1 风险 1）
 ```
 
 ---
@@ -1673,7 +1675,7 @@ cron 每日 02:00
 
 | 优先级 | 编号 | 问题 | 为什么影响技术方案 | 可选方案 |
 |---|---|---|---|---|
-| P0 | **Q7** | **每日候选池放几张？** 本稿暂定 5 张 [假设 A8] | 这是连抽改动后唯一的 P0 未知量，直接决定内容消耗速率与一期能否上线。知乎配额日额度个位~十位 [需-7]，5 张/天 = 月需 150 张，按当前采集能力很可能供不上。数据库与接口不受影响（配置项），受影响的是**内容供给可行性** | A. 5 张/天（本稿默认，需确认采集能力能跟上）<br>B. 3 张/天（折中，月需 90 张）<br>C. 不固定容量，池内有多少抽多少（`poolSize` 完全由编排决定，前端已按动态值实现） |
+| P0 | **Q7** | **每日候选池放几张？** 本稿定为 20 张 [假设 A8] | 这是连抽改动后唯一的 P0 未知量，直接决定内容消耗速率与一期能否上线。知乎配额日额度个位~十位 [需-7]，20 张/天 = 月需 600 张，按当前采集能力很可能供不上。数据库与接口不受影响（配置项），受影响的是**内容供给可行性** | A. 20 张/天（本轮产品决定，需确认采集能力能跟上）<br>B. 10 张/天（折中，月需 300 张）<br>C. 不固定容量，池内有多少抽多少（`poolSize` 完全由编排决定，前端已按动态值实现） |
 | P1 | **Q8** | 抽卡顺序是**固定 seq** 还是**按用户随机**？ | 固定顺序下同日所有用户第 N 张一致，客服可复现、内容可做叙事编排；随机需按 `hash(uid, bizDate)` 洗牌，排查问题时难复现 | A. 固定 seq（本稿默认 [假设 A9]）<br>B. 按用户随机洗牌<br>C. 第 1 张固定（当日主推），其余随机 |
 | P1 | **Q9** | 今日页跨日后是否保留昨日卡组？ | 决定 `GET /today` 是单日查询还是日期范围查询，以及卡组条的数据量上限 | A. 不保留，次日清零，昨日卡进卡片库（本稿默认 [假设 A10]）<br>B. 保留最近 N 日卡组（需改接口为范围查询）|
 | P2 | **Q10** | 知乎 OAuth 具体参数（client_id、scope 清单、回调域名、是否需要 UnionID） | 登录链路可先用配置占位开发，但联调前必须到位；scope 决定能否拿到头像昵称，影响 `/me` 展示 | 等待你后续单独提供 [需-16] |
@@ -1687,7 +1689,7 @@ cron 每日 02:00
 
 | 级别 | 风险 | 影响 | 缓解措施 |
 |---|---|---|---|
-| 🔴 **最高** | **连抽把内容消耗放大 5 倍**，与知乎配额极低 [需-7] 直接冲突 | 原来 1 张/天、14 天库存 = 14 张；现在 5 张/天 [假设 A8]、同样 14 天 = **70 张**。按日额度个位~十位估算，攒够首批库存的周期可能长于整个开发周期，**这会成为上线的实际阻塞项，而不是技术问题** | ① 先用 `[待确认 Q7]` 确认池容量，必要时降到 3 张；② 接受「池容量动态」（Q7 选项 C），有多少抽多少，不承诺固定张数；③ 人工补稿通道必须一期就有，不能只依赖采集；④ `pool_stock_days < 7` 告警 + 兜底池 [需-15]；⑤ 历史卡在卡片库可读，是天然的内容复用面 |
+| 🔴 **最高** | **连抽把内容消耗放大 5 倍**，与知乎配额极低 [需-7] 直接冲突 | 原来 1 张/天、14 天库存 = 14 张；现在 20 张/天 [假设 A8]、同样 14 天 = **280 张**。按日额度个位~十位估算，攒够首批库存的周期可能长于整个开发周期，**这会成为上线的实际阻塞项，而不是技术问题** | ① 先用 `[待确认 Q7]` 确认池容量，必要时降到 3 张；② 接受「池容量动态」（Q7 选项 C），有多少抽多少，不承诺固定张数；③ 人工补稿通道必须一期就有，不能只依赖采集；④ `pool_stock_days < 7` 告警 + 兜底池 [需-15]；⑤ 历史卡在卡片库可读，是天然的内容复用面 |
 | 🔴 高 | **知乎接口日配额个位~十位、单次≤10 条、无分页** [需-7] | 补货极慢；一旦断供，池无法续期 | 配额守卫 + 全量响应归档（不重复消耗）+ 断路器 + 人工补稿 |
 | 🟡 中（**原为高，连抽后降级**） | 单日内容故障的影响面 | 连抽后撤稿一张只是 `poolSize` 减 1，不再直接开天窗；只有整池不可用才中断 | 日切前 4h 预检（校验次日池内卡 status=published 且 blocks 完整）+ 兜底池 + P1 告警 |
 | 🟡 中（**连抽新增**） | **幂等键语义反转带来的资损级 bug 风险** | 若前端跨点击复用 key → 用户点「再抽一张」没反应；若同一次点击的重试换了新 key → 一次点击消耗两张卡。后者在内容配额极紧的背景下是真实资损 | ① 3.4 的取舍表与 5.2/5.3 写明两种场景；② 后端加 `today_draw_total{result=idem_replay}` 指标，突增即说明前端 key 策略错了；③ 前端单测覆盖「超时重试只扣一张」「连续两次主动抽卡得两张不同卡」两条 case（2.7 验收项 3） |
@@ -1707,7 +1709,7 @@ cron 每日 02:00
 | 知乎开放接口密钥与配额明细 | curator 采集流水线 | 第 1 周（需实测配额反推周期 [需-7]） |
 | LLM 服务端点与额度 | 槽位填充 | 第 2 周 |
 | 域名 / HTTPS / 部署环境 | 真机联调、Cookie Secure 验证 | 第 3 周 |
-| **首批 ≥70 张已审核卡片**（5 张/天 × 14 天 [假设 A8]） | 全链路演示与验收 | 第 4 周（若 Q7 降为 3 张则为 42 张） |
+| **首批 ≥280 张已审核卡片**（20 张/天 × 14 天 [假设 A8]） | 全链路演示与验收 | 第 4 周（若 Q7 降为 3 张则为 42 张） |
 
 ### 7.3 建议实施顺序（前后端可并行）
 
@@ -1752,7 +1754,7 @@ cron 每日 02:00
 | ⑬ | **摘要文案三版本不同**，标题在不同文件有「略高 4%」/「略高于能力 4%」/多「往往」等差异 | 跨 6 个文件 | 文案以后端 `cards` 表为单一来源，前端不内置任何业务文案 |
 | ⑭ | **Tailwind 运行时 CDN**（13 文件全部） | 全部文件 `cdn.tailwindcss.com` | 生产改构建期编译，否则 FOUC + 首屏阻塞与 [需-3] 冲突 |
 | ⑮ | **动效 token 定义了却未使用**：`app_shell`/`topic_content_page` 四个文件声明了 `card-flip 650ms` 等 token 但页面内未引用 | `app_shell_4_tabs_*`、`topic_content_page_*` | token 收敛到共享包，组件只消费 token，不重复声明 |
-| ⑯ | **【v0.2 新增，优先级最高】交互稿与「不限次数抽卡」[需-10] 正面冲突**：卡面提示写死「每天仅抽取一张，不设重复抽取」；`NO. 042 · 今日唯一`、`今日唯一卡片`、`每日一张`、`双端同构导航 · 每日唯一一张卡`；设计系统 `Single-Card Discipline` 明确「No next card button」 | `today_draw_mobile`（`每天仅抽取一张，不设重复抽取`）、`today_draw_*`（`NO. 042 · 今日唯一`）、`zhihu_oauth_entry_mobile`（`每日一张`）、`app_shell_4_tabs_web`（`每日唯一一张卡`）、`mobile_h5_demo`（`今日唯一卡片`）、`exploration_card_design_system.md` | **必须同步改稿或改文案，否则线上自相矛盾**。建议替换口径：`每天 N 张 · 抽完明日更新`、`NO. 042 · 今日第 1 张`、卡组条标题 `今日卡组 2/5`。设计系统的 `Single-Card Discipline` 一节需改写为 `Bounded-Pool Discipline`（有限池、无信息流、无评论），保留「不做无限流」的产品纪律，只放开当日张数 |
+| ⑯ | **【v0.2 新增，优先级最高】交互稿与「不限次数抽卡」[需-10] 正面冲突**：卡面提示写死「每天仅抽取一张，不设重复抽取」；`NO. 042 · 今日唯一`、`今日唯一卡片`、`每日一张`、`双端同构导航 · 每日唯一一张卡`；设计系统 `Single-Card Discipline` 明确「No next card button」 | `today_draw_mobile`（`每天仅抽取一张，不设重复抽取`）、`today_draw_*`（`NO. 042 · 今日唯一`）、`zhihu_oauth_entry_mobile`（`每日一张`）、`app_shell_4_tabs_web`（`每日唯一一张卡`）、`mobile_h5_demo`（`今日唯一卡片`）、`exploration_card_design_system.md` | **必须同步改稿或改文案，否则线上自相矛盾**。建议替换口径：`每天 N 张 · 抽完明日更新`、`NO. 042 · 今日第 1 张`、卡组条标题 `今日卡组 2/20`。设计系统的 `Single-Card Discipline` 一节需改写为 `Bounded-Pool Discipline`（有限池、无信息流、无评论），保留「不做无限流」的产品纪律，只放开当日张数 |
 | ⑰ | **【v0.2 新增】交互稿无多卡形态**：今日页只有单卡舞台，无卡组条、无 `N/M` 计数、无抽空态 | 13 个文件均无 | 按 2.2 / 2.6.6 实现；若需要正式设计稿，这是唯一需要补稿的页面 |
 
 ### 8.2 交互稿缺失的异常流程（本方案已补齐设计，需业主确认是否纳入一期）
@@ -1768,6 +1770,6 @@ cron 每日 02:00
 | 阅读进度条 | `<ReadingProgressBar>` + `PUT /progress` | ✅ 必须（[需-14] 已读口径依赖它，且卡组条要显示每张的已读角标） |
 | 「不感兴趣」反馈入口 | 阅读页底部 + 理由单选（4.2-⑥） | ⚠️ 建议（一期只落库留存信号，二期 anti-fave 消费 [需-13]） |
 | 负向标签管理面板 | `/me` 页 `<AntiFaveTagPanel>` | ❌ 二期（[需-13] 优先级下调） |
-| 历史卡阅读入口 | 卡片库条目可点 → `/cards/:cardNo` | ✅ 必须（连抽后卡片库日增约 5 张 [假设 A8]，是主要内容复用面） |
+| 历史卡阅读入口 | 卡片库条目可点 → `/cards/:cardNo` | ✅ 必须（连抽后卡片库日增约 20 张 [假设 A8]，是主要内容复用面） |
 | 离线 / 弱网 | Service Worker 缓存今日卡正文，离线可重读已抽卡 | ❌ 二期 |
 | 分享 | 交互稿无分享，产品纪律上也未要求 | ❌ 不做（[需-10]） |

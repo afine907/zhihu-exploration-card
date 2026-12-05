@@ -15,7 +15,9 @@ WORKDIR /app
 
 # 依赖层单独缓存：只改源码时不重新 npm ci
 COPY web/package.json web/package-lock.json ./
-RUN npm ci --no-audit --no-fund
+# 国内网络可用 --build-arg NPM_REGISTRY=https://registry.npmmirror.com 加速
+ARG NPM_REGISTRY=https://registry.npmjs.org
+RUN npm config set registry "${NPM_REGISTRY}" && npm ci --no-audit --no-fund
 
 COPY web/ ./
 # 类型检查与构建一步完成（package.json 的 build 脚本已包含 tsc -b）

@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>抽卡质感对照 · 知乎蓝科技玻璃</title>
+<style>
+  /* ------------------------------------------------------------------
+     纯静态对照页：只验证「卡框材质 + 光扫 + 文字分层」三件事。
+     不接抽卡流程、不引任何依赖，双击即可打开。
+     令牌与 web/tailwind.config.js、web/src/styles.css 保持一致：
+       知乎蓝 #0084FF / surface #F7F8FA / on-surface #1A1A1A / 圆角 16px
+     ------------------------------------------------------------------ */
+
+  :root {
+    --blue: #0084ff;
+    --blue-deep: #0066cc;
+    --cyan: #22e0ff;
+    --violet: #7a7cff;
+    --ink: #1a1a1a;
+    --ink-2: #646464;
+    --surface: #f7f8fa;
+    --outline: #e8ebf0;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--surface);
+    color: var(--ink);
+    font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* 玻璃需要有东西可折射才好看：舞台后面放一团很淡的蓝光。
+     真接入时这层放在 TodayPage 卡台背后，不动布局。 */
+  .stage { position: relative; padding: 56px 40px 72px; overflow: hidden; }
+  .stage::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 300px;
+    width: 1200px;
+    height: 700px;
+    transform: translateX(-50%);
+    background:
+      radial-gradient(40% 44% at 32% 40%, rgba(0, 132, 255, 0.14), transparent 70%),
+      radial-gradient(34% 42% at 70% 60%, rgba(34, 224, 255, 0.12), transparent 72%),
+      radial-gradient(28% 36% at 52% 46%, rgba(122, 124, 255, 0.10), transparent 70%);
+    filter: blur(20px);
+    pointer-events: none;
+  }
+
+  .page-head { position: relative; max-width: 1120px; margin: 0 auto 40px; }
+  .page-head h1 { margin: 0 0 8px; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.2px; }
+  .page-head p { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 22px; }
+  .page-head p b { color: var(--ink); font-weight: 600; }
+  .hint { margin-top: 14px; display: inline-flex; flex-wrap: wrap; gap: 8px; }
+  .hint span {
+    font-size: 12px; line-height: 18px; padding: 3px 10px;
+    border-radius: 999px; background: #fff; border: 1px solid var(--outline); color: var(--ink-2);
+  }
+  .hint span b { color: var(--blue-deep); font-weight: 600; }
+
+  .row {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 40px;
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+  .row + .row { margin-top: 64px; }
+  .col { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .col > .label {
+    font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-2);
+    text-align: center; max-width: 264px;
+  }
+  .col > .label b { display: block; color: var(--ink); font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+
+  /* ================= 卡片基座：科技玻璃 ================= */
+  .card {
+    --w: 264px;
+    --h: 368px;
+    position: relative;
+    width: var(--w);
+    height: var(--h);
+    padding: 1.5em;
+    border-radius: 16px;
+    font-size: 16px;
+    display: flex;
+    flex-direction: column;
+    isolation: isolate;
+    /* 光从左上进来，右下积一点冷色；顶角一层白霜 */
+    background:
+      radial-gradient(120% 80% at 0% 0%, rgba(255, 255, 255, 0.92), transparent 42%),
+      radial-gradient(130% 90% at 92% 112%, rgba(34, 224, 255, 0.24), transparent 62%),
+      linear-gradient(158deg, #ffffff 0%, #f7fbff 36%, #dcecff 100%);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+  }
+  .card.lg { --w: 340px; --h: 476px; font-size: 18px; }
+  .card.thumb { --w: 96px; --h: 134px; padding: 0.85em; border-radius: 8px; font-size: 7px; }
+  .card.thumb .card-mid { margin: 0.6em 0; }
+  .card.thumb .disc { display: none; }
+  .card.thumb .card-foot { padding-top: 0.5em; }
+  .card.thumb .cta { display: none; }
+
+  /* 共用的内壁：白色内倒角高光 + 内侧蓝色冷光，让卡面「厚」起来。
+     所有变体都吃这一层，故放 ::after。 */
+  .card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 1;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.75),
+      inset 0 14px 22px -20px rgba(255, 255, 255, 1),
+      inset 0 0 44px -14px rgba(0, 132, 255, 0.28);
+  }
+
+  /* 蓝图网格：极淡，制造「玻璃后面有块屏」的底子 */
+  .card-grid {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(0, 132, 255, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 132, 255, 0.05) 1px, transparent 1px);
+    background-size: 8px 8px;
+    background-position: center;
+    mask-image: radial-gradient(130% 95% at 50% 0%, #000 18%, transparent 76%);
+    -webkit-mask-image: radial-gradient(130% 95% at 50% 0%, #000 18%, transparent 76%);
+  }
+
+  .card-body {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%;
+  }
+
+  .card-head, .card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .no {
+    font-size: 0.75em; line-height: 1.34; font-weight: 500;
+    font-variant-numeric: tabular-nums; color: var(--ink-2); letter-spacing: 0.06em;
+  }
+  .grade {
+    display: inline-flex; align-items: center; gap: 0.28em;
+    font-size: 0.75em; line-height: 1.34; font-weight: 500; color: #1f7a5a;
+  }
+  .grade i {
+    width: 0.42em; height: 0.42em; border-radius: 999px; background: currentColor;
+    box-shadow: 0 0 0 0.22em rgba(31, 122, 90, 0.14);
+  }
+  .card-mid { margin: 0.75em 0; }
+  .disc { margin: 0 0 0.5em; font-size: 0.75em; line-height: 1.34; font-weight: 500; color: #006cd1; }
+  .title {
+    margin: 0; font-size: 1em; line-height: 1.38; font-weight: 600;
+    letter-spacing: -0.1px; text-wrap: balance; color: var(--ink);
+  }
+  .card.thumb .title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card-foot {
+    padding-top: 0.75em; border-top: 1px solid rgba(0, 132, 255, 0.14);
+    font-size: 0.75em; line-height: 1.34; color: var(--ink-2);
+  }
+  .card-foot .cta { color: #006cd1; font-weight: 500; }
+
+  /* 光扫：一条 20° 白色斜带横穿卡面，mix-blend screen。所有变体共用。 */
+  .sheen {
+    position: absolute; inset: 0; border-radius: inherit; overflow: hidden;
+    pointer-events: none; z-index: 6; mix-blend-mode: screen;
+  }
+  .sheen::after {
+    content: "";
+    position: absolute; top: -60%; left: 0; width: 46%; height: 220%;
+    background: linear-gradient(100deg,
+      transparent 0%, rgba(255,255,255,0.10) 32%, rgba(255,255,255,0.75) 50%,
+      rgba(255,255,255,0.10) 68%, transparent 100%);
+    transform: translateX(-260%);
+    filter: blur(1px);
+  }
+  .playing .sheen::after { animation: sweep 900ms cubic-bezier(0.4, 0, 0.2, 1) 260ms both; }
+  @keyframes sweep { from { transform: translateX(-260%); } to { transform: translateX(320%); } }
+
+  /* 文字分层入场：卡号 → 学科/标题 → 页脚，80ms 步进 */
+  .playing .reveal { animation: rise 460ms var(--ease) both; }
+  .playing .r1 { animation-delay: 120ms; }
+  .playing .r2 { animation-delay: 200ms; }
+  .playing .r3 { animation-delay: 280ms; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* ============ V1 棱镜边：常亮细环 + 旋转的蓝→青→紫 2px 高光弧 ============ */
+  @property --a { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+  .v1 {
+    box-shadow:
+      0 0 0 1px rgba(0, 132, 255, 0.24),
+      0 0 22px -2px rgba(0, 132, 255, 0.24),
+      0 30px 60px -32px rgba(0, 84, 170, 0.32);
+  }
+  .v1::before {
+    content: "";
+    position: absolute; inset: 0; border-radius: inherit; padding: 2px;
+    background: conic-gradient(from var(--a),
+      rgba(0, 132, 255, 0.30) 0deg, rgba(34, 224, 255, 1) 52deg,
+      rgba(122, 124, 255, 1) 96deg, rgba(0, 132, 255, 0.30) 150deg, rgba(0, 132, 255, 0.30) 360deg);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    animation: spin 6s linear infinite;
+    pointer-events: none; z-index: 5;
+  }
+  @keyframes spin { to { --a: 360deg; } }
+
+  /* ============ V2 玻璃厚度：3px 实体倒角边 + 底部焦散 ============ */
+  .v2 {
+    border: 3px solid transparent;
+    background:
+      radial-gradient(130% 90% at 92% 112%, rgba(34, 224, 255, 0.20), transparent 62%) padding-box,
+      linear-gradient(158deg, #ffffff 0%, #fbfdff 40%, #e8f3ff 100%) padding-box,
+      linear-gradient(158deg, #ffffff 0%, #8fc4ff 16%, #2f97ff 40%, #a8d6ff 58%, #ffffff 92%) border-box;
+    box-shadow:
+      0 0 0 1px rgba(0, 132, 255, 0.10),
+      0 2px 4px rgba(0, 84, 170, 0.10),
+      0 30px 60px -32px rgba(0, 84, 170, 0.34),
+      inset 0 -10px 14px -10px rgba(0, 132, 255, 0.45),
+      inset 0 2px 0 rgba(255, 255, 255, 0.9);
+  }
+  /* 底部一条柔和的蓝色焦散，压在内容之下 */
+  .v2 .caustic {
+    position: absolute; left: 14%; right: 14%; bottom: 4px; height: 3px; border-radius: 999px;
+    background: linear-gradient(90deg, transparent, rgba(34, 224, 255, 0.95), rgba(0, 132, 255, 0.8), transparent);
+    filter: blur(2.5px); opacity: 0.9; pointer-events: none; z-index: 1;
+  }
+
+  /* ============ V3 HUD 框：1px 细描边 + 四角切角 + 刻度 + 扫描线 ============ */
+  .v3 {
+    border: 1px solid rgba(0, 132, 255, 0.30);
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.8),
+      0 18px 44px -26px rgba(0, 84, 170, 0.30),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.6),
+      inset 0 0 30px rgba(0, 132, 255, 0.07);
+  }
+  .v3::before {
+    content: ""; position: absolute; inset: 6px; border-radius: 11px;
+    border: 1px solid rgba(0, 132, 255, 0.14); pointer-events: none; z-index: 1;
+  }
+  .corner {
+    position: absolute; width: 18px; height: 18px; border: 2px solid var(--blue);
+    pointer-events: none; z-index: 5; opacity: 0.9;
+  }
+  .corner.tl { top: -1px; left: -1px; border-right: 0; border-bottom: 0; border-top-left-radius: 16px; }
+  .corner.tr { top: -1px; right: -1px; border-left: 0; border-bottom: 0; border-top-right-radius: 16px; }
+  .corner.bl { bottom: -1px; left: -1px; border-right: 0; border-top: 0; border-bottom-left-radius: 16px; }
+  .corner.br { bottom: -1px; right: -1px; border-left: 0; border-top: 0; border-bottom-right-radius: 16px; }
+  .card.thumb .corner { width: 9px; height: 9px; border-width: 1.5px; }
+  .card.thumb .corner.tl { border-top-left-radius: 8px; }
+  .card.thumb .corner.tr { border-top-right-radius: 8px; }
+  .card.thumb .corner.bl { border-bottom-left-radius: 8px; }
+  .card.thumb .corner.br { border-bottom-right-radius: 8px; }
+
+  /* 顶部刻度：沿上边一排 8px 间隔的短线，两端淡出 */
+  .ticks {
+    position: absolute; top: 9px; left: 22px; right: 22px; height: 5px;
+    background-image: repeating-linear-gradient(90deg, rgba(0, 132, 255, 0.42) 0 1px, transparent 1px 8px);
+    mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+    pointer-events: none; z-index: 5;
+  }
+  .card.thumb .ticks { display: none; }
+
+  /* 扫描线：1px 亮线 + 渐变拖尾，缓慢下移（整体压到 55% 不压正文） */
+  .scan { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: 1; opacity: 0.4; }
+  .scan::after {
+    content: ""; position: absolute; left: 0; right: 0; height: 46px;
+    background: linear-gradient(180deg,
+      transparent 0%, rgba(0, 132, 255, 0.05) 68%, rgba(34, 224, 255, 0.30) 96%, rgba(34, 224, 255, 0.5) 100%);
+    animation: scan 6s linear infinite;
+  }
+  @keyframes scan { 0% { transform: translateY(-110%); } 100% { transform: translateY(560%); } }
+  .card.thumb .scan { display: none; }
+
+  /* ============ V4 深蓝科技玻璃（备选，最「炫」）：深色半透明 + 青色发光边 ============ */
+  .v4 {
+    color: #e8f3ff;
+    background:
+      radial-gradient(120% 85% at 88% 112%, rgba(34, 224, 255, 0.38), transparent 64%),
+      radial-gradient(90% 70% at 6% -4%, rgba(0, 132, 255, 0.36), transparent 58%),
+      linear-gradient(158deg, rgba(16, 36, 64, 0.97) 0%, rgba(9, 22, 44, 0.985) 55%, rgba(6, 15, 32, 0.99) 100%);
+    border: 1px solid rgba(34, 224, 255, 0.42);
+    box-shadow:
+      0 0 0 1px rgba(34, 224, 255, 0.22),
+      0 0 34px -2px rgba(0, 132, 255, 0.40),
+      0 40px 72px -36px rgba(0, 40, 90, 0.6),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+  .v4::before {
+    content: "";
+    position: absolute; inset: 0; border-radius: inherit; padding: 1.5px;
+    background: conic-gradient(from var(--a),
+      rgba(34, 224, 255, 1) 0deg, rgba(0, 132, 255, 0.62) 84deg,
+      rgba(34, 224, 255, 0.34) 156deg, rgba(34, 224, 255, 0.34) 300deg, rgba(34, 224, 255, 1) 360deg);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    animation: spin 5s linear infinite;
+    pointer-events: none; z-index: 5;
+  }
+  .v4::after {
+    content: "";
+    position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+      inset 0 0 70px -12px rgba(0, 132, 255, 0.5);
+  }
+  .v4 .no { color: rgba(170, 205, 240, 0.75); }
+  .v4 .grade { color: #45e0a8; }
+  .v4 .disc { color: #7cc4ff; }
+  .v4 .title { color: #ffffff; }
+  .v4 .card-foot {
+    border-top-color: rgba(120, 190, 255, 0.22);
+    color: rgba(170, 205, 240, 0.78);
+  }
+  .v4 .card-foot .cta { color: #7cc4ff; }
+  .v4 .card-grid {
+    background-image:
+      linear-gradient(rgba(34, 224, 255, 0.10) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(34, 224, 255, 0.10) 1px, transparent 1px);
+  }
+
+  .legend {
+    position: relative; max-width: 1120px; margin: 64px auto 0; padding-top: 24px;
+    border-top: 1px solid var(--outline);
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px 32px; color: var(--ink-2); font-size: 13px; line-height: 21px;
+  }
+  .legend b { color: var(--ink); font-weight: 600; }
+  .legend div span { display: block; }
+  .legend code { font-size: 12px; background: #eef2f7; padding: 1px 4px; border-radius: 4px; }
+
+  .bar { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
+  button.replay {
+    font: inherit; font-size: 13px; font-weight: 500; color: #fff; background: var(--blue);
+    border: 0; border-radius: 999px; padding: 8px 18px; cursor: pointer;
+    box-shadow: 0 6px 16px -6px rgba(0, 132, 255, 0.6);
+  }
+  button.replay:active { transform: translateY(1px); }
+  .bar em { font-style: normal; font-size: 12px; color: var(--ink-2); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+
+  /* 手机上看对照页时不横向溢出：大卡统一退回手机尺寸 */
+  @media (max-width: 640px) {
+    .stage { padding: 32px 20px 56px; }
+    .page-head h1 { font-size: 20px; line-height: 28px; }
+    .row { gap: 28px; }
+    .row + .row { margin-top: 40px; }
+    .card.lg { --w: 264px; --h: 368px; font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="page-head">
+    <h1>抽卡质感对照 · 知乎蓝科技玻璃</h1>
+    <p>只验证三件事：<b>卡框材质</b>、<b>光扫</b>、<b>文字分层入场</b>。抽卡流程与粒子/冲击层尚未接入。</p>
+    <div class="hint">
+      <span>方向：<b>B 演出档</b></span>
+      <span>美术：<b>知乎蓝科技玻璃</b></span>
+      <span>稀有度：<b>统一，不做分级</b></span>
+      <span>单张演出目标：<b>1.6s</b></span>
+    </div>
+    <div class="bar">
+      <button class="replay" id="replay">重播入场 + 光扫</button>
+      <em>三个变体同时重播；打开页面时会自动播一次</em>
+    </div>
+  </div>
+
+  <!-- 移动端落定尺寸 264×368 -->
+  <div class="row">
+    <div class="col">
+      <div class="card v1" data-card>
+        <div class="card-grid"></div>
+        <div class="card-body">
+          <div class="card-head reveal r1"><span class="no">NO. 42</span><span class="grade"><i></i>已验证</span></div>
+          <div class="card-mid reveal r2">
+            <p class="disc">天体物理 · 系外行星</p>
+            <h2 class="title">比邻星 b 的大气层可能正被恒星风剥离</h2>
+          </div>
+          <div class="card-foot reveal r3"><span>2026-12-04</span><span class="cta">轻触展开阅读 →</span></div>
+        </div>
+        <div class="sheen"></div>
+      </div>
+      <div class="label"><b>V1 棱镜边</b>2px 旋转蓝→青→紫描边 + 外辉光，最「屏幕感」</div>
+    </div>
+
+    <div class="col">
+      <div class="card v2" data-card>
+        <div class="card-grid"></div>
+        <div class="caustic"></div>
+        <div class="card-body">
+          <div class="card-head reveal r1"><span class="no">NO. 42</span><span class="grade"><i></i>已验证</span></div>
+          <div class="card-mid reveal r2">
+            <p class="disc">天体物理 · 系外行星</p>
+            <h2 class="title">比邻星 b 的大气层可能正被恒星风剥离</h2>
+          </div>
+          <div class="card-foot reveal r3"><span>2026-12-04</span><span class="cta">轻触展开阅读 →</span></div>
+        </div>
+        <div class="sheen"></div>
+      </div>
+      <div class="label"><b>V2 玻璃厚度</b>3px 倒角实体边 + 顶部高光 + 底部蓝色焦散，最像一块玻璃</div>
+    </div>
+
+    <div class="col">
+      <div class="card v3" data-card>
+        <div class="card-grid"></div>
+        <div class="card-body">
+          <div class="card-head reveal r1"><span class="no">NO. 42</span><span class="grade"><i></i>已验证</span></div>
+          <div class="card-mid reveal r2">
+            <p class="disc">天体物理 · 系外行星</p>
+            <h2 class="title">比邻星 b 的大气层可能正被恒星风剥离</h2>
+          </div>
+          <div class="card-foot reveal r3"><span>2026-12-04</span><span class="cta">轻触展开阅读 →</span></div>
+        </div>
+        <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+        <div class="ticks"></div>
+        <div class="scan"></div>
+        <div class="sheen"></div>
+      </div>
+      <div class="label"><b>V3 HUD 框</b>细描边 + 四角切角 + 刻度 + 缓慢扫描线，最「勘探仪器」</div>
+    </div>
+  </div>
+
+  <!-- 桌面卡台尺寸 340×476 -->
+  <div class="row">
+    <div class="col">
+      <div class="card v1 lg" data-card>
+        <div class="card-grid"></div>
+        <div class="card-body">
+          <div class="card-head reveal r1"><span class="no">NO. 42</span><span class="grade"><i></i>已验证</span></div>
+          <div class="card-mid reveal r2">
+            <p class="disc">天体物理 · 系外行星</p>
+            <h2 class="title">比邻星 b 的大气层可能正被恒星风剥离</h2>
+          </div>
+          <div class="card-foot reveal r3"><span>2026-12-04</span><span class="cta">轻触展开阅读 →</span></div>
+        </div>
+        <div class="sheen"></div>
+      </div>
+      <div class="label"><b>V1 @ 340×476</b>桌面卡台尺寸</div>
+    </div>
+    <div class="col">
+      <div class="card v2 lg" data-card>
+        <div class="card-grid"></div>
+        <div class="caustic"></div>
+        <div class="card-body">
+          <div class="card-head reveal r1"><span class="no">NO. 42</span><span class="grade"><i></i>已验证</span></div>
+          <div class="card-mid reveal r2">
+            <p class="disc">天体物理 · 系外行星</p>
+            <h2 class="title">比邻星 b 的大气层可能正被恒星风剥离</h2>
+          </div>
+          <div class="card-foot reveal r3"><span>2026-12-04</span><span class="cta">轻触展开阅读 →</span></div>
+        </div>
+        <div class="sheen"></div>
+      </div>
+      <div class="label"><b>V2 @ 340×476</b>桌面卡台尺寸</div>
+    </div>
+    <div class="col">
+      <div class="card v3 lg" data-card>
+        <div class="card-grid"></div>
+        <div class="card-body">
+          <div class="card-head reveal r1"><span class="no">NO. 42</span><span class="grade"><i></i>已验证</span></div>
+          <div class="card-mid reveal r2">
+            <p class="disc">天体物理 · 系外行星</p>
+            <h2 class="title">比邻星 b 的大气层可能正被恒星风剥离</h2>
+          </div>
+          <div class="card-foot reveal r3"><span>2026-12-04</span><span class="cta">轻触展开阅读 →</span></div>
+        </div>
+        <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+        <div class="ticks"></div>
+        <div class="scan"></div>
+        <div class="sheen"></div>
+      </div>
+      <div class="label"><b>V3 @ 340×476</b>桌面卡台尺寸</div>
+    </div>
+  </div>
+
+  <!-- 底部卡组条缩略图尺寸 96×134：卡框在小尺寸下是否还立得住 -->
+  <div class="row">
+    <div class="col">
+      <div class="card v1 thumb" data-card>
+        <div class="card-grid"></div>
+        <div class="card-body">
+          <div class="card-head reveal r1"><span class="no">NO. 42</span><span class="grade"><i></i></span></div>
+          <div class="card-mid reveal r2"><h2 class="title">比邻星 b 的大气层可能正被恒星风剥离</h2></div>
+          <div class="card-foot reveal r3"><span>12-04</span></div>
+        </div>
+        <div class="sheen"></div>
+      </div>
+      <div class="label"><b>V1 @ 96×134</b>底部条缩略图</div>
+    </div>
+    <div class="col">
+      <div class="card v2 thumb" data-card>
+        <div class="card-grid"></div>
+        <div class="caustic"></div>
+        <div class="card-body">
+          <div class="card-head reveal r1"><span class="no">NO. 42</span><span class="grade"><i></i></span></div>
+          <div class="card-mid reveal r2"><h2 class="title">比邻星 b 的大气层可能正被恒星风剥离</h2></div>
+          <div class="card-foot reveal r3"><span>12-04</span></div>
+        </div>
+        <div class="sheen"></div>
+      </div>
+      <div class="label"><b>V2 @ 96×134</b>底部条缩略图</div>
+    </div>
+    <div class="col">
+      <div class="card v3 thumb" data-card>
+        <div class="card-grid"></div>
+        <div class="card-body">
+          <div class="card-head reveal r1"><span class="no">NO. 42</span><span class="grade"><i></i></span></div>
+          <div class="card-mid reveal r2"><h2 class="title">比邻星 b 的大气层可能正被恒星风剥离</h2></div>
+          <div class="card-foot reveal r3"><span>12-04</span></div>
+        </div>
+        <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+        <div class="sheen"></div>
+      </div>
+      <div class="label"><b>V3 @ 96×134</b>底部条缩略图</div>
+    </div>
+  </div>
+
+  <!-- V4 备选：深色科技玻璃，最能撑住「非常酷炫」的诉求 -->
+  <div class="row">
+    <div class="col">
+      <div class="card v4" data-card>
+        <div class="card-grid"></div>
+        <div class="card-body">
+          <div class="card-head reveal r1"><span class="no">NO. 42</span><span class="grade"><i></i>已验证</span></div>
+          <div class="card-mid reveal r2">
+            <p class="disc">天体物理 · 系外行星</p>
+            <h2 class="title">比邻星 b 的大气层可能正被恒星风剥离</h2>
+          </div>
+          <div class="card-foot reveal r3"><span>2026-12-04</span><span class="cta">轻触展开阅读 →</span></div>
+        </div>
+        <div class="sheen"></div>
+      </div>
+      <div class="label"><b>V4 深蓝科技玻璃</b>深色半透明 + 青色发光边，在浅色页面上最「跳」</div>
+    </div>
+    <div class="col">
+      <div class="card v4 lg" data-card>
+        <div class="card-grid"></div>
+        <div class="card-body">
+          <div class="card-head reveal r1"><span class="no">NO. 42</span><span class="grade"><i></i>已验证</span></div>
+          <div class="card-mid reveal r2">
+            <p class="disc">天体物理 · 系外行星</p>
+            <h2 class="title">比邻星 b 的大气层可能正被恒星风剥离</h2>
+          </div>
+          <div class="card-foot reveal r3"><span>2026-12-04</span><span class="cta">轻触展开阅读 →</span></div>
+        </div>
+        <div class="sheen"></div>
+      </div>
+      <div class="label"><b>V4 @ 340×476</b>桌面卡台尺寸</div>
+    </div>
+    <div class="col">
+      <div class="card v4 thumb" data-card>
+        <div class="card-grid"></div>
+        <div class="card-body">
+          <div class="card-head reveal r1"><span class="no">NO. 42</span><span class="grade"><i></i></span></div>
+          <div class="card-mid reveal r2"><h2 class="title">比邻星 b 的大气层可能正被恒星风剥离</h2></div>
+          <div class="card-foot reveal r3"><span>12-04</span></div>
+        </div>
+        <div class="sheen"></div>
+      </div>
+      <div class="label"><b>V4 @ 96×134</b>底部条缩略图</div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div><b>四个变体共用什么</b><span>8px 蓝图网格（5% 不透明度）、90° 光扫、文字 80ms 步进入场、内壁高光。网格暗示「玻璃后面有块屏」，光扫把视线从卡框带到标题；这四层风格中性，材质差异只在描边。</span></div>
+    <div><b>浅色 vs 深色</b><span>V1–V3 是「磨砂白玻璃」，稳、跟现有浅色设计系统同族，但对比弱；V4 是「深色玻璃面板」，在浅色页面上最抓眼、最适合抽卡高光，代价是卡面文字要全部换成浅色，且夜间浏览时屏占比很重。</span></div>
+    <div><b>性能与兼容</b><span>V1/V4 的旋转描边用 <code>@property --a</code>（Chrome/Safari 16.4+、Firefox 128+），不支持时会停住不报错；V2 纯渐变边框 + box-shadow 最稳；V3 扫描线是 transform，代价很低。</span></div>
+    <div><b>还没做的部分</b><span>冲击层（闪白 / 卡体抖动 / 冲击波圆环）、canvas 粒子、音效、单一时钟编排。材质定稿后再接，否则改一次材质就要重调一次演出参数。</span></div>
+  </div>
+</div>
+
+<script>
+  // 重播入场：移除再添加 playing 类，强制 reflow 让动画重跑
+  const cards = document.querySelectorAll('[data-card]')
+  function play() {
+    cards.forEach((el) => {
+      el.classList.remove('playing')
+      void el.offsetWidth
+      el.classList.add('playing')
+    })
+  }
+  document.getElementById('replay').addEventListener('click', play)
+  window.addEventListener('load', () => setTimeout(play, 120))
+</script>
+</body>
+</html>

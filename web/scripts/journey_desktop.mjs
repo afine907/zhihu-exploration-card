@@ -48,6 +48,7 @@ const run = async () => {
   await page.locator('button:has-text("先看看今日卡")').click()
   await page.waitForURL('**/today')
   await page.waitForSelector('[data-testid="card-back"]')
+  await page.waitForTimeout(500)
 
   const layout = await page.evaluate(() => {
     const rail = document.querySelector('aside[aria-label="主导航"]')
@@ -91,10 +92,14 @@ const run = async () => {
   console.log('\n【桌面 3】抽卡与卡组条（桌面端点）')
   await page.goto(`${BASE}/today`, { waitUntil: 'load' })
   await page.waitForSelector('[data-testid="card-back"]')
+  await page.waitForTimeout(400)
   const d = await clickAtCenter(page, 'button:has-text("抽今日卡")')
   if (!d.clicked) bad(`抽卡不可点：${d.reason}`)
   else {
     await page.waitForSelector('[data-testid="card-face"]', { timeout: 6000 })
+    // 抽卡演出 1.6s，卡组条在落定后才出现；桌面端只认右列 aside 里那份
+    // （移动端的紧凑卡组条在桌面是 display:none，会先于可见元素被匹配到）
+    await page.waitForSelector('aside section[aria-label="今日卡组"]', { state: 'visible', timeout: 6000 })
     ok('桌面端抽卡成功，卡面可见')
   }
   const stripInfo = await page.evaluate(() => {
@@ -112,12 +117,16 @@ const run = async () => {
   const open = await clickAtCenter(page, 'section[aria-label="今日卡组"] button')
   if (open.clicked) {
     await page.waitForURL('**/today/reading/**', { timeout: 5000 })
-    await page.waitForSelector('article h1', { timeout: 6000 })
-    const reading = await page.evaluate(() => ({
-      h1: document.querySelector('article h1')?.textContent?.trim() ?? null,
-      blocks: document.querySelectorAll('article p').length,
-      poll: [...document.querySelectorAll('button')].filter((b) => /能力/.test(b.textContent || '')).length,
-    }))
+    await page.waitForSelector('[data-testid="reading-overlay"] article h1', { timeout: 6000 })
+    await page.waitForTimeout(500)
+    const reading = await page.evaluate(() => {
+      const overlay = document.querySelector('[data-testid="reading-overlay"]')
+      return {
+        h1: overlay?.querySelector('article h1')?.textContent?.trim() ?? null,
+        blocks: overlay?.querySelectorAll('article p').length ?? 0,
+        poll: [...(overlay?.querySelectorAll('button') ?? [])].filter((b) => /能力/.test(b.textContent || '')).length,
+      }
+    })
     reading.h1 ? ok(`阅读页标题：${reading.h1.slice(0, 18)}…`) : bad('桌面端阅读页标题缺失')
     reading.blocks >= 4 ? ok(`正文段落 ${reading.blocks} 个`) : bad(`正文段落仅 ${reading.blocks} 个`)
     eq('投票选项数', reading.poll, 3)
