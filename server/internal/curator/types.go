@@ -21,6 +21,7 @@ type Source interface {
 type GenerateRequest struct {
 	Topic    string
 	Issue    string
+	Feedback []string
 	Evidence []store.Evidence
 }
 

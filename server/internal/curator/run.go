@@ -299,14 +299,14 @@ func (r *Runner) writeOne(ctx context.Context, t topic) drafted {
 	d := drafted{topic: t}
 	evidence := evidenceMap(t.Evidence)
 	var lastIssues []string
-	for attempt := 0; attempt < 2; attempt++ {
+	for attempt := 0; attempt < 3; attempt++ {
 		if err := ctx.Err(); err != nil {
 			d.failed = true
 			d.issues = []string{err.Error()}
 			return d
 		}
 		issue := strings.ReplaceAll(r.Cfg.TargetDate, "-", ".")
-		draft, err := r.Gen.Generate(ctx, GenerateRequest{Topic: t.Query, Issue: issue, Evidence: t.Evidence})
+		draft, err := r.Gen.Generate(ctx, GenerateRequest{Topic: t.Query, Issue: issue, Feedback: lastIssues, Evidence: t.Evidence})
 		if err != nil {
 			lastIssues = []string{err.Error()}
 			continue
