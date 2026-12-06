@@ -130,6 +130,13 @@ body, .font-body, .font-label, .font-caption, .font-headline { font-family: Kans
 .deck-layer-right { transform: translate(6%, 1%) rotate(9deg); }
 .deck-layer-left.deck-is-fanning { transform: translate(-12%, -1%) rotate(-14deg); }
 .deck-layer-right.deck-is-fanning { transform: translate(12%, -1%) rotate(13deg); }
+.deck-layer-left.deck-is-dropping { --deck-drift: -14px; animation: deck-drop 430ms cubic-bezier(.26,.22,.62,1) both; }
+.deck-layer-right.deck-is-dropping { --deck-drift: 18px; animation: deck-drop 470ms cubic-bezier(.26,.22,.62,1) 18ms both; }
+@keyframes deck-drop {
+  from { translate: 0 0; opacity: .55; }
+  40% { opacity: .55; }
+  to { translate: var(--deck-drift) 55%; opacity: 0; }
+}
 @media (max-width: 380px) {
   .deck-layer-left.deck-is-fanning { transform: translate(-7%, -1%) rotate(-10deg); }
   .deck-layer-right.deck-is-fanning { transform: translate(7%, -1%) rotate(10deg); }

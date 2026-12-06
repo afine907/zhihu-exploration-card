@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { api, ApiError } from '../api/client'
@@ -122,11 +122,14 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
   const { phase } = ritual
 
   const [fxStage, setFxStage] = useState<DrawFxStage>('idle')
-  const revealFace = useCallback(() => setFxStage('impact'), [])
   const [burst, setBurst] = useState(0)
   const [anchor, setAnchor] = useState<FxAnchor | null>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   const [celebrating, setCelebrating] = useState(false)
+  const revealFace = useCallback(() => {
+    setFxStage('impact')
+    setCelebrating(true)
+  }, [])
   const finishCelebration = useCallback(() => setCelebrating(false), [])
   const previousCardNo = useRef<number>()
   const drawing = useRef(false)
@@ -152,10 +155,6 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
   const focusedCardNo = focused?.cardNo
   const flipping = phase === 'flipping'
   const revealing = flipping && !reduced && focusedCardNo != null && focusedCardNo !== previousCardNo.current
-  useLayoutEffect(() => {
-    if (!revealing || fxStage !== 'impact') return
-    setCelebrating(true)
-  }, [fxStage, revealing])
 
   const handleDraw = useCallback((retry = false) => {
     // 从 ref 读最新状态机，避免把整个 ritual 对象放进依赖导致回调每次重渲染都重建
@@ -207,7 +206,12 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
               <AnimatePresence>
                 {/* 牌堆一直留到揭晓瞬间：抽卡过程中卡背还要盖在新卡面上 */}
                 {((!exhausted && !focused) || (flipping && !reduced)) && (
-                  <CardStackLayers key="stack" count={view.remaining + (flipping ? 1 : 0)} flipping={flipping && !reduced} />
+                  <CardStackLayers
+                    key="stack"
+                    count={view.remaining + (flipping ? 1 : 0)}
+                    flipping={flipping && !reduced}
+                    dropping={revealing && fxStage === 'impact'}
+                  />
                 )}
               </AnimatePresence>
 

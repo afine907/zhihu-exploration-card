@@ -24,9 +24,10 @@ async function sample(page){
   const start = performance.now()
   const card = document.querySelector('.card-scene')
   const originalY = card.getBoundingClientRect().y
-  const motion = window.__drawMotion = { originalY, minY: originalY, flipped: false, fanned: false, frontAtBurst: 0, plannedTurns: 0, maskedTurns: 0 }
+  const motion = window.__drawMotion = { originalY, minY: originalY, flipped: false, fanned: false, frontAtBurst: 0, plannedTurns: 0, maskedTurns: 0, dropDistance: 0 }
   let maskFacing = false
-  function frame() {
+  let initialDropY
+  function frame(now) {
    const front = card.querySelector('.card-3d')
    motion.minY = Math.min(motion.minY, card.getBoundingClientRect().y)
    motion.flipped ||= front.classList.contains('is-drawing')
@@ -40,12 +41,22 @@ async function sample(page){
      motion.plannedTurns = (angle(keyframes[1]) - angle(keyframes[0])) / 360
     }
    }
-   const nowFacing = Boolean(mask) && getComputedStyle(mask).opacity === '1' && matrix.m11 > 0
+   const maskOpacity = mask && getComputedStyle(mask).opacity
+   const nowFacing = maskOpacity === '1' && matrix.m11 > 0
    if (nowFacing && !maskFacing) motion.maskedTurns++
    maskFacing = nowFacing
+   if (maskOpacity === '0' && matrix.m11 > 0) motion.frontAt ??= now
    const dust = document.querySelector('[data-testid="stardust-celebration"]')
    if (dust && !motion.frontAtBurst) {
-    motion.frontAtBurst = new DOMMatrixReadOnly(getComputedStyle(front).transform).m11
+    motion.frontAtBurst = matrix.m11
+    motion.burstAt = now
+   }
+   const dropping = document.querySelector('.deck-is-dropping')
+   if (dropping) {
+    motion.dropAt ??= now
+    const y = dropping.getBoundingClientRect().top
+    initialDropY ??= y
+    motion.dropDistance = Math.max(motion.dropDistance, y - initialDropY)
    }
    if (performance.now() - start < 2600) requestAnimationFrame(frame)
   }
@@ -57,7 +68,10 @@ function assertReveal(motion, label) {
  assert.equal(motion.plannedTurns,3,`${label}: card turns three times with its cover hidden`)
  assert.ok(motion.maskedTurns >= 2,`${label}: the spinning card shows its back through multiple rotations`)
  assert.ok(motion.originalY - motion.minY < 24, `${label}: front card flips in place`)
- assert.ok(motion.frontAtBurst >= .94, `${label}: stardust starts as the front comes into view`)
+ assert.ok(motion.frontAtBurst > 0, `${label}: stardust starts as the front comes into view`)
+ assert.ok(motion.burstAt >= motion.frontAt && motion.burstAt - motion.frontAt <= 50, `${label}: reveal has no additional beat`)
+ assert.equal(motion.dropAt, motion.burstAt, `${label}: back cards start dropping with the stardust`)
+ assert.ok(motion.dropDistance > 35, `${label}: back cards visibly fall before disappearing`)
 }
 try {
  for(const [name,viewport] of [['desktop',{width:1440,height:1024}],['mobile',{width:390,height:844}]]){

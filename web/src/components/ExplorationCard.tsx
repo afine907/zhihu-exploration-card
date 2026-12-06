@@ -1,4 +1,5 @@
 import { motion } from 'motion/react'
+import { flushSync } from 'react-dom'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { DrawnCard } from '../api/types'
 import { GradeBadge } from './GradeBadge'
@@ -128,8 +129,9 @@ export function CardBack({
 }
 
 /** 牌堆装饰层：背卡接近主卡尺寸，以响应式旋转和错位露出卡角。 */
-export function CardStackLayers({ count, flipping = false }: { count: number; flipping?: boolean }) {
+export function CardStackLayers({ count, flipping = false, dropping = false }: { count: number; flipping?: boolean; dropping?: boolean }) {
   if (count <= 1) return null
+  const stateClass = dropping ? 'deck-is-fanning deck-is-dropping' : flipping ? 'deck-is-fanning' : ''
   return (
     <>
       <motion.div
@@ -138,7 +140,7 @@ export function CardStackLayers({ count, flipping = false }: { count: number; fl
         animate={{ opacity: flipping ? 0.55 : 1 }}
         exit={{ opacity: 0, transition: { duration: 0.2 } }}
         transition={{ type: 'spring', stiffness: 260, damping: 26 }}
-        className={`stack-layer deck-layer-left poker-card-back absolute inset-0 m-auto h-[98%] w-[98%] ${flipping ? 'deck-is-fanning' : ''}`}
+        className={`stack-layer deck-layer-left poker-card-back absolute inset-0 m-auto h-[98%] w-[98%] ${stateClass}`}
       />
       {count > 2 && (
         <motion.div
@@ -147,7 +149,7 @@ export function CardStackLayers({ count, flipping = false }: { count: number; fl
           animate={{ opacity: flipping ? 0.55 : 1 }}
           exit={{ opacity: 0, transition: { duration: 0.2 } }}
           transition={{ type: 'spring', stiffness: 260, damping: 26 }}
-          className={`stack-layer deck-layer-right poker-card-back absolute inset-0 m-auto h-[98%] w-[98%] ${flipping ? 'deck-is-fanning' : ''}`}
+          className={`stack-layer deck-layer-right poker-card-back absolute inset-0 m-auto h-[98%] w-[98%] ${stateClass}`}
         />
       )}
     </>
@@ -184,7 +186,8 @@ export function Card3DScene({
       if (announced) return
       announced = true
       cancelAnimationFrame(frame)
-      onFaceReveal()
+      // 粒子和后牌在正面刚露出的这一帧提交。
+      flushSync(onFaceReveal)
     }
     const finish = (event: AnimationEvent) => {
       if (event.target === element && event.animationName === 'cardDrawFlip') notify()
@@ -193,7 +196,7 @@ export function Card3DScene({
       const spinCover = element.querySelector('.card-spin-cover')
       const transform = getComputedStyle(element).transform
       if ((!spinCover || getComputedStyle(spinCover).opacity === '0') &&
-          transform !== 'none' && new DOMMatrixReadOnly(transform).m11 >= .95) {
+          transform !== 'none' && new DOMMatrixReadOnly(transform).m11 > 0) {
         notify()
       } else {
         frame = requestAnimationFrame(trackFace)

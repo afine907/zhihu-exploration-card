@@ -46,7 +46,7 @@ function makeParticles(anchor: FxAnchor, narrow: boolean): Particle[] {
       drift: (fraction(index, 4) - .5) * 39,
       gravity: 32 + fraction(index, 5) * 97,
       size: kind === 'star' ? 9 + fraction(index, 6) * 5 : kind === 'spark' ? 4.1 + fraction(index, 6) * 2.8 : 2.1 + fraction(index, 6) * 2.1,
-      starts: index % 3 === 0 ? 0 : fraction(index, 7) * 48,
+      starts: index % 2 === 0 ? 0 : fraction(index, 7) * 48,
       life: 1460 + fraction(index, 8) * 940,
       twinkle: 2.3 + fraction(index, 9) * 3.4,
       phase: fraction(index, 10) * Math.PI * 2,
@@ -159,7 +159,7 @@ export function StardustCelebration({ anchor, onComplete }: { anchor: FxAnchor; 
         const x = particle.x + particle.velocityX * throwDistance + particle.drift * time + Math.sin(time * 2.8 + particle.phase) * time * 9
         const y = particle.y + particle.velocityY * time + particle.gravity * time * time * .42
         const shimmer = .68 + .32 * Math.sin(time * particle.twinkle * Math.PI + particle.phase)
-        const fade = Math.min(1, (age + 14) / 40, (particle.life - age) / 460)
+        const fade = Math.min(1, (age + 30) / 40, (particle.life - age) / 460)
         const titleInset = Math.min(x - anchor.x, anchor.x + anchor.w - x, y - anchor.y - anchor.h * .53, anchor.y + anchor.h - y)
         const titleFade = 1 - .58 * Math.min(1, Math.max(0, titleInset / 24))
         const opacity = fade * particle.brightness * titleFade
