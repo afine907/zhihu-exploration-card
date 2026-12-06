@@ -289,13 +289,14 @@ func (s *Svc) Draw(ctx context.Context, userID int64, idemKey string) (*View, er
 	}
 
 	// 有界重试：并发请求可能抢走同一张卡，冲突后换下一张（技术方案 3.4）。
-	// 重试上限 = 池容量，不可能无界循环；排序只做一次，冲突后小幅抖动退避。
-	sorted := sortedPool(pool)
-	for attempt := 0; attempt < len(sorted); attempt++ {
+	// 重试上限 = 池容量，不可能无界循环；顺序只算一次，冲突后小幅抖动退避。
+	// 顺序按 (userID, bizDate) 洗牌：同一个人当天稳定，不同账号互不相同。
+	order := dealOrder(pool, userID, bizDate)
+	for attempt := 0; attempt < len(order); attempt++ {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		next, ok := dealSorted(sorted, drawn)
+		next, ok := dealSorted(order, drawn)
 		if !ok {
 			return nil, domain.ErrPoolExhausted
 		}
