@@ -21,6 +21,7 @@ type storySpec struct {
 		Explanation string   `json:"explanation"`
 	} `json:"reflection"`
 	CardNo    int32            `json:"cardNo"`
+	Grade     domain.Grade     `json:"grade"`
 	Title     string           `json:"title"`
 	Summary   string           `json:"summary"`
 	Category  string           `json:"category"`
@@ -116,7 +117,7 @@ func LoadIllustrated(ctx context.Context, repo store.Seeder, bizDate string) err
 
 func insertStory(repo store.Seeder, spec storySpec) (int64, error) {
 	id, err := repo.SeedCard(store.SeedCard{CardNo: spec.CardNo, Status: domain.CardApproved,
-		Grade: domain.GradeVerified, Title: spec.Title, Summary: spec.Summary, Discipline: spec.Category,
+		Grade: spec.Grade, Title: spec.Title, Summary: spec.Summary, Discipline: spec.Category,
 		ReadingMinutes: 2, Verifier: "内容稿整理", SourceCount: int16(len(spec.Sources))})
 	if err != nil {
 		return 0, err

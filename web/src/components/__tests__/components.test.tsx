@@ -39,6 +39,8 @@ describe('GradeBadge', () => {
 
   it('混合证据的插画卡依主结论显示实证，兼容历史共识值', () => {
     expect(getEditorialCoverGrade('06', 'consensus')).toBe('verified')
+    expect(getEditorialCoverGrade('09', 'consensus')).toBe('speculative')
+    expect(getEditorialCoverGrade('12', 'verified')).toBe('legend')
     expect(getEditorialCoverGrade(undefined, 'consensus')).toBe('consensus')
   })
 })

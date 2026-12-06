@@ -55,9 +55,6 @@ func TestIllustratedPoolUnlockAndVoting(t *testing.T) {
 		}
 		for _, drawn := range view.DrawnCards {
 			if drawn.Editorial != nil {
-				if drawn.Grade != string(domain.GradeVerified) {
-					t.Fatalf("插画卡封面应按主结论标实证，实际为 %s", drawn.Grade)
-				}
 				illustratedNo = drawn.CardNo
 				break
 			}

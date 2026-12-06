@@ -26,7 +26,17 @@ export function getEditorialEvidenceNote(issue: string | undefined) {
   return isIllustratedEvidenceIssue(issue) ? notes[issue] : undefined
 }
 
-/** 15 张预置卡的核心结论均有实证，兼容早期入库时统一记作「共识」的记录。 */
+// 旧库的插画卡没有逐卡分级。按刊号补齐与种子内容一致的封面分级。
+const coverGrades: Partial<Record<string, Grade>> = {
+  '01': 'consensus',
+  '09': 'speculative',
+  '10': 'speculative',
+  '11': 'consensus',
+  '12': 'legend',
+  '13': 'consensus',
+  '15': 'consensus',
+}
+
 export function getEditorialCoverGrade(issue: string | undefined, fallback: Grade): Grade {
-  return isIllustratedEvidenceIssue(issue) ? 'verified' : fallback
+  return isIllustratedEvidenceIssue(issue) ? coverGrades[issue] ?? 'verified' : fallback
 }
