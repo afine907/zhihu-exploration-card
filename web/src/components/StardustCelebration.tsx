@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { FxAnchor } from './DrawFx'
 
@@ -40,12 +40,12 @@ function makeParticles(anchor: FxAnchor, narrow: boolean): Particle[] {
       x: anchor.x + anchor.w * (.50 + cos * (.38 + fraction(index, 2) * .11)),
       y: anchor.y + anchor.h * (.46 + sin * (.26 + fraction(index, 3) * .14)),
       velocityX: cos * speed,
-      velocityY: sin * speed * .56 - 96,
+      velocityY: 26 + fraction(index, 15) * 64 + Math.max(0, sin) * 38,
       resistance: 4.6 + fraction(index, 11) * 4.2,
       drift: (fraction(index, 4) - .5) * 39,
-      gravity: 42 + fraction(index, 5) * 125,
+      gravity: 32 + fraction(index, 5) * 97,
       size: kind === 'star' ? 9 + fraction(index, 6) * 5 : kind === 'spark' ? 4.1 + fraction(index, 6) * 2.8 : 2.1 + fraction(index, 6) * 2.1,
-      starts: fraction(index, 7) * (kind === 'dust' ? 185 : 77),
+      starts: index % 3 === 0 ? 0 : fraction(index, 7) * 48,
       life: 1460 + fraction(index, 8) * 940,
       twinkle: 2.3 + fraction(index, 9) * 3.4,
       phase: fraction(index, 10) * Math.PI * 2,
@@ -102,7 +102,7 @@ function makeSprite(kind: Particle['kind'], silver: boolean) {
 export function StardustCelebration({ anchor, onComplete }: { anchor: FxAnchor; onComplete: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const surface = canvas.current
     const ctx = surface?.getContext('2d')
     if (!surface || !ctx) {
@@ -110,13 +110,21 @@ export function StardustCelebration({ anchor, onComplete }: { anchor: FxAnchor; 
       return
     }
 
-    const width = window.innerWidth
-    const height = window.innerHeight
-    const scale = Math.min(window.devicePixelRatio || 1, 2)
+    const viewportWidth = window.innerWidth
+    const left = Math.max(0, Math.floor(anchor.x - 255))
+    const top = Math.max(0, Math.floor(anchor.y - 24))
+    const width = Math.min(viewportWidth - left, Math.ceil(anchor.x + anchor.w + 255) - left)
+    const height = window.innerHeight - top
+    if (width <= 0 || height <= 0) {
+      onComplete()
+      return
+    }
+    const scale = Math.min(window.devicePixelRatio || 1, 1.5)
+    Object.assign(surface.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` })
     surface.width = Math.round(width * scale)
     surface.height = Math.round(height * scale)
-    ctx.setTransform(scale, 0, 0, scale, 0, 0)
-    const particles = makeParticles(anchor, width < 600)
+    ctx.setTransform(scale, 0, 0, scale, -left * scale, -top * scale)
+    const particles = makeParticles(anchor, viewportWidth < 600)
     const sprites = {
       dust: [makeSprite('dust', false), makeSprite('dust', true)],
       spark: [makeSprite('spark', false), makeSprite('spark', true)],
@@ -128,7 +136,7 @@ export function StardustCelebration({ anchor, onComplete }: { anchor: FxAnchor; 
     function render(now: number) {
       if (!ctx) return
       const elapsed = now - start
-      ctx.clearRect(0, 0, width, height)
+      ctx.clearRect(left, top, width, height)
       for (const particle of particles) {
         const age = elapsed - particle.starts
         if (age < 0 || age >= particle.life) continue
@@ -137,17 +145,18 @@ export function StardustCelebration({ anchor, onComplete }: { anchor: FxAnchor; 
         const drag = Math.exp(-time * particle.resistance)
         const throwDistance = (1 - drag) / particle.resistance
         const x = particle.x + particle.velocityX * throwDistance + particle.drift * time + Math.sin(time * 2.8 + particle.phase) * time * 9
-        const y = particle.y + particle.velocityY * throwDistance + particle.gravity * time * time * .52
+        const y = particle.y + particle.velocityY * time + particle.gravity * time * time * .42
         const shimmer = .68 + .32 * Math.sin(time * particle.twinkle * Math.PI + particle.phase)
-        const fade = Math.min(1, age / 38, (particle.life - age) / 460)
-        const overTitle = x > anchor.x && x < anchor.x + anchor.w && y > anchor.y + anchor.h * .53 && y < anchor.y + anchor.h
-        const opacity = fade * particle.brightness * (overTitle ? .42 : 1)
+        const fade = Math.min(1, (age + 14) / 40, (particle.life - age) / 460)
+        const titleInset = Math.min(x - anchor.x, anchor.x + anchor.w - x, y - anchor.y - anchor.h * .53, anchor.y + anchor.h - y)
+        const titleFade = 1 - .58 * Math.min(1, Math.max(0, titleInset / 24))
+        const opacity = fade * particle.brightness * titleFade
         const size = particle.size * (.8 + shimmer * .45)
 
         // 快速爆发时才带短尾。进入慢坠阶段后只留下闪动的光点。
         if (particle.kind !== 'dust' && time < .36) {
           const dx = particle.velocityX * drag * .048
-          const dy = particle.velocityY * drag * .048
+          const dy = (particle.velocityY + particle.gravity * time * .84) * .048
           ctx.globalAlpha = opacity * (1 - time / .36)
           const tail = ctx.createLinearGradient(x - dx, y - dy, x, y)
           tail.addColorStop(0, '#79b9ff00')
@@ -174,7 +183,7 @@ export function StardustCelebration({ anchor, onComplete }: { anchor: FxAnchor; 
       else onComplete()
     }
 
-    frame = requestAnimationFrame(render)
+    render(start)
     window.addEventListener('exploration:reading-open', onComplete, { once: true })
     window.addEventListener('resize', onComplete, { once: true })
     return () => {
@@ -189,7 +198,6 @@ export function StardustCelebration({ anchor, onComplete }: { anchor: FxAnchor; 
     <div className="stardust-celebration" data-testid="stardust-celebration" aria-hidden="true">
       <div className="stardust-aura" style={{ ...centre, width: anchor.w * 2.65, height: anchor.h * 1.6 }} />
       <div className="stardust-rays" style={{ ...centre, width: anchor.h * 2.1, height: anchor.h * 2.1 }} />
-      <div className="stardust-rim" style={{ left: anchor.x, top: anchor.y, width: anchor.w, height: anchor.h }} />
       <canvas className="stardust-canvas" ref={canvas} />
     </div>,
     document.body,

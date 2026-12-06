@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { api, ApiError } from '../api/client'
@@ -119,6 +119,7 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
   // ---------- 抽卡演出时间轴（暗角 → 翻面 → 冲击 → 落定）----------
   const [flip, setFlip] = useState(false)
   const [fxStage, setFxStage] = useState<DrawFxStage>('idle')
+  const revealFace = useCallback(() => setFxStage('impact'), [])
   const [burst, setBurst] = useState(0)
   const [anchor, setAnchor] = useState<FxAnchor | null>(null)
   const cardRef = useRef<HTMLDivElement>(null)
@@ -158,7 +159,7 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
     ? view.drawnCards.find((c) => c.cardNo === view.justDrawn!.cardNo)
     : view.drawnCards[view.drawnCards.length - 1]
   const focusedCardNo = focused?.cardNo
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (reduced || fxStage !== 'impact' || !focusedCardNo || focusedCardNo === previousCardNo.current) return
     captureAnchor()
     setCelebrating(true)
@@ -214,34 +215,16 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
                 )}
               </AnimatePresence>
 
-              <motion.div
-                className="relative z-10 h-full w-full"
-                animate={
-                  reduced
-                    ? undefined
-                    : flipping
-                      ? { y: -8, scale: 1.02 }
-                      : { y: 0, scale: 1 }
-                }
-                transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-              >
-                {/* 卡体保持稳定，翻面只转 Y 轴；星尘在独立图层落下。 */}
-                <motion.div className="h-full w-full">
+              <div className="relative z-10 h-full w-full">
                   <Card3DScene
                     flipping={flip}
                     showBack={!focused || flipping}
-                    onFlipEnd={() => setFxStage('impact')}
+                    onFaceReveal={revealFace}
                     className="h-full w-full"
                   >
                     {focused ? (
-                      <motion.div
-                        key={focused.cardNo}
-                        className="h-full w-full"
-                        initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.98 }}
-                        animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
-                        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-                      >
                         <CardFace
+                          key={focused.cardNo}
                           card={focused}
                           reveal={!flipping || fxStage === 'impact'}
                           onOpen={flipping ? undefined : (origin) => {
@@ -253,7 +236,6 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
                           }}
                           className={`h-full w-full editorial-face-glass${celebrating && !reduced ? ' is-stardust-reveal' : ''}`}
                         />
-                      </motion.div>
                     ) : (
                       /* 未抽卡：正面占位（不可见，由 backface 控制），背面展示牌堆 */
                       <div className="poker-card-paper card-face h-full w-full rounded-lg border border-outline" />
@@ -268,8 +250,7 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
                       />
                     )}
                   </Card3DScene>
-                </motion.div>
-              </motion.div>
+              </div>
             </div>
           </div>
 

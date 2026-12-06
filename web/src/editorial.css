@@ -314,7 +314,7 @@ html[lang=en] .today-editorial-title { font-family: KanshanDisplay, Georgia, ser
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(122deg, transparent 30%, #b1ddff35 42%, #ffffff96 49%, #b8d8ff25 55%, transparent 66%);
+  background: linear-gradient(122deg, transparent 30%, #b1ddff24 42%, #ffffff62 49%, #b8d8ff25 55%, transparent 66%);
   animation: stardust-sheen 960ms cubic-bezier(.2,.6,.34,1) both;
 }
 .stardust-celebration {
@@ -339,15 +339,8 @@ html[lang=en] .today-editorial-title { font-family: KanshanDisplay, Georgia, ser
   mask-image: radial-gradient(circle, transparent 19%, #000 33%, transparent 66%);
   animation: stardust-halo 1520ms ease-out both;
 }
-.stardust-rim {
-  position: absolute;
-  border-radius: 12px;
-  box-shadow: inset 0 0 0 1px #f5fdff, 0 0 0 1px #d8f2ff, 0 0 24px #87bfffba, 0 0 54px #accef97a;
-  animation: stardust-rim 1300ms ease-out both;
-}
 .stardust-canvas {
   position: absolute;
-  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -361,11 +354,6 @@ html[lang=en] .today-editorial-title { font-family: KanshanDisplay, Georgia, ser
   0% { transform: scale(.75); opacity: 0; }
   14% { transform: scale(1); opacity: .86; }
   to { transform: scale(1.14); opacity: 0; }
-}
-@keyframes stardust-rim {
-  0% { opacity: 0; }
-  17% { opacity: .88; }
-  to { opacity: 0; }
 }
 @media (min-width: 1024px) { .stardust-celebration { clip-path: inset(0 0 0 240px); } }
 @media (prefers-reduced-motion: reduce) { .stardust-celebration, .editorial-face-glass.is-stardust-reveal::after { display: none; } }

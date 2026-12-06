@@ -143,12 +143,12 @@ export function CardStackLayers({ count, flipping = false }: { count: number; fl
 export function Card3DScene({
   flipping,
   showBack,
-  onFlipEnd,
+  onFaceReveal,
   children,
   className = '',
 }: {
   flipping: boolean
-  onFlipEnd?: () => void
+  onFaceReveal?: () => void
   /** true = 当前应展示卡背（未抽卡）。父层需带 is-flipped，否则背面朝外被 backface 隐藏 */
   showBack: boolean
   children: ReactNode
@@ -158,14 +158,40 @@ export function Card3DScene({
   // 使 .card-face-back 转正面向用户；抽卡时 is-drawing 动画把它转回 0deg 露出正面。
   // 漏掉 is-flipped 会导致卡背 DOM 存在但被 backface-visibility 隐藏 —— 表现为空白卡面。
   const stateClass = flipping ? 'is-drawing' : showBack ? 'is-flipped' : ''
+  const pivot = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const element = pivot.current
+    if (!flipping || !element || !onFaceReveal) return
+
+    let frame = 0
+    let announced = false
+    const notify = () => {
+      if (announced) return
+      announced = true
+      cancelAnimationFrame(frame)
+      onFaceReveal()
+    }
+    const finish = (event: AnimationEvent) => {
+      if (event.target === element && event.animationName === 'cardDrawFlip') notify()
+    }
+    const trackFace = () => {
+      const transform = getComputedStyle(element).transform
+      if (transform !== 'none' && new DOMMatrixReadOnly(transform).m11 >= .95) {
+        notify()
+      } else {
+        frame = requestAnimationFrame(trackFace)
+      }
+    }
+    element.addEventListener('animationend', finish)
+    frame = requestAnimationFrame(trackFace)
+    return () => {
+      cancelAnimationFrame(frame)
+      element.removeEventListener('animationend', finish)
+    }
+  }, [flipping, onFaceReveal])
   return (
     <div className={`card-scene relative flex items-center justify-center ${className}`}>
-      <div
-        className={`card-3d relative h-full w-full ${stateClass}`}
-        onAnimationEnd={(event) => {
-          if (event.target === event.currentTarget && event.animationName === 'cardDrawFlip') onFlipEnd?.()
-        }}
-      >
+      <div ref={pivot} className={`card-3d relative h-full w-full ${stateClass}`}>
         {children}
       </div>
     </div>

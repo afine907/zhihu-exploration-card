@@ -41,7 +41,7 @@ async function sample(page){
 function assertReveal(motion, label) {
  assert.ok(motion.flipped && motion.fanned, `${label}: stack fans behind the 3D flip`)
  assert.ok(motion.originalY - motion.minY < 24, `${label}: front card flips in place`)
- assert.ok(motion.frontAtBurst > .995, `${label}: stardust starts after the front turns forward`)
+ assert.ok(motion.frontAtBurst >= .94, `${label}: stardust starts as the front comes into view`)
 }
 try {
  for(const [name,viewport] of [['desktop',{width:1440,height:1024}],['mobile',{width:390,height:844}]]){
