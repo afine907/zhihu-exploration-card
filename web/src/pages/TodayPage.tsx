@@ -5,8 +5,7 @@ import { api, ApiError } from '../api/client'
 import type { TodayView } from '../api/types'
 import { DrawFx, type DrawFxStage, type FxAnchor } from '../components/DrawFx'
 import { Card3DScene, CardBack, CardFace, CardStackLayers } from '../components/ExplorationCard'
-import { DealAnimation, DealerMachine, type DealSpec } from '../components/DealAnimation'
-import { RibbonCelebration } from '../components/RibbonCelebration'
+import { StardustCelebration } from '../components/StardustCelebration'
 import { useI18n } from '../lib/i18n'
 import { useDrawRitual } from '../features/today/useDrawRitual'
 import { useReducedMotion } from '../features/today/useReducedMotion'
@@ -123,15 +122,11 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
   const [burst, setBurst] = useState(0)
   const [anchor, setAnchor] = useState<FxAnchor | null>(null)
   const cardRef = useRef<HTMLDivElement>(null)
-  const [flight, setFlight] = useState<DealSpec | null>(null)
-  const machineRef = useRef<HTMLDivElement>(null)
-  const [inFlight, setInFlight] = useState(false)
   const [celebrating, setCelebrating] = useState(false)
   const finishCelebration = useCallback(() => setCelebrating(false), [])
-  const flightSeq = useRef(0)
+  const previousCardNo = useRef<number>()
   const drawing = useRef(false)
-  const finishFlight = useCallback(() => {setFlight(null);setInFlight(false)}, [])
-  useEffect(() => { if (reduced || phase === 'error') {setFlight(null);setInFlight(false);setCelebrating(false)} }, [reduced, phase])
+  useEffect(() => { if (reduced || phase === 'error') setCelebrating(false) }, [reduced, phase])
 
   const captureAnchor = useCallback(() => {
     const el = cardRef.current
@@ -150,37 +145,32 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
 
     const tl = DRAW_TIMELINE[drawModeRef.current]
     setBurst((b) => b + 1)
+    setCelebrating(false)
     if (reduced) return // 减弱动态：不播任何演出，直接落定
 
-    setFxStage(tl.charge > 0 ? 'charge' : 'impact')
-    const timers: ReturnType<typeof setTimeout>[] = [
-      setTimeout(() => setFlip(true), tl.charge),
-      setTimeout(() => {
-        captureAnchor()
-        setFxStage('impact')
-        setCelebrating(true)
-      }, tl.impact),
-    ]
-    return () => timers.forEach(clearTimeout)
-  }, [phase, reduced, captureAnchor])
+    setFxStage(tl.charge > 0 ? 'charge' : 'idle')
+    const timer = setTimeout(() => setFlip(true), tl.charge)
+    return () => clearTimeout(timer)
+  }, [phase, reduced])
 
   const view = ritual.today
   const focused = view.justDrawn
     ? view.drawnCards.find((c) => c.cardNo === view.justDrawn!.cardNo)
     : view.drawnCards[view.drawnCards.length - 1]
+  const focusedCardNo = focused?.cardNo
+  useEffect(() => {
+    if (reduced || fxStage !== 'impact' || !focusedCardNo || focusedCardNo === previousCardNo.current) return
+    captureAnchor()
+    setCelebrating(true)
+  }, [captureAnchor, focusedCardNo, fxStage, reduced])
+
   const handleDraw = useCallback((retry = false) => {
     if (drawing.current || !ritual.canDraw) return
     drawing.current = true
     drawModeRef.current = Date.now() - lastSettleRef.current < DRAW_FAST_WINDOW_MS ? 'fast' : 'normal'
-    const from = cardRef.current?.querySelector('[data-testid="card-face"]')?.getBoundingClientRect()
-    const bounds = cardRef.current?.getBoundingClientRect()
-    const machine = machineRef.current?.getBoundingClientRect()
-    if (!reduced && bounds?.width && machine?.width) {
-      setInFlight(true)
-      setFlight({id: ++flightSeq.current, oldCard: focused, from: from ?? bounds, destination: bounds, machine, duration: DRAW_TIMELINE[drawModeRef.current].charge})
-    }
+    previousCardNo.current = focusedCardNo
     return (retry ? ritual.retry() : ritual.onDraw()).finally(() => { drawing.current = false })
-  }, [focused, reduced, ritual])
+  }, [focusedCardNo, ritual])
 
   if (view.drawState === 'not_ready') {
     return (
@@ -219,11 +209,13 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
             >
               <AnimatePresence>
                 {/* 牌堆一直留到揭晓瞬间：抽卡过程中卡背还要盖在新卡面上 */}
-                {!exhausted && !focused && !flipping && <CardStackLayers key={`stack-${view.remaining}`} count={view.remaining} />}
+                {((!exhausted && !focused) || (flipping && !reduced)) && (
+                  <CardStackLayers key="stack" count={view.remaining + (flipping ? 1 : 0)} flipping={flipping && !reduced} />
+                )}
               </AnimatePresence>
 
               <motion.div
-                className={`relative z-10 h-full w-full ${inFlight ? 'deal-main-hidden' : ''}`}
+                className="relative z-10 h-full w-full"
                 animate={
                   reduced
                     ? undefined
@@ -233,11 +225,12 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
                 }
                 transition={{ type: 'spring', stiffness: 300, damping: 24 }}
               >
-                {/* 卡体保持稳定，翻面只转 Y 轴；礼花在独立图层落下。 */}
+                {/* 卡体保持稳定，翻面只转 Y 轴；星尘在独立图层落下。 */}
                 <motion.div className="h-full w-full">
                   <Card3DScene
                     flipping={flip}
                     showBack={!focused || flipping}
+                    onFlipEnd={() => setFxStage('impact')}
                     className="h-full w-full"
                   >
                     {focused ? (
@@ -258,7 +251,7 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
                               onExpand(focused.cardNo)
                             }
                           }}
-                          className="h-full w-full"
+                          className={`h-full w-full editorial-face-glass${celebrating && !reduced ? ' is-stardust-reveal' : ''}`}
                         />
                       </motion.div>
                     ) : (
@@ -280,9 +273,8 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
             </div>
           </div>
 
-          {/* ---------- CTA：发卡机与抽卡按钮 ---------- */}
+          {/* ---------- CTA ---------- */}
           <div className="today-draw-actions mt-space-8 flex shrink-0 flex-col gap-space-8 lg:mt-[28px]">
-            <DealerMachine ref={machineRef} active={flipping} />
             {phase === 'error' ? (
               <motion.button
                 type="button"
@@ -330,8 +322,7 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
 
       {/* 冲击层：fixed 定位，不参与布局，因此不影响「手机端一屏」的高度约束 */}
       <DrawFx stage={fxStage} burstId={burst} anchor={anchor} reduced={reduced} ribbons />
-      {celebrating && !reduced && <RibbonCelebration key={burst} onComplete={finishCelebration} />}
-      {flight && !reduced && <DealAnimation key={flight.id} deal={flight} onComplete={finishFlight} />}
+      {celebrating && !reduced && anchor && <StardustCelebration key={burst} anchor={anchor} onComplete={finishCelebration} />}
     </div>
   )
 }

@@ -13,25 +13,36 @@ async function setup(name, viewport, options = {}) {
  await context.request.post('/api/v1/auth/guest',{data:{deviceId:`dealer-${name}-${Date.now()}`}})
  const page=await context.newPage()
  const errors=[];page.on('pageerror',e=>errors.push(e.message))
- await page.goto('/today');await page.getByTestId('dealer-machine').waitFor();await page.evaluate(()=>document.fonts.ready)
+ await page.goto('/today');await page.getByTestId('card-back').waitFor();await page.evaluate(()=>document.fonts.ready)
  return {context,page,errors}
 }
 async function data(context,path){const response=await context.request.get(path);assert.equal(response.status(),200);return (await response.json()).data}
 async function drawRequest(context,key){return context.request.post('/api/v1/today/draw',{data:{},headers:{'Idempotency-Key':key}})}
 async function sample(page){
  await page.evaluate(()=>{
-  window.__dealFrames=[];window.__stages=[];const start=performance.now()
-  function frame(){window.__stages.push(document.querySelector('[data-testid="draw-fx"]')?.dataset.stage);const e=document.querySelector('[data-testid="dealing-card"]');if(e){const r=e.getBoundingClientRect();window.__dealFrames.push({x:r.x+r.width/2,y:r.y+r.height/2,w:r.width,transform:getComputedStyle(e).transform})}if(performance.now()-start<3600)requestAnimationFrame(frame)}
+  const start = performance.now()
+  const card = document.querySelector('.card-scene')
+  const originalY = card.getBoundingClientRect().y
+  const motion = window.__drawMotion = { originalY, minY: originalY, flipped: false, fanned: false, stars: 0, frontAtBurst: 0 }
+  function frame() {
+   const front = card.querySelector('.card-3d')
+   motion.minY = Math.min(motion.minY, card.getBoundingClientRect().y)
+   motion.flipped ||= front.classList.contains('is-drawing')
+   motion.fanned ||= Boolean(document.querySelector('.deck-is-fanning'))
+   const dust = document.querySelector('[data-testid="stardust-celebration"]')
+   if (dust && !motion.stars) {
+    motion.stars = dust.querySelectorAll('.stardust-star').length
+    motion.frontAtBurst = new DOMMatrixReadOnly(getComputedStyle(front).transform).m11
+   }
+   if (performance.now() - start < 2600) requestAnimationFrame(frame)
+  }
   requestAnimationFrame(frame)
  })
 }
-function assertFlight(frames, label){
- assert.ok(frames.length>12,`${label}: animation produces continuous frames`)
- const min=Math.min(...frames.map(f=>f.y)), first=frames[0],last=frames.at(-1)
- assert.ok(first.y-min>100,`${label}: card launches upwards from machine`)
- assert.ok(last.y-min>80,`${label}: card falls back towards centre`)
- assert.ok(Math.max(...frames.map(f=>f.x))-Math.min(...frames.map(f=>f.x))<1,`${label}: launch and landing stay on the vertical centre line`)
- assert.ok(last.w>first.w*2,`${label}: card grows on landing`)
+function assertReveal(motion, label) {
+ assert.ok(motion.flipped && motion.fanned, `${label}: stack fans behind the 3D flip`)
+ assert.ok(motion.originalY - motion.minY < 24, `${label}: front card flips in place`)
+ assert.ok(motion.stars >= 8 && motion.frontAtBurst > .995, `${label}: stardust starts after the front turns forward`)
 }
 try {
  for(const [name,viewport] of [['desktop',{width:1440,height:1024}],['mobile',{width:390,height:844}]]){
@@ -41,13 +52,13 @@ try {
   assert.equal((await data(context,'/api/v1/trajectory')).timeline.length,0)
   await page.waitForTimeout(500);await sample(page)
   await page.getByRole('button',{name:'抽今日卡',exact:true}).evaluate(b=>{b.click();b.click()})
-  await page.getByTestId('dealing-card').waitFor();await page.waitForTimeout(450)
-  await page.screenshot({path:path.join(output,`${name}-02-launch.png`)})
-  await page.waitForTimeout(700);await page.screenshot({path:path.join(output,`${name}-03-falling.png`)})
+  await page.locator('.deck-is-fanning').first().waitFor()
+  await page.screenshot({path:path.join(output,`${name}-02-flip.png`)})
+  await page.getByTestId('stardust-celebration').waitFor()
+  await page.waitForTimeout(320);await page.screenshot({path:path.join(output,`${name}-03-stardust.png`)})
   await page.getByRole('button',{name:/再抽一张/}).waitFor();await page.waitForFunction(()=>!document.querySelector('.draw-glass-button')?.disabled)
-  assert.ok(await page.evaluate(()=>window.__stages.includes('impact')),'celebration fires on landing')
   await page.screenshot({path:path.join(output,`${name}-04-revealed.png`)})
-  assertFlight(await page.evaluate(()=>window.__dealFrames),name)
+  assertReveal(await page.evaluate(()=>window.__drawMotion),name)
   assert.equal(drawPosts,1,'double click sends one draw')
   assert.equal((await data(context,'/api/v1/today')).drawnCount,1)
   assert.equal((await data(context,'/api/v1/trajectory')).timeline.length,0,'drawing alone cannot create history')
@@ -70,8 +81,8 @@ try {
   await page.screenshot({path:path.join(output,`${name}-06-story.png`)})
   await page.getByRole('button',{name:'收起返回今日探索卡'}).click();await page.getByTestId('reading-overlay').waitFor({state:'detached'})
   await sample(page);await page.getByRole('button',{name:/再抽一张/}).click()
-  await page.getByTestId('return-to-deck').waitFor();await page.waitForTimeout(160)
-  await page.screenshot({path:path.join(output,`${name}-07-return-to-machine.png`)})
+  await page.getByTestId('stardust-celebration').waitFor()
+  await page.screenshot({path:path.join(output,`${name}-07-second-reveal.png`)})
   await page.waitForFunction(()=>!document.querySelector('.draw-glass-button')?.disabled)
   assert.equal((await data(context,'/api/v1/trajectory')).timeline.length,1,'redraw leaves history unchanged')
   assert.equal(await page.getByTestId('card-flight').count(),0,'there is no flight to trail')
@@ -89,13 +100,13 @@ try {
   await page.waitForTimeout(450)
   assert.deepEqual(errors,[])
   const video=page.video();await context.close();await video.saveAs(path.join(output,`${name}-dealer-preview.webm`))
-  checks.push(`${name}: 发卡机竖直发射/平稳下落/翻面礼花，重抽返回机器，不飞向轨迹；阅读才保存，5秒气泡与不再提示，历史无重复。`)
+  checks.push(`${name}: 叠牌原地翻面，星尘在卡面翻正后出现；阅读才保存，5 秒气泡与不再提示，历史无重复。`)
  }
  // 小屏、中英文、减弱动态、到十张停止及刷新后的服务端状态。
  for(const width of [320,375]){
   const {context,page,errors}=await setup(`small-${width}`,{width,height:812},{reducedMotion:'reduce'})
   await page.getByRole('button',{name:'抽今日卡',exact:true}).click();await page.getByTestId('card-face').waitFor()
-  assert.equal(await page.getByTestId('dealing-card').count(),0)
+  assert.equal(await page.getByTestId('stardust-celebration').count(),0)
   await page.getByRole('button',{name:'Switch to English'}).click()
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false)
   for(let i=1;i<10;i++){assert.equal((await drawRequest(context,`quota-${width}-${i}`)).status(),200)}
@@ -106,7 +117,7 @@ try {
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false)
   assert.equal((await data(context,'/api/v1/trajectory')).timeline.length,1)
   assert.deepEqual(errors,[]);await context.close()
-  checks.push(`${width}px: 英文界面与正文无横向溢出，减弱动态不发射，十张后接口拒绝、刷新保持、最后一张仍可阅读。`)
+  checks.push(`${width}px: 英文界面与正文无横向溢出，减弱动态时静态揭晓，十张后接口拒绝、刷新保持、最后一张仍可阅读。`)
  }
  // 服务端已发牌但响应丢失时，重试必须复用 key；不得多消耗额度。
  {
@@ -118,10 +129,10 @@ try {
   })
   await page.getByRole('button',{name:'抽今日卡',exact:true}).click()
   await page.getByRole('button',{name:'重试抽卡',exact:true}).waitFor()
-  assert.equal(await page.getByTestId('dealing-card').count(),0)
+  assert.equal(await page.getByTestId('stardust-celebration').count(),0)
   await page.getByRole('button',{name:'重试抽卡',exact:true}).click();await page.waitForFunction(()=>!document.querySelector('.draw-glass-button')?.disabled)
   assert.equal(keys[0],keys[1]);assert.equal((await data(context,'/api/v1/today')).drawnCount,1)
-  await context.close();checks.push('响应丢失后重试复用幂等键，额度只扣一次，失败时清理发射卡。')
+  await context.close();checks.push('响应丢失后重试复用幂等键，额度只扣一次，失败时没有揭晓星尘。')
  }
  await fs.writeFile(path.join(output,'verification.json'),JSON.stringify({baseURL,checks},null,2))
  console.log(JSON.stringify(checks,null,2))

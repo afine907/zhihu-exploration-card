@@ -35,13 +35,13 @@ export const staggerContainer: Variants = {
   show: { transition: { staggerChildren: 0.05, delayChildren: 0.05 } },
 }
 
-/** 发卡机演出：竖直发射到顶部、平稳落下、翻面时洒落彩带。
- * normal: 1100 + 650 + 350ms；短时间连抽为 900 + 650 + 350ms。
+/** 牌堆顶牌原地翻面，翻正后迸发星尘。
+ * 普通抽卡约 1.6 秒落定，连抽约 1 秒。星尘独立淡出。
  * 系统减弱动态时直接揭晓。
  */
 export const DRAW_TIMELINE = {
-  normal: { charge: 1100, impact: 1380, total: 2100 },
-  fast: { charge: 900, impact: 1180, total: 1900 },
+  normal: { charge: 240, total: 1600 },
+  fast: { charge: 0, total: 1000 },
 } as const
 
 /** 连抽判定窗口：上一张落定后多快再抽算「连抽」 */

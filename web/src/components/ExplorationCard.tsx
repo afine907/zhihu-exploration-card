@@ -143,10 +143,12 @@ export function CardStackLayers({ count, flipping = false }: { count: number; fl
 export function Card3DScene({
   flipping,
   showBack,
+  onFlipEnd,
   children,
   className = '',
 }: {
   flipping: boolean
+  onFlipEnd?: () => void
   /** true = 当前应展示卡背（未抽卡）。父层需带 is-flipped，否则背面朝外被 backface 隐藏 */
   showBack: boolean
   children: ReactNode
@@ -158,7 +160,14 @@ export function Card3DScene({
   const stateClass = flipping ? 'is-drawing' : showBack ? 'is-flipped' : ''
   return (
     <div className={`card-scene relative flex items-center justify-center ${className}`}>
-      <div className={`card-3d relative h-full w-full ${stateClass}`}>{children}</div>
+      <div
+        className={`card-3d relative h-full w-full ${stateClass}`}
+        onAnimationEnd={(event) => {
+          if (event.target === event.currentTarget && event.animationName === 'cardDrawFlip') onFlipEnd?.()
+        }}
+      >
+        {children}
+      </div>
     </div>
   )
 }
