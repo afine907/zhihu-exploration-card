@@ -16,7 +16,9 @@ func testConfig(t *testing.T) Config {
 	t.Helper()
 	cfg := DefaultConfig()
 	cfg.Storage = "sqlite"
-	cfg.TargetDate = "2026-12-07"
+	// 目标日取「明天」而不是写死日期：多处断言依赖「卡在未来发布、库里暂时不可见」，
+	// 写死日期会在真实时间越过该日期后失效（CI 在 2026-12-07 之后整包变红）。
+	cfg.TargetDate = time.Now().In(shanghai()).AddDate(0, 0, 1).Format("2006-01-02")
 	cfg.PoolTarget = 20
 	cfg.PoolMin = 8
 	cfg.Generate = 22
@@ -31,15 +33,14 @@ func testConfig(t *testing.T) Config {
 
 func testRunner(t *testing.T, repo store.CuratorStore, cfg Config) *Runner {
 	t.Helper()
+	// 不注入固定时钟：目标日已经按真实时间推导，固定时钟反而会与
+	// context 截止时刻、published_at 的可见性判断脱节。
 	return &Runner{
 		Cfg:    cfg,
 		Store:  repo,
 		Source: NewFixtureSource(),
 		Gen:    NewFixtureGenerator(),
-		Now: func() time.Time {
-			return time.Date(2026, 12, 6, 21, 0, 0, 0, shanghai())
-		},
-		Logf: t.Logf,
+		Logf:   t.Logf,
 	}
 }
 
@@ -75,7 +76,12 @@ func TestFixtureRunPublishesPool(t *testing.T) {
 	if got, _ := repo.DailyPool(ctx, cfg.TargetDate); len(got) != 20 {
 		t.Fatalf("daily pool target=%d want 20", len(got))
 	}
-	if got, _ := repo.DailyPool(ctx, "2026-12-06"); len(got) != 0 {
+	target, err := time.ParseInLocation("2006-01-02", cfg.TargetDate, shanghai())
+	if err != nil {
+		t.Fatal(err)
+	}
+	previous := target.AddDate(0, 0, -1).Format("2006-01-02")
+	if got, _ := repo.DailyPool(ctx, previous); len(got) != 0 {
 		t.Fatalf("daily pool previous day=%d want 0", len(got))
 	}
 
@@ -252,5 +258,30 @@ func TestRunPoolsPresetsFirst(t *testing.T) {
 	}
 	if minNo < store.MinGeneratedCardNo {
 		t.Fatalf("agent card_no=%d below floor %d", minNo, store.MinGeneratedCardNo)
+	}
+}
+
+// 固定时钟 + 早已过期的绝对截止时刻：Run 不应生成立即取消的 context。
+// 回归：测试日期写死后，只要真实时间越过当日 Deadline，整包用例就会立刻 deadline exceeded。
+func TestRunToleratesExpiredDeadlineWithInjectedClock(t *testing.T) {
+	repo, err := sqlitestore.NewInMemory()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+
+	cfg := testConfig(t)
+	cfg.TargetDate = "2020-01-02"
+	runner := testRunner(t, repo, cfg)
+	runner.Now = func() time.Time {
+		return time.Date(2020, 1, 1, 21, 0, 0, 0, shanghai())
+	}
+
+	res, err := runner.Run(context.Background())
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if res.Status != store.RunOK {
+		t.Fatalf("status=%s want succeeded", res.Status)
 	}
 }
