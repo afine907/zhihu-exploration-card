@@ -6,6 +6,7 @@ import { api, ApiError } from '../../api/client'
 import type { CardDetail } from '../../api/types'
 import { ReadingPage } from '../ReadingPage'
 import { TrajectoryPage } from '../OtherPages'
+import { LanguageProvider } from '../../lib/i18n'
 
 vi.mock('../../api/client', async (original) => ({
   ...await original<typeof import('../../api/client')>(),
@@ -24,6 +25,31 @@ function read() { return render(<MemoryRouter initialEntries={['/cards/101']}><R
 beforeEach(() => { vi.resetAllMocks(); vi.mocked(api.openReading).mockResolvedValue(card); vi.mocked(api.progress).mockResolvedValue({ saved: true }); vi.mocked(api.comments).mockResolvedValue({ items: [], total: 0, nextCursor: null }) })
 
 describe('杂志阅读页', () => {
+  it('中英文正文可原地切换，无需再次记录打开阅读', async () => {
+    const english = {
+      title: 'Why can deep-sea fish survive?',
+      shortTitle: 'Under Pressure',
+      hook: 'A fish swims past a crushed bottle.',
+      summary: 'Pressure difference matters.',
+      stages: [1, 2, 3].map(n => ({ title: `Stage ${n}`, text: `English paragraph ${n}` })),
+    }
+    vi.mocked(api.openReading).mockResolvedValue({
+      ...card,
+      editorial: { ...card.editorial!, english },
+      blocks: [...card.blocks, { id: 44, seq: 6, type: 'conclusion', payload: { text: '中文结语' } }],
+    })
+    render(<LanguageProvider><MemoryRouter initialEntries={['/cards/101']}><Routes>
+      <Route path="/cards/:cardNo" element={<ReadingPage />} />
+    </Routes></MemoryRouter></LanguageProvider>)
+    expect(await screen.findByText('解释3')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Switch to English' }))
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(english.shortTitle)
+    for (const stage of english.stages) expect(screen.getByText(stage.text)).toBeInTheDocument()
+    expect(screen.getByText(english.summary)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '切换为中文' }))
+    expect(screen.getByText('解释3')).toBeInTheDocument()
+    expect(api.openReading).toHaveBeenCalledTimes(1)
+  })
   it('显示完整封面、三幅带文字的故事和可点击署名来源，跳过互动也能阅读', async () => {
     read()
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('柔软的生存术')

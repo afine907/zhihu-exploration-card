@@ -109,7 +109,7 @@ func main() {
 		if err := seed.Load(ctx, st.seeder, bizDate); err != nil {
 			log.Fatalf("seed: %v", err)
 		}
-		log.Printf("seeded daily pool for %s (15 preset cards, content-set=%s)", bizDate, *contentSet)
+		log.Printf("seeded daily pool for %s (%d preset cards, content-set=%s)", bizDate, seed.PresetCardCount, *contentSet)
 	}
 
 	// 知乎 OAuth：凭证默认取自源码内置值，环境变量可覆盖（见 internal/zhihu/config.go）。

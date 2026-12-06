@@ -16,6 +16,10 @@ const notes: Partial<Record<string, EditorialEvidenceNote>> = {
   '13': { kind: 'legend', chapter: 1, detail: '本文对照「人类只开发了 10% 的大脑」这一流传版本。' },
   '14': { kind: 'legend', chapter: 2, detail: '本文对照「金鱼记忆只有七秒」这一流传版本。' },
   '15': { kind: 'legend', chapter: 1, detail: '本文对照课本式的「舌尖甜、两侧酸、舌根苦」版本。' },
+  '18': { kind: 'speculative', chapter: 3, detail: '不同温度、速度、材料与接触面积会改变各机制的相对贡献。' },
+  '21': { kind: 'speculative', chapter: 3, detail: '驿传制度有史料依据。程限、里制和实际速度须按朝代与路线核对。' },
+  '22': { kind: 'speculative', chapter: 3, detail: '法律与市场记录可说明历史背景。点牛肉的文学表达仍有不同解释。' },
+  '29': { kind: 'speculative', chapter: 3, detail: '不同情境都可能出现呼噜。其安抚机制与因果关系仍待研究。' },
 }
 
 function isIllustratedEvidenceIssue(issue: string | undefined): issue is string {
@@ -23,7 +27,7 @@ function isIllustratedEvidenceIssue(issue: string | undefined): issue is string 
 }
 
 export function getEditorialEvidenceNote(issue: string | undefined) {
-  return isIllustratedEvidenceIssue(issue) ? notes[issue] : undefined
+  return issue ? notes[issue] : undefined
 }
 
 // 旧库的插画卡没有逐卡分级。按刊号补齐与种子内容一致的封面分级。

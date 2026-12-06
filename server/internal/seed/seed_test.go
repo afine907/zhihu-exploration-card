@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"strings"
 	"testing"
 	"time"
 
@@ -32,8 +31,8 @@ func loadStories(t *testing.T) []storySpec {
 	return stories
 }
 
-// 默认内容：15 张插画卡，当日池 15 张、seq 连续；连续启动幂等。
-func TestLoadSeedsFifteenPresetCards(t *testing.T) {
+// 两批共 30 张插画卡，当日池序号连续；连续启动幂等。
+func TestLoadSeedsThirtyPresetCards(t *testing.T) {
 	r := newSeedRepo(t)
 	ctx := context.Background()
 	const bizDate = "2026-12-05"
@@ -59,15 +58,78 @@ func TestLoadSeedsFifteenPresetCards(t *testing.T) {
 		if err != nil {
 			t.Fatalf("get card %d: %v", entry.CardID, err)
 		}
-		if want := int32(101 + i); card.CardNo != want {
+		want := int32(101 + i)
+		if i >= 15 {
+			want = int32(81 + i - 15)
+		}
+		if card.CardNo != want {
 			t.Fatalf("pool[%d] card_no = %d, want %d", i, card.CardNo, want)
 		}
 		if card.Status != domain.CardPublished {
 			t.Fatalf("pool[%d] card %d status = %s, want published", i, card.CardNo, card.Status)
 		}
+		verifyEnglish(t, ctx, r, card.ID)
 	}
 	if n, err := r.CardCount(ctx); err != nil || n != presetCardCount {
 		t.Fatalf("want %d cards, got %d (err=%v)", presetCardCount, n, err)
+	}
+}
+
+func verifyEnglish(t *testing.T, ctx context.Context, r *sqlitestore.Repo, id int64) {
+	t.Helper()
+	blocks, err := r.CardBlocks(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := domain.EditorialWithTranslation(blocks)
+	if e == nil || e.English == nil || len(e.English.Stages) != 3 || e.English.Summary == "" {
+		t.Fatalf("card %d has incomplete English content: %+v", id, e)
+	}
+}
+
+func TestUpgradePreservesOriginalCardAndRead(t *testing.T) {
+	ctx := context.Background()
+	r := newSeedRepo(t)
+	const oldDate = "2026-12-05"
+	stories := loadStories(t)
+	var originalID int64
+	for i, spec := range stories[:15] {
+		id, err := insertStory(r, spec)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if i == 0 {
+			originalID = id
+		}
+		if err := r.PutPoolEntry(ctx, oldDate, int16(i+1), id, 1); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := r.PublishPool(ctx, oldDate); err != nil {
+		t.Fatal(err)
+	}
+	reader, err := r.CreateGuest(ctx, "existing-reader")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.RecordRead(ctx, reader.ID, originalID, oldDate, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if err := Load(ctx, r, "2026-12-06"); err != nil {
+		t.Fatal(err)
+	}
+	card, err := r.GetCard(ctx, 101)
+	if err != nil || card.ID != originalID {
+		t.Fatalf("original card changed: %+v %v", card, err)
+	}
+	reads, err := r.ReadCardIDs(ctx, reader.ID)
+	if err != nil || !reads[originalID] {
+		t.Fatalf("read was not preserved: %v %v", reads, err)
+	}
+	verifyEnglish(t, ctx, r, originalID)
+	pool, err := r.DailyPool(ctx, "2026-12-06")
+	if err != nil || len(pool) != 30 || pool[0].BizDate != oldDate {
+		t.Fatalf("expected active preset pool expanded in place: len=%d err=%v", len(pool), err)
 	}
 }
 
@@ -172,8 +234,8 @@ func TestLoadKeepsCardsOutsideLegacyRange(t *testing.T) {
 	}
 }
 
-// 池被改成其他顺序时仍然拒绝覆盖，且不会先清掉旧卡再失败。
-func TestLoadRefusesConflictingPresetPool(t *testing.T) {
+// 池被改成其他顺序时只更新内容库，保留其他编排。
+func TestLoadKeepsConflictingPresetPool(t *testing.T) {
 	r := newSeedRepo(t)
 	ctx := context.Background()
 	const bizDate = "2026-12-05"
@@ -196,12 +258,19 @@ func TestLoadRefusesConflictingPresetPool(t *testing.T) {
 		t.Fatalf("publish: %v", err)
 	}
 
-	err := Load(ctx, r, bizDate)
-	if err == nil || !strings.Contains(err.Error(), "已有其他编排") {
-		t.Fatalf("want conflicting-pool error, got %v", err)
+	if err := Load(ctx, r, bizDate); err != nil {
+		t.Fatal(err)
 	}
-	if n, _ := r.CardCount(ctx); n != 2 {
-		t.Fatalf("conflict must not seed anything, cards = %d", n)
+	if n, _ := r.CardCount(ctx); n != 30 {
+		t.Fatalf("expected 30 stored cards, got %d", n)
+	}
+	pool, err := r.DailyPool(ctx, bizDate)
+	if err != nil || len(pool) != 2 {
+		t.Fatalf("custom pool changed: len=%d, err=%v", len(pool), err)
+	}
+	card, err := r.GetCard(ctx, 81)
+	if err != nil || card.Status != domain.CardPublished {
+		t.Fatalf("new card is not available for the next run: %+v, %v", card, err)
 	}
 }
 

@@ -15,8 +15,11 @@ import (
 var illustratedJSON []byte
 
 const (
-	// presetCardCount 默认预置内容固定 15 张插画卡（NO.101–115）。
-	presetCardCount = 15
+	// PresetCardCount includes the original 15 cards and the 15 supplemental cards.
+	PresetCardCount         = 30
+	presetCardCount         = PresetCardCount
+	supplementalMinNo int32 = 81
+	supplementalMaxNo int32 = 95
 	// legacyPresetMinNo/MaxNo 旧版默认内容卡号区间：
 	// NO.039–041 历史卡 + NO.042–061 每日池。只清这一段，绝不碰 101–115 与编排生成的卡。
 	legacyPresetMinNo int32 = 39
@@ -30,14 +33,15 @@ type storySpec struct {
 		Answer      int      `json:"answer"`
 		Explanation string   `json:"explanation"`
 	} `json:"reflection"`
-	CardNo    int32            `json:"cardNo"`
-	Grade     domain.Grade     `json:"grade"`
-	Title     string           `json:"title"`
-	Summary   string           `json:"summary"`
-	Category  string           `json:"category"`
-	Editorial domain.Editorial `json:"editorial"`
-	Options   []string         `json:"options"`
-	Answer    int              `json:"answer"`
+	CardNo    int32                        `json:"cardNo"`
+	Grade     domain.Grade                 `json:"grade"`
+	Title     string                       `json:"title"`
+	Summary   string                       `json:"summary"`
+	Category  string                       `json:"category"`
+	Editorial domain.Editorial             `json:"editorial"`
+	English   *domain.EditorialTranslation `json:"english"`
+	Options   []string                     `json:"options"`
+	Answer    int                          `json:"answer"`
 	Stages    []struct {
 		Title string `json:"title"`
 		Text  string `json:"text"`
@@ -50,10 +54,10 @@ type storySpec struct {
 	} `json:"sources"`
 }
 
-// Load 装载默认预置内容：15 张插画卡（NO.101–115）。
+// Load 装载默认预置内容（NO.101–115 和 NO.081–095）。
 //
 // 启动时先下线旧版预置卡（NO.039–061）及其抽卡/阅读/收藏/投票/评论记录；
-// 用户、登录会话与知乎绑定保留。随后逐卡幂等补齐 15 张卡、写入当日池并发布。
+// 用户、登录会话与知乎绑定保留。随后补齐预置卡并扩充当前预置池。
 // 已存在的卡不会覆盖正文（避免误改人工校对过的内容），只补池条目。
 func Load(ctx context.Context, repo store.Seeder, bizDate string) error {
 	var stories []storySpec
@@ -62,6 +66,36 @@ func Load(ctx context.Context, repo store.Seeder, bizDate string) error {
 	}
 	if len(stories) != presetCardCount {
 		return fmt.Errorf("预置内容应为 %d 张，实际 %d 张", presetCardCount, len(stories))
+	}
+	for _, spec := range stories {
+		if len(spec.Options) != 3 || spec.Answer < 0 || spec.Answer >= 3 || len(spec.Stages) != 3 {
+			return fmt.Errorf("插画卡 %d 格式不正确", spec.CardNo)
+		}
+		if spec.CardNo < supplementalMinNo || spec.CardNo > supplementalMaxNo {
+			continue
+		}
+		card, err := repo.GetCard(ctx, spec.CardNo)
+		if err == domain.ErrCardNotFound {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if card.Title != spec.Title {
+			return fmt.Errorf("新预置卡号 %d 已被占用", spec.CardNo)
+		}
+		blocks, err := repo.CardBlocks(ctx, card.ID)
+		if err != nil {
+			return err
+		}
+		for _, block := range blocks {
+			if block.Seq == 1 {
+				var editorial domain.Editorial
+				if block.Type != "editorial" || json.Unmarshal(block.Payload, &editorial) != nil || editorial.Issue != spec.Editorial.Issue {
+					return fmt.Errorf("新预置卡号 %d 的刊号与资源不匹配", spec.CardNo)
+				}
+			}
+		}
 	}
 
 	pruned, err := repo.PruneLegacyPreset(ctx, legacyPresetMinNo, legacyPresetMaxNo)
@@ -81,37 +115,38 @@ func Load(ctx context.Context, repo store.Seeder, bizDate string) error {
 	if err != nil {
 		return err
 	}
-	// curator 编排的池包含 priority=1 的 Agent 卡，seed 不再接管当日编排。
+	poolDate := bizDate
+	if len(pool) > 0 {
+		poolDate = pool[0].BizDate
+	}
+	// 仅扩充与预置顺序一致的现有前缀。其他当期编排仍由原流程管理。
 	curatorOwned := false
-	for _, entry := range pool {
-		if entry.Priority == 1 {
+	for i, entry := range pool {
+		card, err := repo.GetCardByID(ctx, entry.CardID)
+		if err != nil {
+			return err
+		}
+		if entry.Priority == 1 || i >= len(expected) || int(entry.Seq) != i+1 || card.CardNo != expected[i] {
 			curatorOwned = true
 			break
 		}
 	}
-	// 只校验已有编排与期望一致的前缀，不要求池已满：
-	// seed 中断后重启可以补齐剩余条目，而顺序被改过的池仍然拒绝覆盖。
-	if !curatorOwned {
-		for i, entry := range pool {
-			card, err := repo.GetCardByID(ctx, entry.CardID)
-			if err != nil {
-				return err
-			}
-			if i >= len(expected) || int(entry.Seq) != i+1 || card.CardNo != expected[i] {
-				return fmt.Errorf("%s 已有其他编排，未覆盖；请使用新的测试数据库或未编排日期", bizDate)
-			}
-		}
-	} else {
+	if curatorOwned {
 		log.Printf("seed: %s 已有 curator 编排，跳过预置池写入", bizDate)
 	}
 	for i, spec := range stories {
-		if len(spec.Options) != 3 || spec.Answer < 0 || spec.Answer >= 3 || len(spec.Stages) != 3 {
-			return fmt.Errorf("插画卡 %d 格式不正确", spec.CardNo)
-		}
 		card, err := repo.GetCard(ctx, spec.CardNo)
 		var id int64
+		status := domain.CardApproved
+		supplemental := spec.CardNo >= supplementalMinNo && spec.CardNo <= supplementalMaxNo
 		if err == nil {
 			id = card.ID
+			status = card.Status
+			if supplemental {
+				if err := writeStory(ctx, repo, id, spec); err != nil {
+					return err
+				}
+			}
 		} else if err == domain.ErrCardNotFound {
 			id, err = insertStory(repo, spec)
 			if err != nil {
@@ -120,23 +155,72 @@ func Load(ctx context.Context, repo store.Seeder, bizDate string) error {
 		} else {
 			return err
 		}
-		if curatorOwned {
-			continue
-		}
-		pooled, err := repo.IsCardPooled(ctx, id)
-		if err != nil {
+		if err := backfillEnglish(ctx, repo, id, spec.English); err != nil {
 			return err
 		}
-		if !pooled {
-			if err := repo.PutPoolEntry(ctx, bizDate, int16(i+1), id, 1); err != nil {
-				return err
+		if curatorOwned {
+			if supplemental && status == domain.CardApproved {
+				if err := repo.SetCardStatus(ctx, id, domain.CardPublished); err != nil {
+					return err
+				}
 			}
+			continue
+		}
+		if i < len(pool) {
+			continue
+		}
+		err = repo.PutPoolEntry(ctx, poolDate, int16(i+1), id, 1)
+		if err != nil && err != store.ErrDuplicatePoolSeq {
+			return err
 		}
 	}
 	if curatorOwned {
 		return nil
 	}
-	_, err = repo.PublishPool(ctx, bizDate)
+	if _, err = repo.PublishPool(ctx, poolDate); err != nil {
+		return err
+	}
+	updated, err := repo.DailyPool(ctx, poolDate)
+	if err != nil {
+		return err
+	}
+	if len(updated) != len(stories) {
+		return fmt.Errorf("预置池应有 %d 张，实际 %d 张", len(stories), len(updated))
+	}
+	for i, entry := range updated {
+		card, err := repo.GetCardByID(ctx, entry.CardID)
+		if err != nil {
+			return err
+		}
+		if entry.Seq != int16(i+1) || card.CardNo != stories[i].CardNo {
+			return fmt.Errorf("预置池在位置 %d 存在其他编排", i+1)
+		}
+	}
+	return nil
+}
+
+func backfillEnglish(ctx context.Context, repo store.Seeder, id int64, english *domain.EditorialTranslation) error {
+	if english == nil {
+		return fmt.Errorf("预置卡 %d 缺少英文正文", id)
+	}
+	blocks, err := repo.CardBlocks(ctx, id)
+	if err != nil {
+		return err
+	}
+	const translationSeq int16 = 90
+	for _, block := range blocks {
+		if block.Type == "editorial_en" {
+			return nil
+		}
+		if block.Seq == translationSeq {
+			return fmt.Errorf("卡片 %d 的英文正文位置已被占用", id)
+		}
+	}
+	raw, err := json.Marshal(english)
+	if err != nil {
+		return err
+	}
+	_, err = repo.SeedBlock(id, translationSeq, "editorial_en", "", string(raw))
 	return err
 }
 
@@ -147,12 +231,41 @@ func insertStory(repo store.Seeder, spec storySpec) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	if err := repo.SetCardMeta(spec.CardNo, "看山知识小刊", "据所列来源整理；插画为机制演绎，具体适用边界见正文。"); err != nil {
+	if err := writeStory(context.Background(), repo, id, spec); err != nil {
 		return 0, err
+	}
+	return id, nil
+}
+
+// 只补写缺失的区块和来源，保留运营修改过的同一预置卡内容。
+func writeStory(ctx context.Context, repo store.Seeder, id int64, spec storySpec) error {
+	blocks, err := repo.CardBlocks(ctx, id)
+	if err != nil {
+		return err
+	}
+	sources, err := repo.CardSources(ctx, id)
+	if err != nil {
+		return err
+	}
+	if len(blocks) == 0 {
+		if err := repo.SetCardMeta(spec.CardNo, "看山知识小刊", "据所列来源整理；插画为机制演绎，具体适用边界见正文。"); err != nil {
+			return err
+		}
+	}
+	blocksBySeq := make(map[int16]domain.Block, len(blocks))
+	for _, block := range blocks {
+		blocksBySeq[block.Seq] = block
+	}
+	sourcesBySeq := make(map[int16]bool, len(sources))
+	for _, source := range sources {
+		sourcesBySeq[source.Seq] = true
 	}
 	seq := int16(0)
 	add := func(typ string, payload any) error {
 		seq++
+		if _, exists := blocksBySeq[seq]; exists {
+			return nil
+		}
 		raw, err := json.Marshal(payload)
 		if err != nil {
 			return err
@@ -161,7 +274,7 @@ func insertStory(repo store.Seeder, spec storySpec) (int64, error) {
 		return err
 	}
 	if err := add("editorial", spec.Editorial); err != nil {
-		return 0, err
+		return err
 	}
 	keys := []string{"low", "optimal", "high"}
 	options := make([]map[string]string, 0, 3)
@@ -170,32 +283,36 @@ func insertStory(repo store.Seeder, spec storySpec) (int64, error) {
 	}
 	if err := add("inline_poll", map[string]any{"eyebrow": "阅读前，先猜一次", "question": spec.Title,
 		"options": options, "correctKey": keys[spec.Answer], "resultTitle": "沿着故事找答案", "resultBody": spec.Summary}); err != nil {
-		return 0, err
+		return err
 	}
 	for _, stage := range spec.Stages {
 		if err := add("illustration", map[string]string{"title": stage.Title, "text": stage.Text, "src": stage.Image, "alt": stage.Alt}); err != nil {
-			return 0, err
+			return err
 		}
 	}
 	if err := add("conclusion", map[string]string{"text": spec.Summary}); err != nil {
-		return 0, err
+		return err
 	}
 	if spec.Reflection.Question != "" {
 		if len(spec.Reflection.Options) != 3 || spec.Reflection.Answer < 0 || spec.Reflection.Answer > 2 {
-			return 0, fmt.Errorf("延伸题格式不正确: %d", spec.CardNo)
+			return fmt.Errorf("延伸题格式不正确: %d", spec.CardNo)
 		}
 		choices := make([]map[string]string, 0, 3)
 		for i, label := range spec.Reflection.Options {
 			choices = append(choices, map[string]string{"key": keys[i], "label": label})
 		}
 		if err := add("inline_poll", map[string]any{"position": "end", "eyebrow": "再想一步，把发现用起来", "question": spec.Reflection.Question, "options": choices, "correctKey": keys[spec.Reflection.Answer], "resultBody": spec.Reflection.Explanation}); err != nil {
-			return 0, err
+			return err
 		}
 	}
 	for i, src := range spec.Sources {
-		if err := repo.SeedSource(id, int16(i+1), src.Citation, src.URL, false); err != nil {
-			return 0, err
+		sourceSeq := int16(i + 1)
+		if sourcesBySeq[sourceSeq] {
+			continue
+		}
+		if err := repo.SeedSource(id, sourceSeq, src.Citation, src.URL, false); err != nil {
+			return err
 		}
 	}
-	return id, nil
+	return nil
 }
