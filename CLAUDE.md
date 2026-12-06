@@ -37,7 +37,7 @@ npm run dev                                # Vite 5173，/api 代理到 127.0.0.
 ```bash
 cd web && npm run build
 cd ../server && go run ./cmd/api -storage sqlite -web ../web/dist -addr 127.0.0.1:8788
-bash scripts/e2e_smoke.sh http://127.0.0.1:8788     # 接口断言（含 20 抽 + 抽空 40904），可重复执行
+bash scripts/e2e_smoke.sh http://127.0.0.1:8788     # 接口断言（连抽到每日上限 + 抽空 40904/40905），可重复执行
 bash scripts/verify_all.sh <impl> <design-ref>      # 后端+前端+e2e+视觉+双端旅程
 ```
 
@@ -67,7 +67,7 @@ domain：纯实体、枚举、错误，不依赖 Gin/DB
 - **端口/适配器**：`internal/store/store.go` 定义唯一的 `Repo` 接口，`postgres` 与 `sqlite` 两套实现；service 与 transport 只依赖端口，换库不改上层。SQLite 用纯 Go 驱动（真实 SQL/唯一约束/事务），不是 mock。
 - **装配**：`cmd/api/main.go` 的 `buildStack` 按 `STORAGE` 选适配器，并把会话与幂等存储一起切换：PG 模式用 `NewPGSessionStore` / `NewPGIdemStore`（多副本、重启不丢），SQLite 模式退化为进程内实现。
 - **迁移**：PG 适配器在启动时执行内嵌 schema + 幂等 `schema_migrations`（`internal/store/postgres/repo.go`）。
-- **种子**：`internal/seed` 在 `SEED=true`（默认）时装载 20 张今日池卡 + 3 张历史卡；`Load` 逐卡幂等补齐（已存在的卡跳过、未入池的补池条目），因此 5 张扩到 20 张时重启即可增量升级。
+- **种子**：`internal/seed` 在 `SEED=true`（默认）时装载 **15 张插画预置卡（`NO.101–115`）**，并先把旧版演示卡（`NO.039–061`）及其抽卡/阅读/收藏/投票/评论记录一并清理（用户与会话保留）。逐卡幂等补齐（已存在的卡不覆盖正文、未入池的补池条目）；清理只认卡号区间，区间外的卡（含后续编排生成卡）不动。
 
 ### 前端（`web/`，React 18 + TS + Vite + Tailwind）
 
@@ -111,7 +111,7 @@ CloudBase 侧要点：
 - **未抽到的卡绝不能泄露正文或真实卡号**：卡背 `NO. ???`；在池中但未抽到返回 `40302`，防止卡号枚举。
 - **生产环境同源校验**：`APP_ENV=production` 且 `ALLOWED_ORIGINS` 为空时，所有写请求一律拒绝（防止「忘配 = 不校验」）。反代后 Origin 是浏览器地址栏的站点源。
 - **Cookie**：`COOKIE_SECURE` 默认 true；纯 HTTP 部署必须显式设 false，否则浏览器丢弃会话 Cookie。
-- **种子只覆盖一天**：`daily_pool` 对 `card_id` 有唯一索引，且 `seed.Load` 只补当前业务日的池；过了该日 00:00 当天池为空，`/today` 会变 `not_ready` 且重启无法恢复（同一张卡不能进第二天的池）。长期演示用 `FIXED_NOW`；要做真实每日轮换需同时调整「用户-卡」与「卡-池」的唯一约束并加日切编排。
+- **种子只覆盖一天**：`daily_pool` 对 `card_id` 有唯一索引，`seed.Load` 只补当前业务日的池；同一张卡不能进第二天的池，所以跨天重启不会生成新池，`DailyPool` 会回落到最近一期已发布的池（不会 `not_ready`，但卡组不轮换）。长期演示用 `FIXED_NOW`；要做真实每日轮换需同时调整「卡-池」唯一约束、补足 15 张以外的库存并加日切编排。
 - **动效不可由应用内调整**：今日页没有「减弱动态 / 跳过动画」入口，抽卡演出固定 **1.6s**（连抽 4s 内自动压到 1s，见 `web/src/lib/motion.ts` 的 `DRAW_TIMELINE`）；只跟随系统 `prefers-reduced-motion` 降级。页面/抽卡/阅读 Overlay 的过渡统一由 Motion 驱动（`web/src/lib/motion.ts` + `MotionConfig reducedMotion="user"`），**冲击层（闪白/冲击波/粒子）例外，用 CSS 关键帧**：Motion 的 keyframes 数组在「挂载即播放」的元素上会直接跳到末帧。
 - **卡面展开轻提示**：三个圆点与渐变粗细的向下箭头使用原生 Web Animations API 循环（约 3 秒），避免当前 Motion 在挂载 SVG 关键帧循环时直接落到末帧。该提示打开阅读时取消动画、返回时重建，系统减弱动态时静止；抽卡和阅读页的页面过渡继续使用 Motion。
 - **再抽卡收进轨迹**：`CardFlight` 使用原生 Web Animations API，在 body portal 中保存上一张卡的视觉快照，快速缩略后滑向当前可见的轨迹 SVG；抵达事件触发导航变色回应。不得为了动效多发抽卡请求或新建轨迹。窗口切换、阅读打开、请求失败与卸载时清理副本；沿用原幂等重试和翻卡时间轴，系统减弱动态时不飞行。

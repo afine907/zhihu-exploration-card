@@ -13,7 +13,8 @@ import (
 	sqlitestore "github.com/afine907/zhihu-exploration-card/server/internal/store/sqlite"
 )
 
-func TestIllustratedPoolUnlockAndVoting(t *testing.T) {
+// 预置内容端到端：未抽卡不泄露封面；抽到后可读 3 图 + 2 题；来源不冒充同行评审。
+func TestPresetPoolUnlockAndVoting(t *testing.T) {
 	ctx := context.Background()
 	r, err := sqlitestore.NewInMemory()
 	if err != nil {
@@ -21,15 +22,15 @@ func TestIllustratedPoolUnlockAndVoting(t *testing.T) {
 	}
 	defer r.Close()
 	for i := 0; i < 2; i++ {
-		if err := LoadIllustrated(ctx, r, "2026-12-05"); err != nil {
+		if err := Load(ctx, r, "2026-12-05"); err != nil {
 			t.Fatal(err)
 		}
 	}
 	pool, err := r.DailyPool(ctx, "2026-12-05")
-	if err != nil || len(pool) != 20 {
+	if err != nil || len(pool) != presetCardCount {
 		t.Fatalf("pool=%d err=%v", len(pool), err)
 	}
-	u, err := r.CreateGuest(ctx, "illustrated-test")
+	u, err := r.CreateGuest(ctx, "preset-test")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,22 +48,17 @@ func TestIllustratedPoolUnlockAndVoting(t *testing.T) {
 	if _, err := svc.GetCard(ctx, u.ID, 101); err != domain.ErrCardNotUnlocked {
 		t.Fatalf("locked: %v", err)
 	}
-	// 20 张里只有 5 张旧卡，至多抽 6 张就一定有一张插画卡。
-	var illustratedNo int32
-	for i := 0; i < 6 && illustratedNo == 0; i++ {
-		if view, err = draw.Draw(ctx, u.ID, ""); err != nil {
-			t.Fatal(err)
-		}
-		for _, drawn := range view.DrawnCards {
-			if drawn.Editorial != nil {
-				illustratedNo = drawn.CardNo
-				break
-			}
-		}
+
+	// 池里全是预置卡，第一抽必定带封面元数据。
+	view, err = draw.Draw(ctx, u.ID, "")
+	if err != nil {
+		t.Fatal(err)
 	}
-	if illustratedNo == 0 {
-		t.Fatal("已抽出的插画卡应返回封面")
+	if len(view.DrawnCards) != 1 || view.DrawnCards[0].Editorial == nil {
+		t.Fatal("抽出的预置卡应返回封面")
 	}
+	illustratedNo := view.DrawnCards[0].CardNo
+
 	detail, err := svc.GetCard(ctx, u.ID, illustratedNo)
 	if err != nil {
 		t.Fatal(err)
@@ -97,24 +93,5 @@ func TestIllustratedPoolUnlockAndVoting(t *testing.T) {
 		if source.PeerReviewed {
 			t.Fatal("署名科普来源不能自动标成同行评审论文")
 		}
-	}
-}
-
-func TestIllustratedDoesNotOverwriteExistingPool(t *testing.T) {
-	r, err := sqlitestore.NewInMemory()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer r.Close()
-	ctx := context.Background()
-	if err := Load(ctx, r, "2026-12-05"); err != nil {
-		t.Fatal(err)
-	}
-	if err := LoadIllustrated(ctx, r, "2026-12-05"); err == nil {
-		t.Fatal("已有编排应拒绝覆盖")
-	}
-	count, _ := r.CardCount(ctx)
-	if count != 23 {
-		t.Fatalf("拒绝覆盖时不应插入新卡，got %d", count)
 	}
 }

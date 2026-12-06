@@ -1,6 +1,6 @@
 # 探索卡 · Exploration Card
 
-看山插画卡面、杂志阅读页、双题互动、评论与海报的本地查看方式见 [插画阅读页接入说明](docs/editorial-reading.md)。使用 `-content-set illustrated` 显式启用 15 张专题，默认编排保持兼容。
+看山插画卡面、杂志阅读页、双题互动、评论与海报的本地查看方式见 [插画阅读页接入说明](docs/editorial-reading.md)。默认预置内容就是 15 张插画专题（`NO.101–115`），启动时自动下线旧版演示卡（`NO.039–061`）。
 
 一个「每日抽卡 + 深度阅读」的 Web 应用：用户每天从卡池抽取认知卡片，逐张阅读、投票、收藏，并在轨迹页看到自己的认知地图。
 
@@ -104,7 +104,8 @@ cd ../server && go run ./cmd/api -storage sqlite -web ../web/dist -addr 127.0.0.
 | `GZIP_ENABLED` | `true` | 置 `0` 关闭响应压缩（性能 A/B 时用来隔离「新增 gzip」与「前端拆包」的收益） |
 | `LISTEN_ADDR` | `127.0.0.1:8787` | 监听地址 |
 | `WEB_DIR` | 空 | 前端产物目录；设置后同源托管静态文件 |
-| `SEED` | `true` | 启动时装载演示内容（幂等） |
+| `SEED` | `true` | 启动时装载预置内容（幂等）：15 张插画卡，并清理旧版演示卡 |
+| `CONTENT_SET` | `illustrated` | 演示内容集；`legacy` 已废弃，仅作兼容别名 |
 | `FIXED_NOW` | 空 | 固定时钟，演示专用 |
 | `COOKIE_SECURE` | `true` | HTTPS 下必须为 true |
 | `ALLOWED_ORIGINS` | 空 | 允许的站点源（逗号分隔），写接口会校验 |
