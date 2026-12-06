@@ -3,6 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- 图标资产来自设计交付包 cast_icon_kanshan_package：看山头像版 Logo。
+         浏览器标签页用 ico + 高分屏 png，iOS 主屏用 apple-touch-icon，安卓/PWA 用 manifest。 -->
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#E0EDFE" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="探索卡" />
     <!-- 开源字体随站点自托管，界面不依赖境外字体 CDN。
          只预加载 Sans 的拉丁/标点分片（约 46 KB）；中文分片由 unicode-range 按需加载，
          font-display: swap 保证首帧先用系统字体绘制。 -->

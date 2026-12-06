@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
@@ -170,6 +171,13 @@ func NewRouter(d Deps) *gin.Engine {
 					failWith(c, http.StatusNotFound, CodeCardNotFound, "资源不存在")
 					return
 				}
+				// 站点根目录的静态文件（favicon、apple-touch-icon、PWA manifest、品牌 SVG）
+				// 必须先查文件再回退 SPA：否则这些路径都会拿到 index.html，
+				// 浏览器把 HTML 当图标/清单解析，标签页图标与 Logo 全部失效。
+				if file, ok := webStaticFile(d.WebDir, c.Request.URL.Path); ok {
+					c.File(file)
+					return
+				}
 				c.File(index)
 			})
 			return r
@@ -180,6 +188,21 @@ func NewRouter(d Deps) *gin.Engine {
 		failWith(c, http.StatusNotFound, CodeCardNotFound, "资源不存在")
 	})
 	return r
+}
+
+// webStaticFile 把 URL 路径映射到 WebDir 下的普通文件。
+// 目录、越界路径与不存在的文件都返回 false，交给 SPA 回退处理。
+func webStaticFile(root, urlPath string) (string, bool) {
+	rel := path.Clean("/" + urlPath)
+	if rel == "/" || strings.Contains(rel, "..") {
+		return "", false
+	}
+	file := filepath.Join(root, filepath.FromSlash(strings.TrimPrefix(rel, "/")))
+	info, err := os.Stat(file)
+	if err != nil || !info.Mode().IsRegular() {
+		return "", false
+	}
+	return file, true
 }
 
 // 游客建会话允许不带幂等键（设备维度本身幂等：device_id 唯一索引复用账号）。

@@ -54,7 +54,11 @@ func (r *Runner) Run(ctx context.Context) (*Result, error) {
 	res := &Result{BizDate: r.Cfg.TargetDate, Target: r.Cfg.PoolTarget}
 
 	if deadline := r.Cfg.DeadlineTime(); !deadline.IsZero() && r.Cfg.DryRun == false {
-		if !deadline.After(start) {
+		// context 截止时刻按真实时钟计时，而 start 在测试里可能被固定到过去。
+		// 若绝对截止时刻已经早于真实时间，WithDeadline 会生成一个立即取消的 context，
+		// 整轮 run 刚开局就 deadline exceeded（固定日期用例在截止时刻之后必然复现）。
+		// 生产里 start 就是真实时间，多这一个真实时钟判断不影响原有语义。
+		if !deadline.After(start) || !deadline.After(time.Now()) {
 			r.logf("deadline %s already passed; reuse existing pool if any", deadline.Format(time.RFC3339))
 		} else {
 			var cancel context.CancelFunc

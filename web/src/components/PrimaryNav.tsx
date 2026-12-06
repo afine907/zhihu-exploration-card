@@ -1,6 +1,7 @@
 import { NavLink, useLocation } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { useI18n } from '../lib/i18n'
+import { BrandMark } from './BrandMark'
 
 /**
  * 今日与我的轨迹：双端共用的导航入口。
@@ -99,9 +100,7 @@ export function SideRail() {
       className="hidden w-[240px] shrink-0 flex-col border-r border-outline bg-surface-card px-space-16 py-space-24 lg:flex"
     >
       <div className="mb-space-32 flex items-center gap-space-12 px-space-8">
-        <div className="flex h-9 w-9 items-center justify-center rounded-md bg-zhihu-blue font-headline text-title-sm text-on-primary">
-          知
-        </div>
+        <BrandMark className="h-9 w-9" />
         <div>
           <p className="font-headline text-title-sm text-on-surface">{t('探索卡')}</p>
           <p className="font-caption text-caption text-on-surface-variant">{t('知乎每日知识卡片')}</p>
