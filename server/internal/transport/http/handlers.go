@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	"github.com/afine907/zhihu-exploration-card/server/internal/domain"
+	"github.com/afine907/zhihu-exploration-card/server/internal/service/today"
+	"github.com/afine907/zhihu-exploration-card/server/internal/service/trajectory"
 	"github.com/gin-gonic/gin"
 )
 
@@ -104,16 +106,57 @@ func (a *api) drawToday(c *gin.Context) {
 	ok(c, todayPayload(v, v.IdempotentReplay))
 }
 
-func todayPayload(v any, replay bool) map[string]any {
-	m := structToMap(v)
-	if replay {
-		m["idempotentReplay"] = true
+// justDrawnResp 对外的「本次抽到」信息：不含内部 cardId。
+type justDrawnResp struct {
+	CardNo      int32  `json:"cardNo"`
+	CardNoLabel string `json:"cardNoLabel"`
+	DrawSeq     int    `json:"drawSeq"`
+	Title       string `json:"title"`
+}
+
+// todayResp 是 /today 与 /draw 的对外响应体。
+//
+// 为什么是结构体而不是 map：原实现 structToMap 会做 Marshal→Unmarshal→Marshal 三趟序列化，
+// 20 张卡时单请求约 11 KB，多出来的两趟纯属浪费。结构体直接交给 c.JSON 只序列化一次。
+// 与 service.View 的唯一差异是不暴露 justDrawn.cardId（内部字段）。
+type todayResp struct {
+	BizDate          string            `json:"bizDate"`
+	DrawState        string            `json:"drawState"`
+	PoolSize         int               `json:"poolSize"`
+	DrawnCount       int               `json:"drawnCount"`
+	Remaining        int               `json:"remaining"`
+	DrawnCards       []today.DrawnCard `json:"drawnCards"`
+	JustDrawn        *justDrawnResp    `json:"justDrawn"`
+	CardBack         today.CardBack    `json:"cardBack"`
+	NextResetAt      string            `json:"nextResetAt"`
+	NextReadyAt      string            `json:"nextReadyAt,omitempty"`
+	Reason           string            `json:"reason,omitempty"`
+	IdempotentReplay bool              `json:"idempotentReplay,omitempty"`
+}
+
+func todayPayload(v *today.View, replay bool) *todayResp {
+	resp := &todayResp{
+		BizDate:          v.BizDate,
+		DrawState:        v.DrawState,
+		PoolSize:         v.PoolSize,
+		DrawnCount:       v.DrawnCount,
+		Remaining:        v.Remaining,
+		DrawnCards:       v.DrawnCards,
+		CardBack:         v.CardBack,
+		NextResetAt:      v.NextResetAt,
+		NextReadyAt:      v.NextReadyAt,
+		Reason:           v.Reason,
+		IdempotentReplay: replay,
 	}
-	// 剥离内部字段：cardId 仅用于服务层与幂等记录，客户端只认 cardNo
-	if jd, ok := m["justDrawn"].(map[string]any); ok {
-		delete(jd, "cardId")
+	if v.JustDrawn != nil {
+		resp.JustDrawn = &justDrawnResp{
+			CardNo:      v.JustDrawn.CardNo,
+			CardNoLabel: v.JustDrawn.CardNoLabel,
+			DrawSeq:     v.JustDrawn.DrawSeq,
+			Title:       v.JustDrawn.Title,
+		}
 	}
-	return m
+	return resp
 }
 
 // ---------- 卡片 ----------
@@ -242,7 +285,21 @@ func (a *api) listCards(c *gin.Context) {
 // ---------- 轨迹 ----------
 
 func (a *api) trajectory(c *gin.Context) {
-	res, err := a.traj.Trajectory(c.Request.Context(), userID(c))
+	// 分页参数：非法值一律钳制到合法区间（不 400，保持老客户端兼容）。
+	limit := trajectory.DefaultTrajectoryLimit
+	if raw := c.Query("limit"); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil {
+			limit = n
+		}
+	}
+	var cursor int64
+	if raw := c.Query("cursor"); raw != "" {
+		if n, err := strconv.ParseInt(raw, 10, 64); err == nil {
+			cursor = n
+		}
+	}
+
+	res, err := a.traj.Trajectory(c.Request.Context(), userID(c), cursor, limit)
 	if err != nil {
 		fail(c, err)
 		return
