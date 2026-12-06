@@ -131,6 +131,8 @@ type todayResp struct {
 	NextResetAt      string            `json:"nextResetAt"`
 	NextReadyAt      string            `json:"nextReadyAt,omitempty"`
 	Reason           string            `json:"reason,omitempty"`
+	DailyLimit       int               `json:"dailyLimit"`
+	AvailableCount   int               `json:"availableCount"`
 	IdempotentReplay bool              `json:"idempotentReplay,omitempty"`
 }
 
@@ -146,6 +148,8 @@ func todayPayload(v *today.View, replay bool) *todayResp {
 		NextResetAt:      v.NextResetAt,
 		NextReadyAt:      v.NextReadyAt,
 		Reason:           v.Reason,
+		DailyLimit:       v.DailyLimit,
+		AvailableCount:   v.AvailableCount,
 		IdempotentReplay: replay,
 	}
 	if v.JustDrawn != nil {

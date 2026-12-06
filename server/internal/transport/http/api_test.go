@@ -131,6 +131,10 @@ func TestGuestLoginThenFreshToday(t *testing.T) {
 	if num(d, "poolSize") != 3 || num(d, "remaining") != 3 {
 		t.Fatalf("want pool 3 remaining 3, got %v/%v", d["poolSize"], d["remaining"])
 	}
+	// dailyLimit / availableCount 是前端算「今日最多抽 10 张」与剩余额的契约字段，不能漏。
+	if num(d, "dailyLimit") != 10 || num(d, "availableCount") != 3 {
+		t.Fatalf("want dailyLimit 10 availableCount 3, got %v/%v", d["dailyLimit"], d["availableCount"])
+	}
 	back, _ := d["cardBack"].(map[string]any)
 	if back["cardNoLabel"] != "NO. ???" {
 		t.Fatalf("cardBack leaked card no: %v", back["cardNoLabel"])

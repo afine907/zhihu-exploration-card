@@ -23,14 +23,14 @@ cd web
 npm ci
 npm run build
 cd ../server
-go run ./cmd/api -storage sqlite -content-set illustrated -web ../web/dist -addr 127.0.0.1:8788 -fixed-now 2026-12-05T21:00:00+08:00
+go run ./cmd/api -storage sqlite -web ../web/dist -addr 127.0.0.1:8788 -fixed-now 2026-12-05T21:00:00+08:00
 ```
 
 纯 HTTP 本机预览需设置 `COOKIE_SECURE=false`，Windows PowerShell 用 `$env:COOKIE_SECURE='false'`。打开 `http://127.0.0.1:8788`，选访客体验后抽卡。访客可以投票和评论；收藏沿用原项目的权限，需绑定知乎账号。OAuth 的配置方式仍见原项目文档。
 
-`CONTENT_SET=illustrated` 等价于 `-content-set illustrated`。默认内容集为 `legacy`。插画候选池收录 `NO.101–115` 和原演示卡 `NO.042–046`。发牌按用户和日期洗牌，跳过已抽或已读的卡。每个账号一天最多抽 10 张，上海时间 00:00 恢复额度。
+插画专题就是默认预置内容（`NO.101–115`，共 15 张）。`-content-set illustrated` / `CONTENT_SET=illustrated` 仍可用，但已是默认值；`legacy` 只是废弃别名（会打警告并按下述规则清理旧卡）。启动时 `seed.Load` 会先下线旧版演示卡（`NO.039–061`）及其抽卡/阅读/收藏/投票/评论记录，用户与会话保留。发牌按用户和日期洗牌，跳过已抽或已读的卡。每个账号一天最多抽 10 张（池子 15 张，服务多人），上海时间 00:00 恢复额度。
 
-**已有日期的候选池不会被替换。** 开发验收使用新的内存测试库。后续日期未排新池时继续使用最近一组已发布的预设卡，未读卡可在以后再次抽到。自动生成卡片和内容待定。
+**已有日期的候选池不会被随意替换。** 当日池若与预置顺序不符会拒绝覆盖；但 seed 中断留下的前缀池会在重启时补齐。跨天重启不会生成新池，`/today` 回落到最近一期已发布的预置池。开发验收建议使用新的内存测试库。
 
 ## 内容和素材
 

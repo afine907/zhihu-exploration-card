@@ -2,70 +2,42 @@ package seed
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/afine907/zhihu-exploration-card/server/internal/domain"
+	"github.com/afine907/zhihu-exploration-card/server/internal/store"
 	sqlitestore "github.com/afine907/zhihu-exploration-card/server/internal/store/sqlite"
 )
 
-// 每日 20 张：首次装载后池大小必须是 20，且 seq 连续。
-func TestLoadSeedsTwentyCardPool(t *testing.T) {
+func newSeedRepo(t *testing.T) *sqlitestore.Repo {
+	t.Helper()
 	r, err := sqlitestore.NewInMemory()
 	if err != nil {
 		t.Fatalf("init sqlite: %v", err)
 	}
 	t.Cleanup(func() { _ = r.Close() })
-
-	const bizDate = "2026-12-04"
-	if err := Load(context.Background(), r, bizDate); err != nil {
-		t.Fatalf("load: %v", err)
-	}
-
-	pool, err := r.DailyPool(context.Background(), bizDate)
-	if err != nil {
-		t.Fatalf("daily pool: %v", err)
-	}
-	if len(pool) != 20 {
-		t.Fatalf("want 20 pool cards, got %d", len(pool))
-	}
-	for i, e := range pool {
-		if int(e.Seq) != i+1 {
-			t.Fatalf("pool seq[%d] = %d, want %d", i, e.Seq, i+1)
-		}
-	}
+	return r
 }
 
-// 扩容后重启：已有 5 张的库再跑一次 Load 必须只补 15 张，不重复插入、不报唯一约束错误。
-func TestLoadIsIdempotentWhenPoolGrows(t *testing.T) {
-	r, err := sqlitestore.NewInMemory()
-	if err != nil {
-		t.Fatalf("init sqlite: %v", err)
+func loadStories(t *testing.T) []storySpec {
+	t.Helper()
+	var stories []storySpec
+	if err := json.Unmarshal(illustratedJSON, &stories); err != nil {
+		t.Fatalf("unmarshal illustrated.json: %v", err)
 	}
-	t.Cleanup(func() { _ = r.Close() })
+	return stories
+}
 
+// 默认内容：15 张插画卡，当日池 15 张、seq 连续；连续启动幂等。
+func TestLoadSeedsFifteenPresetCards(t *testing.T) {
+	r := newSeedRepo(t)
 	ctx := context.Background()
-	const bizDate = "2026-12-04"
+	const bizDate = "2026-12-05"
 
-	// 模拟旧版本已装载的 5 张今日池卡 + 3 张历史卡。
-	for i, spec := range todayPool[:5] {
-		cardID, err := insertCard(r, spec, domain.CardApproved)
-		if err != nil {
-			t.Fatalf("legacy card %d: %v", spec.No, err)
-		}
-		if err := r.PutPoolEntry(ctx, bizDate, int16(i+1), cardID, 1); err != nil {
-			t.Fatalf("legacy pool entry %d: %v", spec.No, err)
-		}
-	}
-	if _, err := r.PublishPool(ctx, bizDate); err != nil {
-		t.Fatalf("publish legacy pool: %v", err)
-	}
-	for _, spec := range historicalCards {
-		if _, err := insertCard(r, spec, domain.CardPublished); err != nil {
-			t.Fatalf("legacy historical %d: %v", spec.No, err)
-		}
-	}
-
-	// 新版本连续启动两次：都应成功，且最终池为 20 张。
 	for i := 0; i < 2; i++ {
 		if err := Load(ctx, r, bizDate); err != nil {
 			t.Fatalf("load #%d: %v", i+1, err)
@@ -76,17 +48,190 @@ func TestLoadIsIdempotentWhenPoolGrows(t *testing.T) {
 	if err != nil {
 		t.Fatalf("daily pool: %v", err)
 	}
-	if len(pool) != 20 {
-		t.Fatalf("want 20 pool cards after upgrade, got %d", len(pool))
+	if len(pool) != presetCardCount {
+		t.Fatalf("want %d pool cards, got %d", presetCardCount, len(pool))
 	}
-	n, err := r.CardCount(ctx)
+	for i, entry := range pool {
+		if int(entry.Seq) != i+1 {
+			t.Fatalf("pool seq[%d] = %d, want %d", i, entry.Seq, i+1)
+		}
+		card, err := r.GetCardByID(ctx, entry.CardID)
+		if err != nil {
+			t.Fatalf("get card %d: %v", entry.CardID, err)
+		}
+		if want := int32(101 + i); card.CardNo != want {
+			t.Fatalf("pool[%d] card_no = %d, want %d", i, card.CardNo, want)
+		}
+		if card.Status != domain.CardPublished {
+			t.Fatalf("pool[%d] card %d status = %s, want published", i, card.CardNo, card.Status)
+		}
+	}
+	if n, err := r.CardCount(ctx); err != nil || n != presetCardCount {
+		t.Fatalf("want %d cards, got %d (err=%v)", presetCardCount, n, err)
+	}
+}
+
+// 旧版默认卡（NO.039–061）与用户的抽卡/阅读/收藏记录一起下线，用户本身保留。
+func TestLoadReplacesLegacyPreset(t *testing.T) {
+	r := newSeedRepo(t)
+	ctx := context.Background()
+	const bizDate = "2026-12-05"
+
+	legacyID, err := r.SeedCard(store.SeedCard{
+		CardNo: 42, Status: domain.CardApproved, Grade: domain.GradeVerified,
+		Title: "旧版卡", Summary: "旧版摘要", Discipline: "认知科学",
+		ReadingMinutes: 3, Verifier: "知乎专业编辑部", SourceCount: 1,
+	})
 	if err != nil {
-		t.Fatalf("card count: %v", err)
+		t.Fatalf("seed legacy card: %v", err)
 	}
-	if n != 23 {
-		t.Fatalf("want 23 cards (20 today + 3 history), got %d", n)
+	if err := r.PutPoolEntry(ctx, bizDate, 1, legacyID, 1); err != nil {
+		t.Fatalf("pool legacy card: %v", err)
 	}
-	if _, err := r.GetCard(ctx, 39); err != nil {
-		t.Fatalf("historical card 39 should stay readable: %v", err)
+	if _, err := r.PublishPool(ctx, bizDate); err != nil {
+		t.Fatalf("publish legacy pool: %v", err)
+	}
+	u, err := r.CreateGuest(ctx, "legacy-reader")
+	if err != nil {
+		t.Fatalf("create guest: %v", err)
+	}
+	if _, err := r.InsertDraw(ctx, u.ID, bizDate, legacyID, 1, time.Now(), "h5"); err != nil {
+		t.Fatalf("insert legacy draw: %v", err)
+	}
+	if err := r.RecordRead(ctx, u.ID, legacyID, bizDate, time.Now()); err != nil {
+		t.Fatalf("record legacy read: %v", err)
+	}
+	if _, err := r.ToggleCollection(ctx, u.ID, legacyID); err != nil {
+		t.Fatalf("collect legacy card: %v", err)
+	}
+
+	if err := Load(ctx, r, bizDate); err != nil {
+		t.Fatalf("load: %v", err)
+	}
+
+	if _, err := r.GetCard(ctx, 42); !errors.Is(err, domain.ErrCardNotFound) {
+		t.Fatalf("legacy card should be gone, got %v", err)
+	}
+	if n, err := r.CardCount(ctx); err != nil || n != presetCardCount {
+		t.Fatalf("want %d cards after prune, got %d (err=%v)", presetCardCount, n, err)
+	}
+	draws, err := r.UserDrawsByDate(ctx, u.ID, bizDate)
+	if err != nil {
+		t.Fatalf("user draws: %v", err)
+	}
+	if len(draws) != 0 {
+		t.Fatalf("legacy draws should be pruned, got %d", len(draws))
+	}
+	reads, err := r.ReadCardIDs(ctx, u.ID)
+	if err != nil {
+		t.Fatalf("read ids: %v", err)
+	}
+	if len(reads) != 0 {
+		t.Fatalf("legacy reads should be pruned, got %d", len(reads))
+	}
+	if collected, err := r.IsCollected(ctx, u.ID, legacyID); err != nil || collected {
+		t.Fatalf("legacy collection should be pruned, got %v (err=%v)", collected, err)
+	}
+	if _, err := r.GetUser(ctx, u.ID); err != nil {
+		t.Fatalf("user should be kept: %v", err)
+	}
+}
+
+// 区间外的卡（未来编排生成卡）不能因为清理旧预置而被误删。
+func TestLoadKeepsCardsOutsideLegacyRange(t *testing.T) {
+	r := newSeedRepo(t)
+	ctx := context.Background()
+	const bizDate = "2026-12-05"
+
+	curatedID, err := r.SeedCard(store.SeedCard{
+		CardNo: 116, Status: domain.CardPublished, Grade: domain.GradeConsensus,
+		Title: "后续编排卡", Summary: "摘要", Discipline: "生物学",
+		ReadingMinutes: 3, Verifier: "编排", SourceCount: 1,
+	})
+	if err != nil {
+		t.Fatalf("seed curated card: %v", err)
+	}
+	u, err := r.CreateGuest(ctx, "curated-reader")
+	if err != nil {
+		t.Fatalf("create guest: %v", err)
+	}
+	if _, err := r.InsertDraw(ctx, u.ID, bizDate, curatedID, 1, time.Now(), "h5"); err != nil {
+		t.Fatalf("insert curated draw: %v", err)
+	}
+
+	if err := Load(ctx, r, bizDate); err != nil {
+		t.Fatalf("load: %v", err)
+	}
+
+	if _, err := r.GetCard(ctx, 116); err != nil {
+		t.Fatalf("curated card 116 should be kept: %v", err)
+	}
+	draws, err := r.UserDrawsByDate(ctx, u.ID, bizDate)
+	if err != nil || len(draws) != 1 {
+		t.Fatalf("curated draw should be kept, got %d (err=%v)", len(draws), err)
+	}
+}
+
+// 池被改成其他顺序时仍然拒绝覆盖，且不会先清掉旧卡再失败。
+func TestLoadRefusesConflictingPresetPool(t *testing.T) {
+	r := newSeedRepo(t)
+	ctx := context.Background()
+	const bizDate = "2026-12-05"
+	stories := loadStories(t)
+	// 故意把 102 放 seq 1、101 放 seq 2：顺序与预置内容不一致。
+	for _, placement := range []struct {
+		idx int
+		seq int16
+	}{{1, 1}, {0, 2}} {
+		spec := stories[placement.idx]
+		id, err := insertStory(r, spec)
+		if err != nil {
+			t.Fatalf("insert preset card %d: %v", spec.CardNo, err)
+		}
+		if err := r.PutPoolEntry(ctx, bizDate, placement.seq, id, 1); err != nil {
+			t.Fatalf("pool card %d: %v", spec.CardNo, err)
+		}
+	}
+	if _, err := r.PublishPool(ctx, bizDate); err != nil {
+		t.Fatalf("publish: %v", err)
+	}
+
+	err := Load(ctx, r, bizDate)
+	if err == nil || !strings.Contains(err.Error(), "已有其他编排") {
+		t.Fatalf("want conflicting-pool error, got %v", err)
+	}
+	if n, _ := r.CardCount(ctx); n != 2 {
+		t.Fatalf("conflict must not seed anything, cards = %d", n)
+	}
+}
+
+// seed 中断后留下的前缀池可以在重启时补齐，而不是报「已有其他编排」。
+func TestLoadRepairsPartialPresetPool(t *testing.T) {
+	r := newSeedRepo(t)
+	ctx := context.Background()
+	const bizDate = "2026-12-05"
+	stories := loadStories(t)
+	for i := 0; i < 3; i++ {
+		id, err := insertStory(r, stories[i])
+		if err != nil {
+			t.Fatalf("insert preset card %d: %v", stories[i].CardNo, err)
+		}
+		if err := r.PutPoolEntry(ctx, bizDate, int16(i+1), id, 1); err != nil {
+			t.Fatalf("pool card %d: %v", stories[i].CardNo, err)
+		}
+	}
+	if _, err := r.PublishPool(ctx, bizDate); err != nil {
+		t.Fatalf("publish: %v", err)
+	}
+
+	if err := Load(ctx, r, bizDate); err != nil {
+		t.Fatalf("load should repair partial pool: %v", err)
+	}
+	pool, err := r.DailyPool(ctx, bizDate)
+	if err != nil {
+		t.Fatalf("daily pool: %v", err)
+	}
+	if len(pool) != presetCardCount {
+		t.Fatalf("want %d pool cards after repair, got %d", presetCardCount, len(pool))
 	}
 }

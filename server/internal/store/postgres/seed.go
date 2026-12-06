@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/afine907/zhihu-exploration-card/server/internal/domain"
 	"github.com/afine907/zhihu-exploration-card/server/internal/store"
@@ -81,6 +82,81 @@ func (r *Repo) CardCount(ctx context.Context) (int, error) {
 func (r *Repo) SetCardStatus(ctx context.Context, cardID int64, s domain.CardStatus) error {
 	_, err := r.db.ExecContext(ctx, `UPDATE cards SET status=$1 WHERE id=$2`, string(s), cardID)
 	return err
+}
+
+// PruneLegacyPreset 下线旧版预置内容：删卡之前必须先删掉所有引用 cards(id)
+// 且没有级联的外键行（daily_pool / user_card_draws / user_card_reads / draw_requests），
+// 以及按 card_id / block_id 关联、没有外键的投票、收藏、阅读进度与选项计数。
+// 整段在一个事务里执行，失败全回滚；users / sessions / zhihu_accounts 不碰。
+func (r *Repo) PruneLegacyPreset(ctx context.Context, minNo, maxNo int32) (res store.PruneResult, err error) {
+	if minNo > maxNo {
+		return res, fmt.Errorf("区间非法: %d..%d", minNo, maxNo)
+	}
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return res, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	if err := tx.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM cards WHERE card_no BETWEEN $1 AND $2`, minNo, maxNo).Scan(&res.Cards); err != nil {
+		return res, err
+	}
+	if res.Cards == 0 {
+		return res, nil
+	}
+
+	// 每步单独一条语句，避免 data-modifying CTE 之间看不到彼此的删除结果。
+	steps := []struct {
+		name string
+		sql  string
+		dst  *int64
+	}{
+		{"draw_requests", `DELETE FROM draw_requests WHERE draw_id IN (
+			SELECT d.id FROM user_card_draws d JOIN cards c ON c.id = d.card_id
+			 WHERE c.card_no BETWEEN $1 AND $2)`, nil},
+		{"draws", `DELETE FROM user_card_draws WHERE card_id IN (
+			SELECT id FROM cards WHERE card_no BETWEEN $1 AND $2)`, &res.Draws},
+		{"reads", `DELETE FROM user_card_reads WHERE card_id IN (
+			SELECT id FROM cards WHERE card_no BETWEEN $1 AND $2)`, &res.Reads},
+		{"polls", `DELETE FROM user_card_polls WHERE card_id IN (
+			SELECT id FROM cards WHERE card_no BETWEEN $1 AND $2)`, &res.Polls},
+		{"progress", `DELETE FROM reading_progress WHERE card_id IN (
+			SELECT id FROM cards WHERE card_no BETWEEN $1 AND $2)`, &res.Progress},
+		{"collections", `DELETE FROM user_card_collections WHERE card_id IN (
+			SELECT id FROM cards WHERE card_no BETWEEN $1 AND $2)`, &res.Collections},
+		{"poll_counters", `DELETE FROM poll_option_counters WHERE block_id IN (
+			SELECT b.id FROM card_blocks b JOIN cards c ON c.id = b.card_id
+			 WHERE c.card_no BETWEEN $1 AND $2)`, nil},
+		{"pool", `DELETE FROM daily_pool WHERE card_id IN (
+			SELECT id FROM cards WHERE card_no BETWEEN $1 AND $2)`, nil},
+		// 旧卡一旦删除，重放响应里仍会带出已不存在的卡号；清掉短暂的幂等缓存窗口。
+		{"idem", `DELETE FROM idempotency_records`, nil},
+	}
+	for _, step := range steps {
+		var args []any // idem 一步没有占位符，传参会被 pgx 拒绝
+		if step.name != "idem" {
+			args = []any{minNo, maxNo}
+		}
+		out, err := tx.ExecContext(ctx, step.sql, args...)
+		if err != nil {
+			return res, fmt.Errorf("prune %s: %w", step.name, err)
+		}
+		if step.dst != nil {
+			n, _ := out.RowsAffected()
+			*step.dst = n
+		}
+	}
+	// 评论随卡片级联删除，删除前先统计，供日志与测试断言。
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM card_comments WHERE card_id IN (
+		SELECT id FROM cards WHERE card_no BETWEEN $1 AND $2)`, minNo, maxNo).Scan(&res.Comments); err != nil {
+		return res, err
+	}
+	if _, err := tx.ExecContext(ctx,
+		`DELETE FROM cards WHERE card_no BETWEEN $1 AND $2`, minNo, maxNo); err != nil {
+		return res, fmt.Errorf("prune cards: %w", err)
+	}
+	return res, tx.Commit()
 }
 
 var _ = domain.CardDraft
