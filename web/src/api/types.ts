@@ -161,6 +161,8 @@ export interface TrajectoryResult {
     maxPct: number
   }[]
   nextCursor: number | null
+  /** 是否还有下一页；后端按 limit+1 探测，前端只据此显示「加载更多」 */
+  hasMore: boolean
   guestNotice?: string
 }
 

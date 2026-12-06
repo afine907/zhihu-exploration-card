@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { api, ApiError } from '../../api/client'
@@ -32,6 +32,12 @@ describe('杂志阅读页', () => {
     expect(screen.queryByText(/图解演绎/)).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /署名原文/ })).toHaveAttribute('href', 'https://www.zhihu.com/question/1')
     expect(screen.getByRole('link', { name: /跳过/ })).toHaveAttribute('href', '#story-start')
+    // 封面按多分辨率切换，宽高保留避免 CLS，首屏 eager 加载
+    const cover = screen.getByAltText('深海封面')
+    expect(cover).toHaveAttribute('srcset', '/illustrations/01/cover-480.webp 480w, /illustrations/01/cover-960.webp 960w, /illustrations/01/cover.webp 1600w')
+    expect(cover).toHaveAttribute('sizes', '(max-width: 1024px) 100vw, 720px')
+    expect(cover).toHaveAttribute('loading', 'eager')
+    expect(cover).toHaveAttribute('decoding', 'async')
     await userEvent.click(screen.getByRole('button', { name: '收起返回今日探索卡' }))
     expect(screen.getByText('今日页面')).toBeInTheDocument()
     expect(api.collect).not.toHaveBeenCalled()
@@ -63,6 +69,15 @@ describe('杂志阅读页', () => {
     expect(await screen.findByText(/收藏需要先绑定知乎账号/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '收藏' })).toHaveAttribute('aria-pressed', 'false')
   })
+  it('评论与正文并行加载：正文未返回时评论已挂载', async () => {
+    let resolveCard!: (value: CardDetail) => void
+    vi.mocked(api.card).mockImplementation(() => new Promise<CardDetail>((resolve) => { resolveCard = resolve }))
+    read()
+    expect(await screen.findByText('还没有评论。第一个新问题，可能就从你开始。')).toBeInTheDocument()
+    expect(api.comments).toHaveBeenCalled()
+    await act(async () => { resolveCard(card) })
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('柔软的生存术')
+  })
   it('未解锁时不给正文，并提供回今日入口', async () => {
     vi.mocked(api.card).mockRejectedValue(new ApiError(40302, '未解锁', 403))
     read()
@@ -91,7 +106,7 @@ describe('我的轨迹', () => {
     vi.mocked(api.trajectory).mockResolvedValue({ stats: { cardsRead: 0, disciplines: 0, streakDays: 1, totalDrawn: 2, preferredGrades: [] }, timeline: [
       { cardNo: 101, cardNoLabel: 'NO. 101', bizDate: '2026-12-05', title: '收藏的鱼', grade: 'consensus', gradeLabel: '共识', maxPct: 0, isCollected: true },
       { cardNo: 102, cardNoLabel: 'NO. 102', bizDate: '2026-12-05', title: '未收藏的企鹅', grade: 'consensus', gradeLabel: '共识', maxPct: 0, isCollected: false },
-    ], nextCursor: null })
+    ], nextCursor: null, hasMore: false })
     render(<MemoryRouter><TrajectoryPage /></MemoryRouter>)
     expect(await screen.findByText('未收藏的企鹅')).toBeInTheDocument()
     expect(screen.getAllByLabelText('已收藏')).toHaveLength(1)
@@ -100,5 +115,29 @@ describe('我的轨迹', () => {
     expect(screen.getByText('收藏的鱼')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /只看收藏/ }))
     await waitFor(() => expect(screen.getByText('未收藏的企鹅')).toBeInTheDocument())
+  })
+
+  it('加载更多按 nextCursor 追加去重、不清空已加载项，统计始终取后端全量', async () => {
+    const stats = { cardsRead: 99, disciplines: 7, streakDays: 3, totalDrawn: 120, preferredGrades: [] }
+    vi.mocked(api.trajectory)
+      .mockResolvedValueOnce({ stats, timeline: [
+        { cardNo: 101, cardNoLabel: 'NO. 101', bizDate: '2026-12-05', title: '第一页的鱼', grade: 'consensus', gradeLabel: '共识', maxPct: 0, isCollected: false },
+        { cardNo: 102, cardNoLabel: 'NO. 102', bizDate: '2026-12-05', title: '第一页的企鹅', grade: 'consensus', gradeLabel: '共识', maxPct: 0, isCollected: false },
+      ], nextCursor: 100, hasMore: true })
+      .mockResolvedValueOnce({ stats, timeline: [
+        { cardNo: 103, cardNoLabel: 'NO. 103', bizDate: '2026-12-04', title: '第二页的鲸鱼', grade: 'consensus', gradeLabel: '共识', maxPct: 0, isCollected: false },
+        { cardNo: 102, cardNoLabel: 'NO. 102', bizDate: '2026-12-05', title: '第一页的企鹅', grade: 'consensus', gradeLabel: '共识', maxPct: 0, isCollected: false },
+      ], nextCursor: null, hasMore: false })
+    render(<MemoryRouter><TrajectoryPage /></MemoryRouter>)
+    expect(await screen.findByText('第一页的鱼')).toBeInTheDocument()
+    expect(screen.getByText('99')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '加载更多' }))
+    expect(await screen.findByText('第二页的鲸鱼')).toBeInTheDocument()
+    // 不清空已加载项，重复 cardNo 不重复追加
+    expect(screen.getByText('第一页的鱼')).toBeInTheDocument()
+    expect(screen.getAllByText('第一页的企鹅')).toHaveLength(1)
+    expect(screen.getByText('99')).toBeInTheDocument()
+    expect(api.trajectory).toHaveBeenLastCalledWith(100, 20, expect.anything())
+    await waitFor(() => expect(screen.queryByRole('button', { name: '加载更多' })).not.toBeInTheDocument())
   })
 })
