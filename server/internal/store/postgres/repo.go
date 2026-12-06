@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -54,9 +55,35 @@ func ConfigFromEnv() Config {
 		Password: os.Getenv("PGPASSWORD"),
 		DBName:   envDefault("PGDATABASE", "exploration"),
 		SSLMode:  envDefault("PGSSLMODE", "disable"),
-		MaxOpen:  20,
-		MaxIdle:  10,
+		// 连接池可配：云上实例的连接数上限差异很大，硬编码容易在扩容时踩坑。
+		MaxOpen: envInt("PG_MAX_OPEN", 20),
+		MaxIdle: envInt("PG_MAX_IDLE", 10),
+		// 生命周期必须有默认值：0 表示永不回收，云 NAT/LB 的空闲断连会让连接池
+		// 长期持有已失效的 TCP 连接，表现为随机的 500。
+		ConnMaxLife: envDuration("PG_CONN_MAX_LIFE", 30*time.Minute),
 	}
+}
+
+// envInt 读整数环境变量，非法值回退默认值（启动期不因配置格式失败）。
+func envInt(k string, def int) int {
+	if v := os.Getenv(k); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n >= 0 {
+			return n
+		}
+		log.Printf("postgres: 环境变量 %s=%q 非法，回退默认值 %d", k, v, def)
+	}
+	return def
+}
+
+// envDuration 读时长环境变量（如 30m、90s）。
+func envDuration(k string, def time.Duration) time.Duration {
+	if v := os.Getenv(k); v != "" {
+		if d, err := time.ParseDuration(v); err == nil && d >= 0 {
+			return d
+		}
+		log.Printf("postgres: 环境变量 %s=%q 非法，回退默认值 %s", k, v, def)
+	}
+	return def
 }
 
 func envDefault(k, def string) string {
@@ -101,6 +128,10 @@ func New(cfg Config) (*Repo, error) {
 		db.SetMaxIdleConns(cfg.MaxIdle)
 	}
 	db.SetConnMaxLifetime(cfg.ConnMaxLife)
+	if cfg.ConnMaxLife > 0 {
+		// 空闲连接也按同一尺度回收，避免池里长期趴着一批 stale 连接。
+		db.SetConnMaxIdleTime(cfg.ConnMaxLife)
+	}
 
 	r := &Repo{db: db}
 	if err := r.Ping(context.Background()); err != nil {
@@ -139,11 +170,35 @@ func (r *Repo) Close() error { return r.db.Close() }
 
 func (r *Repo) DB() *sql.DB { return r.db }
 
+// migrate 建表 + 应用轻量迁移。
+//
+// 为什么必须加锁：滚动发布时两个副本会同时启动，schema 里几十条
+// CREATE TABLE/INDEX IF NOT EXISTS 都要拿 DDL 锁，无条件并发执行会让后到的
+// 副本长时间等待，WaitReady 超时后启动失败。advisory lock 让迁移严格串行，
+// 并带上 60s deadline，避免真出问题时无限挂起。
 func (r *Repo) migrate(ctx context.Context) error {
-	if _, err := r.db.ExecContext(ctx, schema); err != nil {
+	lockCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	defer cancel()
+
+	conn, err := r.db.Conn(lockCtx)
+	if err != nil {
 		return err
 	}
-	return r.applyMigrations(ctx)
+	defer conn.Close()
+
+	const lockKey = "ec_migrate"
+	if _, err := conn.ExecContext(lockCtx, `SELECT pg_advisory_lock(hashtext($1))`, lockKey); err != nil {
+		return err
+	}
+	defer func() {
+		// 解锁必须用独立 context：调用方的 ctx 可能已经超时/取消。
+		_, _ = conn.ExecContext(context.Background(), `SELECT pg_advisory_unlock(hashtext($1))`, lockKey)
+	}()
+
+	if _, err := conn.ExecContext(lockCtx, schema); err != nil {
+		return err
+	}
+	return r.applyMigrations(lockCtx)
 }
 
 // applyMigrations 幂等的轻量迁移：记录已执行版本，重复启动不报错。
@@ -305,6 +360,8 @@ CREATE TABLE IF NOT EXISTS user_card_draws (
 );
 CREATE INDEX IF NOT EXISTS idx_draws_user_date ON user_card_draws(user_id, biz_date);
 CREATE INDEX IF NOT EXISTS idx_draws_user_time ON user_card_draws(user_id, biz_date DESC, drawn_at DESC);
+-- 轨迹分页按 (user_id, id DESC) 翻页；没有这条索引时 PG 会先按 user_id 过滤再内存排序。
+CREATE INDEX IF NOT EXISTS idx_draws_user_id_id ON user_card_draws(user_id, id DESC);
 
 
 CREATE TABLE IF NOT EXISTS user_card_reads (

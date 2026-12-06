@@ -47,15 +47,18 @@ async function request<T>(
   path: string,
   init: RequestInit & { idemKey?: string } = {},
 ): Promise<T> {
-  const headers = new Headers(init.headers)
+  const { idemKey, ...rest } = init
+  const headers = new Headers(rest.headers)
   headers.set('Content-Type', 'application/json')
   headers.set('X-Client', 'web')
-  if (init.idemKey) headers.set('Idempotency-Key', init.idemKey)
+  if (idemKey) headers.set('Idempotency-Key', idemKey)
 
   const res = await fetch(BASE + path, {
-    ...init,
+    ...rest,
     headers,
     credentials: 'include',
+    // 调用方传入可中止的 signal（如切筛选/切页时 abort 上一次请求）
+    signal: rest.signal,
   })
 
   let body: Envelope<T> | null = null
@@ -109,25 +112,26 @@ export const api = {
       idemKey: newIdempotencyKey(),
     }),
 
-  today: () => request<TodayView>('/today'),
+  today: (signal?: AbortSignal) => request<TodayView>('/today', { signal }),
 
   draw: (idemKey: string) =>
     request<TodayView>('/today/draw', { method: 'POST', body: JSON.stringify({ client: 'h5' }), idemKey }),
 
-  card: (cardNo: number) => request<CardDetail>(`/cards/${cardNo}`),
-  openReading: (cardNo: number) => request<CardDetail>(`/cards/${cardNo}/read`, {method: 'POST',body: '{}',idemKey: newIdempotencyKey()}),
+  card: (cardNo: number, signal?: AbortSignal) => request<CardDetail>(`/cards/${cardNo}`, { signal }),
+  openReading: (cardNo: number, signal?: AbortSignal) => request<CardDetail>(`/cards/${cardNo}/read`, { method: 'POST', body: '{}', idemKey: newIdempotencyKey(), signal }),
 
-  comments: (cardNo: number, cursor?: number | null) => request<CommentsView>(`/cards/${cardNo}/comments${cursor ? `?cursor=${cursor}` : ''}`),
+  comments: (cardNo: number, cursor?: number | null, signal?: AbortSignal) =>
+    request<CommentsView>(`/cards/${cardNo}/comments${cursor ? `?cursor=${cursor}` : ''}`, { signal }),
   postComment: (cardNo: number, body: string, idemKey: string) => request<CardComment>(`/cards/${cardNo}/comments`, {
     method: 'POST', body: JSON.stringify({ body }), idemKey,
   }),
 
-  library: (params: { grades?: string[]; cursor?: number | null; limit?: number } = {}) => {
+  library: (params: { grades?: string[]; cursor?: number | null; limit?: number } = {}, signal?: AbortSignal) => {
     const q = new URLSearchParams()
     for (const g of params.grades ?? []) q.append('grade', g)
     if (params.cursor) q.set('cursor', String(params.cursor))
     q.set('limit', String(params.limit ?? 20))
-    return request<LibraryResult>(`/cards?${q.toString()}`)
+    return request<LibraryResult>(`/cards?${q.toString()}`, { signal })
   },
 
   vote: (cardNo: number, blockId: number, optionKey: string) =>
@@ -151,5 +155,10 @@ export const api = {
       idemKey: newIdempotencyKey(),
     }),
 
-  trajectory: () => request<TrajectoryResult>('/trajectory'),
+  trajectory: (cursor?: number | null, limit = 20, signal?: AbortSignal) => {
+    const q = new URLSearchParams()
+    q.set('limit', String(limit))
+    if (cursor !== undefined && cursor !== null) q.set('cursor', String(cursor))
+    return request<TrajectoryResult>(`/trajectory?${q.toString()}`, { signal })
+  },
 }

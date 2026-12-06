@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"sync"
+	"time"
 )
 
 // IdemStore 幂等记录端口。
@@ -21,26 +22,52 @@ type IdemStore interface {
 
 // ---------- 内存实现（单机 / 测试）----------
 
+// memIdemTTL 进程内幂等记录保留时长。幂等键只在一次点击的重试窗口内有意义，
+// 24 小时足以覆盖网络重试，同时避免单机长期运行时 map 只增不减。
+const memIdemTTL = 24 * time.Hour
+
+// memIdemEntry 带过期时间；过期后 Lookup 视为未命中（与 Redis/PG 的 TTL 语义一致）。
+type memIdemEntry struct {
+	raw       []byte
+	expiresAt time.Time
+}
+
 type memIdemStore struct {
-	mu   sync.Mutex
-	data map[string][]byte
+	mu    sync.Mutex
+	data  map[string]memIdemEntry
+	now   func() time.Time
+	saves uint64
 }
 
 // NewMemIdemStore 进程内幂等表。
 func NewMemIdemStore() IdemStore {
-	return &memIdemStore{data: make(map[string][]byte)}
+	return &memIdemStore{data: make(map[string]memIdemEntry), now: time.Now}
 }
 
 func idemKey(userID int64, key string) string { return itoa64(userID) + ":" + key }
 
+// pruneLocked 删除所有过期记录；调用方需持有锁。
+func (s *memIdemStore) pruneLocked(now time.Time) {
+	for key, entry := range s.data {
+		if !now.Before(entry.expiresAt) {
+			delete(s.data, key)
+		}
+	}
+}
+
 func (s *memIdemStore) Lookup(_ context.Context, userID int64, key string) (*View, bool, error) {
+	now := s.now()
 	s.mu.Lock()
-	raw, ok := s.data[idemKey(userID, key)]
+	entry, ok := s.data[idemKey(userID, key)]
+	if ok && !now.Before(entry.expiresAt) {
+		delete(s.data, idemKey(userID, key))
+		ok = false
+	}
 	s.mu.Unlock()
 	if !ok {
 		return nil, false, nil
 	}
-	return decodeView(raw, true)
+	return decodeView(entry.raw, true)
 }
 
 func (s *memIdemStore) Save(_ context.Context, userID int64, key string, v *View) error {
@@ -48,8 +75,14 @@ func (s *memIdemStore) Save(_ context.Context, userID int64, key string, v *View
 	if err != nil {
 		return err
 	}
+	now := s.now()
 	s.mu.Lock()
-	s.data[idemKey(userID, key)] = raw
+	s.data[idemKey(userID, key)] = memIdemEntry{raw: raw, expiresAt: now.Add(memIdemTTL)}
+	s.saves++
+	// 每 256 次写入顺带清理，避免只被写过一次的 key 永久占内存。
+	if s.saves%256 == 0 {
+		s.pruneLocked(now)
+	}
 	s.mu.Unlock()
 	return nil
 }

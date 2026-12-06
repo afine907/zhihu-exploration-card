@@ -2,7 +2,8 @@ import { motion } from 'motion/react'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { DrawnCard } from '../api/types'
 import { GradeBadge } from './GradeBadge'
-import { illustrationPath } from '../lib/editorial'
+import { coverSrcSet, illustrationPath } from '../lib/editorial'
+import { CARD_FACE_COVER_SIZES } from '../lib/cover'
 import { useI18n } from '../lib/i18n'
 import { useReducedMotion } from '../features/today/useReducedMotion'
 
@@ -81,7 +82,7 @@ export function CardFace({ card, onOpen, className = '', reveal = true, decorati
     <div className="editorial-face-meta"><span>{card.cardNoLabel}</span><GradeBadge grade={card.grade} /></div>
     <button type="button" className="editorial-face-open" disabled={!onOpen} aria-label={`${card.cardNoLabel} ${card.title}，${t('轻触展开阅读')}`}
       onClick={(event) => { setOpening(true); onOpen?.(event.currentTarget.closest('article')?.getBoundingClientRect() ?? event.currentTarget.getBoundingClientRect()) }}>
-      {cover && <div className="editorial-face-image" style={frameStyle}><img src={cover} alt={card.editorial?.coverAlt ?? ''} width="941" height="1672" /></div>}
+      {cover && <div className="editorial-face-image" style={frameStyle}><img src={cover} srcSet={coverSrcSet(cover)} sizes={CARD_FACE_COVER_SIZES} decoding="async" alt={card.editorial?.coverAlt ?? ''} width="941" height="1672" /></div>}
       <div className="editorial-face-title"><p>{card.discipline}</p><h2>{card.title}</h2><span className="editorial-face-open-hint">
         <svg ref={indicator} data-expand-indicator viewBox="0 0 48 44" width="40" height="36" fill="currentColor" aria-hidden="true">
           <circle cx="24" cy="3.5" r="1.2" opacity=".25" /><circle cx="24" cy="11.5" r="1.8" opacity=".5" /><circle cx="24" cy="20.5" r="2.7" opacity=".85" />
@@ -134,7 +135,17 @@ export function CardBack({
         className,
       ].join(' ')}
     >
-      <img className="editorial-back-image" src="/illustrations/card-back.webp" alt="" width="1070" height="1470" />
+      {/* 卡背用 640w 单档：显示宽度约 264 CSS px（DPR2 ≈ 528 设备像素），
+          源图 96 KB 在今天页是 LCP 候选，换成 640w 后只有 13 KB。
+          与 .poker-card-back 的 CSS 背景共用同一个 URL，只下载一次。 */}
+      <img
+        className="editorial-back-image"
+        src="/illustrations/card-back-640.webp"
+        alt=""
+        width="1070"
+        height="1470"
+        decoding="async"
+      />
       <div className="editorial-back-meta"><span>{cardNoLabel}</span><span>{brandMark}</span></div>
       <div className="editorial-back-hint"><span>{t('探索卡 · 今日牌堆')}</span><br /><span>{t('轻触或点击下方按钮翻开')}</span></div>
     </div>

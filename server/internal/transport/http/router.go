@@ -85,7 +85,8 @@ func NewRouter(d Deps) *gin.Engine {
 	}
 
 	r := gin.New()
-	r.Use(gin.Recovery(), traceMW())
+	// gzip 放在最外层：Recovery 兜底写的 500 也能走压缩路径；探针与静态资源同样受益。
+	r.Use(gzipMW(), gin.Recovery(), traceMW())
 
 	// 存活探针：只表达进程活着，不碰依赖，避免依赖抖动引发无谓重启。
 	r.GET("/healthz", func(c *gin.Context) { ok(c, map[string]any{"status": "up"}) })
@@ -105,6 +106,9 @@ func NewRouter(d Deps) *gin.Engine {
 	})
 
 	v1 := r.Group("/api/v1")
+	// 业务接口统一预算：请求超时 + 写接口请求体上限。
+	// 只挂在 API 分组，/healthz、/readyz 与静态资源不受影响。
+	v1.Use(timeoutMW(requestTimeoutFromEnv()), bodyLimitMW(maxBodyBytesFromEnv()))
 
 	// 公开：建立会话
 	// 同源校验的允许来源在生产必须显式配置：Nginx 反代后 Origin 是站点域名，

@@ -24,12 +24,25 @@ async function sample(page){
   const start = performance.now()
   const card = document.querySelector('.card-scene')
   const originalY = card.getBoundingClientRect().y
-  const motion = window.__drawMotion = { originalY, minY: originalY, flipped: false, fanned: false, frontAtBurst: 0 }
+  const motion = window.__drawMotion = { originalY, minY: originalY, flipped: false, fanned: false, frontAtBurst: 0, plannedTurns: 0, maskedTurns: 0 }
+  let maskFacing = false
   function frame() {
    const front = card.querySelector('.card-3d')
    motion.minY = Math.min(motion.minY, card.getBoundingClientRect().y)
    motion.flipped ||= front.classList.contains('is-drawing')
    motion.fanned ||= Boolean(document.querySelector('.deck-is-fanning'))
+   const matrix = new DOMMatrixReadOnly(getComputedStyle(front).transform)
+   const mask = front.querySelector('.card-spin-cover')
+   if (!motion.plannedTurns && mask) {
+    const keyframes = front.getAnimations().find(a => a.animationName === 'cardDrawFlip')?.effect?.getKeyframes()
+    if (keyframes?.length === 3) {
+     const angle = frame => Number(frame.transform.match(/rotateY\((\d+)deg\)/)?.[1])
+     motion.plannedTurns = (angle(keyframes[1]) - angle(keyframes[0])) / 360
+    }
+   }
+   const nowFacing = Boolean(mask) && getComputedStyle(mask).opacity === '1' && matrix.m11 > 0
+   if (nowFacing && !maskFacing) motion.maskedTurns++
+   maskFacing = nowFacing
    const dust = document.querySelector('[data-testid="stardust-celebration"]')
    if (dust && !motion.frontAtBurst) {
     motion.frontAtBurst = new DOMMatrixReadOnly(getComputedStyle(front).transform).m11
@@ -41,6 +54,8 @@ async function sample(page){
 }
 function assertReveal(motion, label) {
  assert.ok(motion.flipped && motion.fanned, `${label}: stack fans behind the 3D flip`)
+ assert.equal(motion.plannedTurns,3,`${label}: card turns three times with its cover hidden`)
+ assert.ok(motion.maskedTurns >= 2,`${label}: the spinning card shows its back through multiple rotations`)
  assert.ok(motion.originalY - motion.minY < 24, `${label}: front card flips in place`)
  assert.ok(motion.frontAtBurst >= .94, `${label}: stardust starts as the front comes into view`)
 }
@@ -53,7 +68,6 @@ try {
   await page.waitForTimeout(500);await sample(page)
   await page.getByRole('button',{name:'抽今日卡',exact:true}).evaluate(b=>{b.click();b.click()})
   await page.locator('.deck-is-fanning').first().waitFor()
-  await page.screenshot({path:path.join(output,`${name}-02-flip.png`)})
   await page.getByTestId('stardust-celebration').waitFor()
   await page.waitForTimeout(320);await page.screenshot({path:path.join(output,`${name}-03-stardust.png`)})
   await page.waitForFunction(() => {
@@ -83,7 +97,7 @@ try {
   const scroller=page.locator('[data-reading-scroll]')
   await scroller.evaluate(e=>e.scrollTop=document.querySelector('#story-start').offsetTop)
   await page.waitForTimeout(400)
-  if(viewport.width<1024){
+  if(viewport.width<1024 && await page.locator('.editorial-comic-track').count()){
    const track=page.locator('.editorial-comic-track');await track.evaluate(e=>e.scrollTo({left:e.clientWidth,behavior:'instant'}));await page.waitForTimeout(350)
   }
   await page.screenshot({path:path.join(output,`${name}-06-story.png`)})

@@ -197,27 +197,34 @@ func (s *Svc) view(ctx context.Context, userID int64, justCardID int64, replay b
 		}
 	}
 
-	collected := map[int64]bool{}
-	progress := map[int64]domain.ReadingProgress{}
+	// 收藏与阅读进度合并成一次查询；卡与 block 各一次批量查询。
+	// 改前每张卡 2 次往返（抽满 20 张约 45 次 SQL），改后固定 6 次。
+	var states map[int64]store.UserCardState
 	if v.DrawnCount > 0 {
-		colls, err := s.repo.Collections(ctx, userID)
-		if err != nil {
-			return nil, err
-		}
-		for _, c := range colls {
-			collected[c.CardID] = true
-		}
-		progress, err = s.repo.ProgressByUser(ctx, userID)
+		states, err = s.repo.UserCardState(ctx, userID)
 		if err != nil {
 			return nil, err
 		}
 	}
+	cardIDs := make([]int64, 0, len(draws))
+	for _, d := range draws {
+		cardIDs = append(cardIDs, d.CardID)
+	}
+	cards, err := s.repo.GetCardsByIDs(ctx, cardIDs)
+	if err != nil {
+		return nil, err
+	}
+	blocksByCard, err := s.repo.BlocksByCardIDs(ctx, cardIDs)
+	if err != nil {
+		return nil, err
+	}
 
 	for i, d := range draws {
-		card, err := s.repo.GetCardByID(ctx, d.CardID)
-		if err != nil {
+		card := cards[d.CardID]
+		if card == nil {
 			continue // 卡被物理删除时跳过，不让单个坏数据阻断整页
 		}
+		st := states[card.ID]
 		dc := DrawnCard{
 			CardNo:         card.CardNo,
 			CardNoLabel:    card.CardNoLabel(),
@@ -233,17 +240,13 @@ func (s *Svc) view(ctx context.Context, userID int64, justCardID int64, replay b
 			Verifier:       card.Verifier,
 			VerifiedAt:     card.VerifiedAt.Format(BizDateLayout),
 			SourceCount:    card.SourceCount,
-			IsCollected:    collected[card.ID],
+			IsCollected:    st.Collected,
 			IsWithdrawn:    card.Status != domain.CardPublished,
 		}
-		blocks, err := s.repo.CardBlocks(ctx, card.ID)
-		if err != nil {
-			return nil, err
-		}
-		dc.Editorial = domain.EditorialFrom(blocks)
-		if p, ok := progress[card.ID]; ok {
-			dc.ProgressMaxPct = p.MaxPct
-			dc.Completed = p.MaxPct >= domain.ProgressCompletedPct
+		dc.Editorial = domain.EditorialFrom(blocksByCard[card.ID])
+		if st.MaxPct > 0 {
+			dc.ProgressMaxPct = st.MaxPct
+			dc.Completed = st.MaxPct >= domain.ProgressCompletedPct
 		}
 		v.DrawnCards = append(v.DrawnCards, dc)
 
@@ -305,8 +308,11 @@ func (s *Svc) Draw(ctx context.Context, userID int64, idemKey string) (*View, er
 	}
 
 	// 有界重试：并发请求可能抢走同一张卡，冲突后换下一张（技术方案 3.4）。
-	// 重试上限 = 池容量，不可能无界循环。
+	// 重试上限为池容量，冲突后小幅抖动退避。
 	for attempt := 0; attempt < len(pool); attempt++ {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		next, ok := deal(pool, drawn)
 		if !ok {
 			next = pool[0]
@@ -327,6 +333,9 @@ func (s *Svc) Draw(ctx context.Context, userID int64, idemKey string) (*View, er
 			return nil, domain.ErrPoolExhausted
 		}
 		drawn[next.CardID] = true // 被并发请求抽走，试下一张
+		if serr := sleepCtx(ctx, jitterDelay()); serr != nil {
+			return nil, serr
+		}
 	}
 	return nil, domain.ErrPoolExhausted
 }

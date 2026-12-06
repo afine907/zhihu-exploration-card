@@ -1,6 +1,15 @@
-@font-face { font-family: KanshanSerif; src: url('/fonts/KanshanSerif.woff2') format('woff2'); font-style: normal; font-weight: 500; font-display: swap; }
-@font-face { font-family: KanshanSans; src: url('/fonts/KanshanSans.woff2') format('woff2'); font-style: normal; font-weight: 100 900; font-display: swap; }
-@font-face { font-family: KanshanDisplay; src: url('/fonts/KanshanDisplay.woff2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
+/* 字体分片：拉丁/标点分片可被 index.html preload，中文主片区按 unicode-range 延迟加载。
+   每个 @font-face 的第二个 src 指向全量字体，仅在子集文件加载失败时兜底；
+   子集缺字由 font-family 回退链（系统字体）补齐，不会出现空白。 */
+@font-face { font-family: KanshanSerif; src: url('/fonts/KanshanSerif-subset-latin.woff2') format('woff2'), url('/fonts/KanshanSerif.woff2') format('woff2'); font-style: normal; font-weight: 500; font-display: swap; unicode-range: U+0020-007E, U+00B7, U+00D7, U+2000-206F, U+2100-214F, U+2190-21FF, U+2260-226F, U+2460-24FF; }
+@font-face { font-family: KanshanSerif; src: url('/fonts/KanshanSerif-subset.woff2') format('woff2'), url('/fonts/KanshanSerif.woff2') format('woff2'); font-style: normal; font-weight: 500; font-display: swap; unicode-range: U+2E80-2EFF, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; }
+@font-face { font-family: KanshanSans; src: url('/fonts/KanshanSans-subset-latin.woff2') format('woff2'), url('/fonts/KanshanSans.woff2') format('woff2'); font-style: normal; font-weight: 100 900; font-display: swap; unicode-range: U+0020-007E, U+00B7, U+00D7, U+2000-206F, U+2100-214F, U+2190-21FF, U+2260-226F, U+2460-24FF; }
+@font-face { font-family: KanshanSans; src: url('/fonts/KanshanSans-subset.woff2') format('woff2'), url('/fonts/KanshanSans.woff2') format('woff2'); font-style: normal; font-weight: 100 900; font-display: swap; unicode-range: U+2E80-2EFF, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; }
+@font-face { font-family: KanshanDisplay; src: url('/fonts/KanshanDisplay-subset-latin.woff2') format('woff2'), url('/fonts/KanshanDisplay.woff2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; unicode-range: U+0020-007E, U+00B7, U+00D7, U+2000-206F, U+2100-214F, U+2190-21FF, U+2260-226F, U+2460-24FF; }
+/* 字体重载工具类：需要显式锁定字族时使用，回退链与全局保持一致。 */
+.font-text-sans { font-family: KanshanSans, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+.font-text-serif { font-family: KanshanSerif, 'Noto Serif SC', 'Songti SC', serif; }
+.font-text-display { font-family: KanshanDisplay, Georgia, serif; }
 /* 操作层沿用知乎的白底、黑体、蓝色状态；刊物层只在标题和引文使用宋体。 */
 body, .font-body, .font-label, .font-caption, .font-headline { font-family: KanshanSans, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif; }
 .editorial-reader { --ink: #121212; --muted: #8590a6; --blue: #056de8; --rule: #ebebeb; --serif: KanshanSerif, 'Noto Serif SC', serif; color: var(--ink); background: #fff; min-height: 100%; font-family: KanshanSans, sans-serif; }
@@ -115,7 +124,7 @@ body, .font-body, .font-label, .font-caption, .font-headline { font-family: Kans
 .editorial-back-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 .editorial-back-meta { position: relative; display: flex; width: 100%; justify-content: space-between; font-size: 10px; color: #526c7e; }
 .editorial-back-hint { position: relative; margin-top: auto; text-align: center; font-size: 10px; line-height: 1.8; color: #526c7e; }
-.stack-layer.poker-card-back { background-image: url('/illustrations/card-back.webp'); background-size: cover; }
+.stack-layer.poker-card-back { background-image: url('/illustrations/card-back-640.webp'); background-size: cover; }
 .stack-layer.deck-layer-left, .stack-layer.deck-layer-right { border: 1px solid #b6c5d5; box-shadow: 0 5px 16px #31557325, inset 0 1px 0 #ffffffd9; transition: transform .32s cubic-bezier(.22,1,.36,1); }
 .deck-layer-left { transform: translate(-6%, 1%) rotate(-10deg); }
 .deck-layer-right { transform: translate(6%, 1%) rotate(9deg); }

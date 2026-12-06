@@ -385,15 +385,46 @@ var historicalCards = []cardSpec{
 		Sources: []string{"Hartshorne, J. K. et al. (2018). A critical period for second language acquisition."}},
 }
 
+// publishedCardScanLimit 一次预取已发布卡的上限。演示内容总共几十张，
+// 取一个足够大的值即可避免分页；真正超限时仍会退化为逐卡 GetCard，语义不变。
+const publishedCardScanLimit = 1 << 16
+
 // Load 写入演示数据。bizDate 为今日池所属业务日期。
 //
 // 逐卡幂等补齐，而不是「库里有卡就整体跳过」：这样已有部署从 5 张扩容到 20 张时，
 // 重启即可补进新卡与新池条目，同时不会重复插入已存在的卡（card_no 唯一约束）。
+//
+// 性能：store.Repo 目前没有批量写/事务抽象，因此先做低风险的「批量预读」优化：
+//   - 一次 PublishedCards 拿到已发布卡的 (card_no → id)，稳态重启不再逐卡 GetCard；
+//   - 一次 DailyPool 拿到当天池，同一天重复启动不再逐卡 IsCardPooled。
+//
+// 跨天时当天池为空，仍会对每张卡做一次 IsCardPooled，以保持「同一张卡不能进第二天池」
+// 的现有语义（唯一约束是最终兜底，不把唯一冲突静默吞掉）。
 func Load(ctx context.Context, repo store.Seeder, bizDate string) error {
+	published, err := repo.PublishedCards(ctx, nil, 0, publishedCardScanLimit)
+	if err != nil {
+		return fmt.Errorf("scan published cards: %w", err)
+	}
+	known := make(map[int32]int64, len(published))
+	for _, c := range published {
+		known[c.CardNo] = c.ID
+	}
+	pool, err := repo.DailyPool(ctx, bizDate)
+	if err != nil {
+		return fmt.Errorf("scan daily pool: %w", err)
+	}
+	pooledToday := make(map[int64]bool, len(pool))
+	for _, entry := range pool {
+		pooledToday[entry.CardID] = true
+	}
+
 	for i, spec := range todayPool {
-		cardID, err := ensureCard(ctx, repo, spec, domain.CardApproved)
+		cardID, err := ensureCardCached(ctx, repo, spec, domain.CardApproved, known)
 		if err != nil {
 			return fmt.Errorf("seed card %d: %w", spec.No, err)
+		}
+		if pooledToday[cardID] {
+			continue
 		}
 		pooled, err := repo.IsCardPooled(ctx, cardID)
 		if err != nil {
@@ -411,11 +442,33 @@ func Load(ctx context.Context, repo store.Seeder, bizDate string) error {
 		return fmt.Errorf("publish pool: %w", err)
 	}
 	for _, spec := range historicalCards {
-		if _, err := ensureCard(ctx, repo, spec, domain.CardPublished); err != nil {
+		if _, err := ensureCardCached(ctx, repo, spec, domain.CardPublished, known); err != nil {
 			return fmt.Errorf("seed historical %d: %w", spec.No, err)
 		}
 	}
 	return nil
+}
+
+// ensureCardCached 与 ensureCard 语义相同，但优先使用批量预取的 card_no → id。
+// 预取只覆盖已发布卡；插到一半中断产生的 approved/scheduled 卡仍走 GetCard 兜底。
+func ensureCardCached(ctx context.Context, repo store.Seeder, spec cardSpec, status domain.CardStatus, known map[int32]int64) (int64, error) {
+	if id, ok := known[spec.No]; ok {
+		return id, nil
+	}
+	card, err := repo.GetCard(ctx, spec.No)
+	if err == nil {
+		known[spec.No] = card.ID
+		return card.ID, nil
+	}
+	if !errors.Is(err, domain.ErrCardNotFound) {
+		return 0, err
+	}
+	id, err := insertCard(repo, spec, status)
+	if err != nil {
+		return 0, err
+	}
+	known[spec.No] = id
+	return id, nil
 }
 
 // ensureCard 卡号不存在时插入完整卡片；已存在则直接复用，返回其 ID。

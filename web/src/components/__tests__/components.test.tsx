@@ -68,7 +68,8 @@ describe('Card3DScene 翻转状态', () => {
     const { container } = render(<CardBack cardNoLabel="NO. ???" brandMark="ZHIHU · EXPLORE" />)
     expect(screen.getByText('NO. ???')).toBeInTheDocument()
     expect(screen.getByText('ZHIHU · EXPLORE')).toBeInTheDocument()
-    expect(container.querySelector('img')).toHaveAttribute('src', '/illustrations/card-back.webp')
+    // 卡背用 640w 单档（约 264 CSS px @2x），与 .poker-card-back 的 CSS 背景共用 URL。
+    expect(container.querySelector('img')).toHaveAttribute('src', '/illustrations/card-back-640.webp')
     expect(screen.getByText('探索卡 · 今日牌堆')).toBeInTheDocument()
     expect(screen.getByText('轻触或点击下方按钮翻开')).toBeInTheDocument()
   })

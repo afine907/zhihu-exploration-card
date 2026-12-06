@@ -6,11 +6,13 @@ import type { TodayView } from '../api/types'
 import { DrawFx, type DrawFxStage, type FxAnchor } from '../components/DrawFx'
 import { Card3DScene, CardBack, CardFace, CardStackLayers } from '../components/ExplorationCard'
 import { prepareStardustSprites, StardustCelebration } from '../components/StardustCelebration'
+import { Skeleton } from '../components/Skeleton'
 import { useI18n } from '../lib/i18n'
 import { useDrawRitual } from '../features/today/useDrawRitual'
 import { useReducedMotion } from '../features/today/useReducedMotion'
 import { DRAW_ANIMATION_MS } from '../lib/motion'
-import { illustrationPath } from '../lib/editorial'
+import { coverSrcSet, illustrationPath } from '../lib/editorial'
+import { CARD_FACE_COVER_SIZES } from '../lib/cover'
 
 /** DOMRect → 可放进 history state 的普通对象 */
 function toOrigin(rect?: DOMRect) {
@@ -25,18 +27,6 @@ function toOrigin(rect?: DOMRect) {
  * 移动端以「一屏」为目标：根节点用 .today-viewport 锁成可视高度，
  * 卡台吃掉剩余空间并等比缩放，抽卡按钮始终贴在底栏之上。
  */
-
-function Skeleton() {
-  return (
-    <div className="today-viewport mx-auto flex w-full max-w-[375px] flex-col items-center justify-center px-space-24 py-space-16">
-      <div className="h-6 w-28 animate-pulse rounded-md bg-outline" />
-      <div className="mt-space-12 h-4 w-40 animate-pulse rounded-md bg-outline" />
-      {/* 锁定卡台尺寸，CLS=0 */}
-      <div className="mt-space-32 h-[330px] w-[240px] max-h-[45vh] animate-pulse rounded-lg bg-outline" />
-      <div className="mt-space-32 h-12 w-full max-w-[325px] animate-pulse rounded-md bg-outline" />
-    </div>
-  )
-}
 
 export function TodayPage() {
   const { t } = useI18n()
@@ -84,7 +74,6 @@ export function TodayPage() {
   return (
     <TodayContent
       today={today}
-      setToday={setToday}
       reduced={reduced}
       onExpand={onExpand}
       reload={load}
@@ -94,7 +83,6 @@ export function TodayPage() {
 
 interface ContentProps {
   today: TodayView
-  setToday: (v: TodayView) => void
   reduced: boolean
   onExpand: (cardNo: number, origin?: DOMRect) => void
   reload: () => Promise<void>
@@ -105,6 +93,8 @@ async function drawWithCover(idemKey: string, reduced: boolean) {
   const cover = illustrationPath(result.drawnCards.find(card => card.cardNo === result.justDrawn?.cardNo)?.editorial?.cover)
   if (cover && !reduced) {
     const image = new Image()
+    image.sizes = CARD_FACE_COVER_SIZES
+    image.srcset = coverSrcSet(cover) ?? ''
     image.src = cover
     // 给封面一点解码时间；慢网或图片失败时仍可翻开并阅读文字。
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -120,16 +110,14 @@ async function drawWithCover(idemKey: string, reduced: boolean) {
   return result
 }
 
-function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentProps) {
+function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
   const { t, locale } = useI18n()
-  const ritual = useDrawRitual({
-    today,
-    draw: ({ idemKey }) => drawWithCover(idemKey, reduced),
-    reduced: () => reduced,
-    animationMs: DRAW_ANIMATION_MS,
-  })
+  const draw = useCallback(({ idemKey }: { idemKey: string }) => drawWithCover(idemKey, reduced), [reduced])
+  const reducedRef = useCallback(() => reduced, [reduced])
 
-  useEffect(() => { setToday(ritual.today) }, [ritual.today, setToday])
+  const ritual = useDrawRitual({ today, draw, reduced: reducedRef, animationMs: DRAW_ANIMATION_MS })
+  const ritualRef = useRef(ritual)
+  ritualRef.current = ritual
 
   const { phase } = ritual
 
@@ -170,15 +158,17 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
   }, [fxStage, revealing])
 
   const handleDraw = useCallback((retry = false) => {
-    if (drawing.current || !ritual.canDraw) return
+    // 从 ref 读最新状态机，避免把整个 ritual 对象放进依赖导致回调每次重渲染都重建
+    const current = ritualRef.current
+    if (drawing.current || !current.canDraw) return
     drawing.current = true
     previousCardNo.current = focusedCardNo
     setCelebrating(false)
     setFxStage('idle')
     setBurst((count) => count + 1)
     if (!reduced) captureAnchor()
-    return (retry ? ritual.retry() : ritual.onDraw()).finally(() => { drawing.current = false })
-  }, [captureAnchor, focusedCardNo, reduced, ritual])
+    return (retry ? current.retry() : current.onDraw()).finally(() => { drawing.current = false })
+  }, [captureAnchor, focusedCardNo, reduced])
 
   if (view.drawState === 'not_ready') {
     return (

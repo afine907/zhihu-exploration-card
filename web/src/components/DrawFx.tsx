@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import type { AnimationEvent } from 'react'
 
 /**
  * 抽卡揭晓的「冲击层」：蓄力暗角 → 闪白 + 卡体抖动 + 冲击波圆环 + 粒子爆开。
@@ -36,7 +37,15 @@ interface Props {
   ribbons?: boolean
 }
 
-const PARTICLES = 22
+const PARTICLES = 12
+
+/**
+ * 粒子动画结束后清掉 will-change，避免合成层常驻（12 个粒子 × 长驻层会白占显存）。
+ * 样式本身只用 transform/opacity，动画期间由浏览器自动提升。
+ */
+function dropWillChange(event: AnimationEvent<HTMLElement>) {
+  event.currentTarget.style.willChange = 'auto'
+}
 
 export function DrawFx({ stage, burstId, anchor, reduced, ribbons = false }: Props) {
   if (reduced) return null
@@ -67,11 +76,13 @@ function Halo({ anchor }: { anchor: FxAnchor }) {
   return (
     <div
       className="fx-halo"
+      onAnimationEnd={dropWillChange}
       style={{
         left: anchor.x + anchor.w / 2,
         top: anchor.y + anchor.h / 2,
         width: Math.round(anchor.w * 1.35),
         height: Math.round(anchor.h * 1.35),
+        willChange: 'transform, opacity',
       }}
     />
   )
@@ -105,23 +116,31 @@ function Burst({ anchor }: { anchor: FxAnchor }) {
       {/* 冲击波：一圈沿卡形向外扩散的青色光环，从卡片边缘起跳 */}
       <div
         className="fx-wave"
-        style={{ left: cx, top: cy, width: anchor.w, height: anchor.h }}
+        onAnimationEnd={dropWillChange}
+        style={{
+          left: cx,
+          top: cy,
+          width: anchor.w,
+          height: anchor.h,
+          willChange: 'transform, opacity',
+        }}
       />
 
-      {/* 粒子：从卡心向外飞散，青白混色 */}
+      {/* 粒子：从卡心向外飞散，青白混色。光晕用径向渐变自身绘制，不再叠加 box-shadow */}
       {sparks.map((s, i) => (
         <i
           key={i}
           className="fx-spark"
+          onAnimationEnd={dropWillChange}
           style={{
             left: cx,
             top: cy,
             width: s.size,
             height: s.size,
-            background: s.cyan ? '#22e0ff' : '#ffffff',
-            boxShadow: s.cyan
-              ? '0 0 14px 2px rgba(34, 224, 255, 0.95)'
-              : '0 0 14px 2px rgba(255, 255, 255, 0.95)',
+            background: s.cyan
+              ? 'radial-gradient(circle, #ffffff 0%, #22e0ff 42%, rgba(34, 224, 255, 0) 100%)'
+              : 'radial-gradient(circle, #ffffff 0%, rgba(255, 255, 255, 0.9) 40%, rgba(255, 255, 255, 0) 100%)',
+            willChange: 'transform, opacity',
             ['--dx' as string]: `${s.dx}px`,
             ['--dy' as string]: `${s.dy}px`,
             ['--dur' as string]: `${s.duration}ms`,

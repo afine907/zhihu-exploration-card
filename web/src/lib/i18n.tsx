@@ -111,6 +111,8 @@ const en: Record<string, string> = {
   '海报导出失败，请重试': 'Couldn’t export the poster. Please try again.', '分享海报预览': 'Share poster preview',
   '资料加载失败': 'Couldn’t load your profile', '加载失败，请重试': 'Couldn’t load this. Please try again.',
   '进入失败，请重试': 'Couldn’t sign in. Please try again.', '轨迹取不到': 'Your trail is temporarily unavailable', '账号信息取不到': 'Account information is temporarily unavailable',
+  '页面资源加载失败，请重新加载。': 'Couldn’t load page resources. Please reload.',
+  '页面资源加载失败，正在刷新…': 'Couldn’t load page resources. Refreshing…',
 }
 type Values = Record<string, string | number>
 function translate(locale: Locale, key: string, values: Values = {}) {

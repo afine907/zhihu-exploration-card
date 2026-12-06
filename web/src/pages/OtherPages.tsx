@@ -1,5 +1,5 @@
 import { useI18n } from '../lib/i18n'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { api, ApiError } from '../api/client'
@@ -21,13 +21,17 @@ export function LibraryPage() {
   const location = useLocation()
 
   useEffect(() => {
-    let alive = true
+    // 切筛选时 abort 上一次请求：旧响应不得覆盖新筛选的结果
+    const controller = new AbortController()
     setLoading(true)
-    api.library({ grades, limit: 30 })
-      .then((r) => { if (alive) { setData(r); setError(null) } })
-      .catch((e) => { if (alive) setError(e instanceof ApiError ? e.message : '卡片库取不到') })
-      .finally(() => { if (alive) setLoading(false) })
-    return () => { alive = false }
+    api.library({ grades, limit: 30 }, controller.signal)
+      .then((r) => { if (!controller.signal.aborted) { setData(r); setError(null) } })
+      .catch((e) => {
+        if (controller.signal.aborted) return
+        setError(e instanceof ApiError ? e.message : '卡片库取不到')
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
   }, [grades])
 
   function toggleGrade(g: Grade) {
@@ -123,26 +127,110 @@ function LibraryRow({ item, background }: { item: LibraryItem; background: Retur
 
 /* ---------------- 我的轨迹 ---------------- */
 
+const TRAJECTORY_PAGE_SIZE = 20
+
+/** 合并分页结果：按 cardNo 去重，旧响应不会覆盖新结果。 */
+function mergeTimeline(previous: TrajectoryResult['timeline'], next: TrajectoryResult['timeline']) {
+  const seen = new Set(previous.map((item) => item.cardNo))
+  return [...previous, ...next.filter((item) => !seen.has(item.cardNo))]
+}
+
 export function TrajectoryPage() {
   const { t: tr } = useI18n()
   const [data, setData] = useState<TrajectoryResult | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [moreError, setMoreError] = useState<string | null>(null)
   const [onlyCollected, setOnlyCollected] = useState(false)
+  const [morePending, setMorePending] = useState(false)
   const location = useLocation()
+  const abortRef = useRef<AbortController | null>(null)
+  const loadingMore = useRef(false)
+  /** 已成功消费过的 cursor，防止「加载更多」按钮重复追加同一页 */
+  const seenCursors = useRef(new Set<number>())
+
+  const loadFirst = useCallback(() => {
+    abortRef.current?.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
+    loadingMore.current = false
+    seenCursors.current = new Set()
+    setMorePending(false)
+    setMoreError(null)
+    // stats 始终取后端的全量统计，与分页无关
+    api.trajectory(undefined, TRAJECTORY_PAGE_SIZE, controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return
+        setData(result)
+        setError(null)
+      })
+      .catch((e) => {
+        if (controller.signal.aborted) return
+        setError(e instanceof ApiError ? e.message : '轨迹取不到')
+      })
+  }, [])
 
   useEffect(() => {
-    let alive = true
-    const load = () => api.trajectory()
-      .then((result) => { if (alive) { setData(result); setError(null) } })
-      .catch((e) => { if (alive) setError(e instanceof ApiError ? e.message : '轨迹取不到') })
-    void load()
-    window.addEventListener('exploration:collection-change', load)
-    window.addEventListener('exploration:read-saved', load)
-    return () => { alive = false; window.removeEventListener('exploration:collection-change', load); window.removeEventListener('exploration:read-saved', load) }
+    loadFirst()
+    const reload = () => loadFirst()
+    window.addEventListener('exploration:collection-change', reload)
+    window.addEventListener('exploration:read-saved', reload)
+    return () => {
+      window.removeEventListener('exploration:collection-change', reload)
+      window.removeEventListener('exploration:read-saved', reload)
+      abortRef.current?.abort()
+    }
+  }, [loadFirst])
+
+  const loadMore = useCallback(() => {
+    const cursor = data?.nextCursor
+    if (cursor === null || cursor === undefined || loadingMore.current || seenCursors.current.has(cursor)) return
+    const controller = new AbortController()
+    abortRef.current?.abort()
+    abortRef.current = controller
+    loadingMore.current = true
+    setMorePending(true)
+    setMoreError(null)
+    api.trajectory(cursor, TRAJECTORY_PAGE_SIZE, controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return
+        seenCursors.current.add(cursor)
+        setData((previous) => previous ? {
+          ...previous,
+          // stats 用后端最新返回值（始终是全量），timeline 只追加不替换
+          stats: result.stats,
+          timeline: mergeTimeline(previous.timeline, result.timeline),
+          nextCursor: result.nextCursor,
+          hasMore: result.hasMore,
+          guestNotice: result.guestNotice ?? previous.guestNotice,
+        } : result)
+      })
+      .catch((e) => {
+        if (controller.signal.aborted) return
+        setMoreError(e instanceof ApiError ? e.message : '更多轨迹暂时取不到')
+      })
+      .finally(() => {
+        if (controller.signal.aborted) return
+        loadingMore.current = false
+        setMorePending(false)
+      })
+  }, [data?.nextCursor])
+
+  /** 切「只看收藏」：abort 进行中的翻页，避免旧请求把非收藏记录追加进来。 */
+  const toggleCollected = useCallback(() => {
+    if (loadingMore.current) {
+      abortRef.current?.abort()
+      loadingMore.current = false
+      setMorePending(false)
+      setMoreError(null)
+    }
+    setOnlyCollected((on) => !on)
   }, [])
 
   if (error) return <p className="py-8 text-center font-body text-body-sm text-grade-contested">{error}</p>
   if (!data) return <p className="py-8 text-center font-body text-body-sm text-on-surface-variant">{tr('加载中…')}</p>
+
+  const visibleTimeline = onlyCollected ? data.timeline.filter((t) => t.isCollected) : data.timeline
+  const hasMore = data.hasMore && data.nextCursor !== null
 
   return (
     <div className="mx-auto w-full max-w-[760px] px-4 py-6">
@@ -174,13 +262,13 @@ export function TrajectoryPage() {
         </section>
       )}
 
-      <div className="trajectory-filter"><h2>{tr('阅读历史')} <small>{tr('{count} 张', { count: (onlyCollected ? data.timeline.filter((t) => t.isCollected) : data.timeline).length })}</small></h2>
-        <button type="button" aria-pressed={onlyCollected} onClick={() => setOnlyCollected((on) => !on)} className="editorial-button trajectory-collection-filter"><StarIcon filled={onlyCollected} />{tr('只看收藏')}</button></div>
-      {(onlyCollected ? data.timeline.filter((t) => t.isCollected) : data.timeline).length === 0 ? (
+      <div className="trajectory-filter"><h2>{tr('阅读历史')} <small>{tr('{count} 张', { count: visibleTimeline.length })}</small></h2>
+        <button type="button" aria-pressed={onlyCollected} onClick={toggleCollected} className="editorial-button trajectory-collection-filter"><StarIcon filled={onlyCollected} />{tr('只看收藏')}</button></div>
+      {visibleTimeline.length === 0 ? (
         <p className="mt-3 font-body text-body-sm text-on-surface-variant">{tr(onlyCollected ? '还没有收藏。在卡片详情中点亮星号，就会出现在这里。' : '还没有阅读记录，打开卡片详情就会保存在这里。')}</p>
       ) : (
         <ul className="trajectory-cards">
-          {(onlyCollected ? data.timeline.filter((t) => t.isCollected) : data.timeline).map((t) => (
+          {visibleTimeline.map((t) => (
             <li key={t.cardNo} className="trajectory-card">
               <Link to={`/cards/${t.cardNo}`} state={{ background: location }}>
                 {illustrationPath(t.cover) && <img src={t.cover} alt="" loading="lazy" />}
@@ -191,6 +279,15 @@ export function TrajectoryPage() {
             </li>
           ))}
         </ul>
+      )}
+
+      {hasMore && (
+        <div className="mt-4 text-center">
+          <button type="button" className="editorial-button" disabled={morePending} onClick={loadMore}>
+            {tr(morePending ? '加载中…' : '加载更多')}
+          </button>
+          {moreError && <p role="alert" className="mt-2 font-caption text-caption text-grade-contested">{moreError}</p>}
+        </div>
       )}
     </div>
   )

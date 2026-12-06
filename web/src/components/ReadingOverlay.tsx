@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { LayoutGroup, motion } from 'motion/react'
 import { SideRail, BottomTabBar } from './PrimaryNav'
+import type { ReactNode } from 'react'
 import type { Location } from 'react-router-dom'
 import { Route, Routes } from 'react-router-dom'
 import { useReducedMotion } from '../features/today/useReducedMotion'
-import { ReadingPage } from '../pages/ReadingPage'
 
 /** 点击卡片时记录的视口矩形（DOMRect 不便放进 history state，转成普通对象）。 */
 export interface OriginRect {
@@ -16,6 +16,8 @@ export interface OriginRect {
 
 interface Props {
   location: Location
+  /** 懒加载的正文路由元素，由 App 注入，避免阅读页代码进入今日页首包。 */
+  page: ReactNode
 }
 
 /**
@@ -24,12 +26,20 @@ interface Props {
  *
  * 使用 location.state.background 的模态路由模式：深链 /today/reading/:cardNo
  * 没有 background 时，App 会以 /today 作为底图，这里仍负责渲染正文路由。
+ *
+ * 过渡只做 opacity + translateY（180–220ms）：整屏 scale 需要持续重绘整个纸面，
+ * 低端机上和长文滚动叠加容易掉帧；圆角交给内层静态纸面，动画期间不再变化。
  */
-export function ReadingOverlay({ location }: Props) {
+export function ReadingOverlay({ location, page }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
-  const state = location.state as { origin?: OriginRect } | null
-  const origin = state?.origin
+  const focusRaf = useRef(0)
+
+  // 打开时把焦点移进 Overlay；挂起的 rAF 在卸载时取消，避免关闭后抢回焦点。
+  useEffect(() => {
+    focusRaf.current = requestAnimationFrame(() => root.current?.focus())
+    return () => cancelAnimationFrame(focusRaf.current)
+  }, [])
 
   // Overlay 自己滚动，锁住背后页面的 body 滚动
   useEffect(() => {
@@ -37,17 +47,13 @@ export function ReadingOverlay({ location }: Props) {
     const previousFocus = document.activeElement as HTMLElement | null
     const previous = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    root.current?.focus()
     return () => {
       document.body.style.overflow = previous
       window.dispatchEvent(new Event('exploration:reading-close'))
-      requestAnimationFrame(() => previousFocus?.focus())
+      // 关闭后把焦点还给触发元素（此时它仍在文档里）
+      previousFocus?.focus()
     }
   }, [])
-
-  const originStyle = origin
-    ? { transformOrigin: `${origin.x + origin.width / 2}px ${origin.y + origin.height / 2}px` }
-    : { transformOrigin: '50% 30%' }
 
   return (
     <motion.div
@@ -70,12 +76,11 @@ export function ReadingOverlay({ location }: Props) {
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .12 }}
     >
       <LayoutGroup id="reader-nav"><div className="reading-side-nav"><SideRail /></div><motion.div data-reading-scroll className="reading-scroll"
-        style={originStyle}
-        initial={reduced ? { opacity: 0 } : { opacity: 0, scale: .94, y: 20 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={reduced ? { duration: .12 } : { type: 'spring', stiffness: 320, damping: 34 }}><Routes location={location}>
-        <Route path="/today/reading/:cardNo" element={<ReadingPage />} />
-        <Route path="/cards/:cardNo" element={<ReadingPage />} />
+        initial={reduced ? { opacity: 0 } : { opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={reduced ? { duration: .12 } : { duration: .2, ease: [0.22, 1, 0.36, 1] }}><Routes location={location}>
+        <Route path="/today/reading/:cardNo" element={page} />
+        <Route path="/cards/:cardNo" element={page} />
       </Routes></motion.div><BottomTabBar /></LayoutGroup>
     </motion.div>
   )
