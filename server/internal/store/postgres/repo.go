@@ -325,8 +325,8 @@ CREATE TABLE IF NOT EXISTS cards (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uk_cards_card_no ON cards(card_no);
 CREATE INDEX IF NOT EXISTS idx_cards_status_grade ON cards(status, grade);
-CREATE INDEX IF NOT EXISTS idx_cards_priority_status ON cards(priority, status);
-CREATE UNIQUE INDEX IF NOT EXISTS uk_cards_content_hash ON cards(content_hash) WHERE content_hash IS NOT NULL;
+-- 注意：依赖后续迁移新增列的索引必须放在 migrations 里，
+-- 否则老库执行 schema 时会因列不存在而启动失败。
 CREATE INDEX IF NOT EXISTS idx_cards_published_at ON cards(published_at);
 
 CREATE TABLE IF NOT EXISTS card_blocks (

@@ -2,6 +2,7 @@ package curator
 
 import (
 	"encoding/json"
+	"net/url"
 	"strings"
 	"time"
 
@@ -164,17 +165,39 @@ func resolveSourceURLs(d *cardDraft, ev []store.Evidence) {
 	if len(d.SourceIDs) > 0 || len(d.SourceURLs) == 0 {
 		return
 	}
-	byURL := make(map[string]int64, len(ev))
+	byURL := make(map[string]int64, len(ev)*2)
 	for _, e := range ev {
 		byURL[strings.TrimSpace(e.URL)] = e.ID
+		byURL[normalizeURL(e.URL)] = e.ID
 	}
 	seen := map[int64]bool{}
 	for _, u := range d.SourceURLs {
-		if id, ok := byURL[strings.TrimSpace(u)]; ok && !seen[id] {
+		u = strings.TrimSpace(u)
+		id, ok := byURL[u]
+		if !ok {
+			id, ok = byURL[normalizeURL(u)]
+		}
+		if ok && !seen[id] {
 			seen[id] = true
 			d.SourceIDs = append(d.SourceIDs, id)
 		}
 	}
+}
+
+// normalizeURL 忽略 query/hash 与末尾斜杠，兼容模型回填时丢掉 utm 参数的情况。
+func normalizeURL(raw string) string {
+	raw = strings.ReplaceAll(strings.TrimSpace(raw), "&amp;", "&")
+	if i := strings.IndexAny(raw, "?#"); i >= 0 {
+		raw = raw[:i]
+	}
+	raw = strings.TrimRight(raw, "/")
+	u, err := url.Parse(raw)
+	if err != nil {
+		return strings.ToLower(raw)
+	}
+	u.Scheme = strings.ToLower(u.Scheme)
+	u.Host = strings.ToLower(u.Host)
+	return u.String()
 }
 
 // sourceURLs 返回 draft 引用的 URL，用于去重与 hash。

@@ -205,9 +205,24 @@ func (r *Runner) persistEvidence(ctx context.Context, runID int64, topics []topi
 
 func firstQuestionURL(items []zhihucli.Item) string {
 	for _, it := range items {
-		if strings.Contains(it.URL, "/question/") {
-			return it.URL
+		i := strings.Index(it.URL, "/question/")
+		if i < 0 {
+			continue
 		}
+		rest := it.URL[i+len("/question/"):]
+		id := rest
+		if j := strings.IndexAny(rest, "/?#"); j >= 0 {
+			id = rest[:j]
+		}
+		if id == "" {
+			continue
+		}
+		base := it.URL[:i]
+		if !strings.HasPrefix(base, "http://") && !strings.HasPrefix(base, "https://") {
+			base = "https://www.zhihu.com"
+		}
+		base = strings.TrimSuffix(base, "/")
+		return base + "/question/" + id
 	}
 	return ""
 }
