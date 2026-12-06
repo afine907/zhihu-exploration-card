@@ -44,7 +44,7 @@ describe('TodayPage', () => {
     }
   })
 
-  it('展示服务端下发的每日池容量（20 张）', async () => {
+  it('展示每天最多十张的额度，不能把内容池容量当作每日额度', async () => {
     vi.spyOn(api, 'today').mockResolvedValue(makeToday())
 
     render(
@@ -53,6 +53,6 @@ describe('TodayPage', () => {
       </MemoryRouter>,
     )
 
-    expect((await screen.findAllByText(/每日 20 张/)).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText(/每日最多 10 张/)).length).toBeGreaterThan(0)
   })
 })

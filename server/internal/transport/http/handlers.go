@@ -270,3 +270,16 @@ func (a *api) sessionProbe(c *gin.Context) {
 	}
 	ok(c, map[string]any{"authed": true, "me": meView(u)})
 }
+
+func (a *api) openReading(c *gin.Context) {
+	no, valid := parseCardNo(c)
+	if !valid {
+		return
+	}
+	d, err := a.card.OpenReading(c.Request.Context(), userID(c), no)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	ok(c, d)
+}

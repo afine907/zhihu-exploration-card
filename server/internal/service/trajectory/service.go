@@ -129,13 +129,13 @@ func (s *Svc) Trajectory(ctx context.Context, userID int64) (*TrajectoryResult, 
 	if err != nil {
 		return nil, err
 	}
-	draws, err := s.repo.UserDrawsPaged(ctx, userID, 0, 100)
+	draws, err := s.repo.UserReadsPaged(ctx, userID, 0, 100)
 	if err != nil {
 		return nil, err
 	}
 	// 轨迹保留全部抽卡记录，不把超过首页大小的记录静默截断。
 	for len(draws) > 0 && len(draws)%100 == 0 {
-		more, err := s.repo.UserDrawsPaged(ctx, userID, draws[len(draws)-1].ID, 100)
+		more, err := s.repo.UserReadsPaged(ctx, userID, draws[len(draws)-1].ID, 100)
 		if err != nil {
 			return nil, err
 		}
@@ -181,12 +181,10 @@ func (s *Svc) Trajectory(ctx context.Context, userID int64) (*TrajectoryResult, 
 		if editorial := domain.EditorialFrom(blocks); editorial != nil {
 			cover = editorial.Cover
 		}
-		// cardsRead 口径 [需-14]
-		if p.MaxPct >= domain.ProgressCompletedPct {
-			readCount++
-			disciplines[c.Discipline] = true
-			gradeCount[c.Grade]++
-		}
+		// 历史口径为进入过正文；完成进度另由 maxPct 表示。
+		readCount++
+		disciplines[c.Discipline] = true
+		gradeCount[c.Grade]++
 		days[d.BizDate] = true
 		res.Timeline = append(res.Timeline, TimelineItem{
 			IsCollected: collected[d.CardID], Cover: cover,
@@ -198,7 +196,7 @@ func (s *Svc) Trajectory(ctx context.Context, userID int64) (*TrajectoryResult, 
 	res.Stats = Stats{
 		CardsRead:       readCount,
 		Disciplines:     len(disciplines),
-		TotalDrawn:      len(draws),
+		TotalDrawn:      len(res.Timeline),
 		StreakDays:      streak(days),
 		PreferredGrades: topGrades(gradeCount, readCount),
 	}

@@ -33,6 +33,7 @@ const (
 	CodeAlreadyVoted       = 40902
 	CodeTodayNotReady      = 40903
 	CodePoolExhausted      = 40904
+	CodeDailyDrawLimit     = 40905
 	CodeIdemConflict       = 42201
 	CodeRateLimited        = 42901
 	CodeInternal           = 50000
@@ -54,7 +55,8 @@ var errTable = map[error]errMapping{
 	domain.ErrCardNotFound:    {http.StatusNotFound, CodeCardNotFound, "卡片不存在或已下架"},
 	domain.ErrAlreadyVoted:    {http.StatusConflict, CodeAlreadyVoted, "已提交过选择"},
 	domain.ErrTodayNotReady:   {http.StatusConflict, CodeTodayNotReady, "今日卡组尚未发布"},
-	domain.ErrPoolExhausted:   {http.StatusConflict, CodePoolExhausted, "今日卡组已抽完，明日 00:00 更新"},
+	domain.ErrDailyDrawLimit:  {http.StatusConflict, CodeDailyDrawLimit, "今日已抽满 10 张，明天再来吧～"},
+	domain.ErrPoolExhausted:   {http.StatusConflict, CodePoolExhausted, "当前预设卡已探索完，已读内容可在我的轨迹回看"},
 	domain.ErrIdemConflict:    {http.StatusUnprocessableEntity, CodeIdemConflict, "请求冲突，请重试"},
 	domain.ErrIdemInProgress:  {http.StatusConflict, CodeInProgress, "操作处理中"},
 	domain.ErrInvalidOption:   {http.StatusBadRequest, CodeInvalidParam, "请求参数有误"},

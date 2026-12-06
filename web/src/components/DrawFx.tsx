@@ -32,11 +32,13 @@ interface Props {
   burstId: number
   anchor: FxAnchor | null
   reduced: boolean
+  /** 新版礼花由独立彩带层呈现，保留原组件作为暗角而不叠加霓虹粒子。 */
+  ribbons?: boolean
 }
 
 const PARTICLES = 22
 
-export function DrawFx({ stage, burstId, anchor, reduced }: Props) {
+export function DrawFx({ stage, burstId, anchor, reduced, ribbons = false }: Props) {
   if (reduced) return null
 
   return (
@@ -44,7 +46,7 @@ export function DrawFx({ stage, burstId, anchor, reduced }: Props) {
       {/* 光晕单独一层、z-index 在卡片之下：光是从卡片背后溢出来的，
           压在上面会变成糊在卡面上的色块 */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        {stage === 'impact' && anchor && <Halo key={burstId} anchor={anchor} />}
+        {!ribbons && stage === 'impact' && anchor && <Halo key={burstId} anchor={anchor} />}
       </div>
 
       <div
@@ -55,7 +57,7 @@ export function DrawFx({ stage, burstId, anchor, reduced }: Props) {
       >
         {/* 蓄力暗角：把注意力收到卡台上，落定后散去 */}
         <div className="fx-vignette" />
-        {stage === 'impact' && anchor && <Burst key={burstId} anchor={anchor} />}
+        {!ribbons && stage === 'impact' && anchor && <Burst key={burstId} anchor={anchor} />}
       </div>
     </>
   )

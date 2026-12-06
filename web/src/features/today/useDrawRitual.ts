@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
-import { ApiError, newIdempotencyKey } from '../../api/client'
+import { api, ApiError, newIdempotencyKey } from '../../api/client'
 import type { TodayView } from '../../api/types'
 
 /**
@@ -68,8 +68,11 @@ export function useDrawRitual({ today: initial, draw, reduced, animationMs = 650
         setPhase(res.remaining > 0 ? 'settled' : 'exhausted')
       } catch (e) {
         const code = e instanceof ApiError ? e.code : (e as { code?: number })?.code
-        if (code === 40904) {
-          // 池空：静默切形态，不当错误
+        if (code === 40904 || code === 40905) {
+          // 另一标签页可能已经用完额度；同步服务端计数，不能只换一个禁用按钮。
+          try { setToday(await api.today()) } catch {
+            setToday((old) => ({ ...old, remaining: 0, reason: code === 40905 ? 'daily_limit' : 'caught_up' }))
+          }
           setPhase('exhausted')
           pendingKeyRef.current = null
           return
@@ -99,7 +102,7 @@ export function useDrawRitual({ today: initial, draw, reduced, animationMs = 650
   return {
     phase,
     today,
-    canDraw: today.remaining > 0 && phase !== 'flipping',
+    canDraw: today.remaining > 0 && phase !== 'flipping' && phase !== 'exhausted',
     onDraw,
     retry,
   }

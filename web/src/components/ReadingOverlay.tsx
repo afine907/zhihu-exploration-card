@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { motion } from 'motion/react'
+import { LayoutGroup, motion } from 'motion/react'
+import { SideRail, BottomTabBar } from './PrimaryNav'
 import type { Location } from 'react-router-dom'
 import { Route, Routes } from 'react-router-dom'
 import { useReducedMotion } from '../features/today/useReducedMotion'
@@ -65,21 +66,17 @@ export function ReadingOverlay({ location }: Props) {
       role="dialog"
       aria-modal="true"
       aria-label="卡片正文"
-      className="fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-surface"
-      style={originStyle}
-      initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.92, y: 24, borderRadius: 24 }}
-      animate={reduced ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0, borderRadius: 0 }}
-      exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 16, borderRadius: 16 }}
-      transition={
-        reduced
-          ? { duration: 0.12 }
-          : { type: 'spring', stiffness: 320, damping: 34, mass: 0.9 }
-      }
+      className="reading-dialog fixed inset-0 z-40 bg-surface"
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .12 }}
     >
-      <Routes location={location}>
+      <LayoutGroup id="reader-nav"><div className="reading-side-nav"><SideRail /></div><motion.div data-reading-scroll className="reading-scroll"
+        style={originStyle}
+        initial={reduced ? { opacity: 0 } : { opacity: 0, scale: .94, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={reduced ? { duration: .12 } : { type: 'spring', stiffness: 320, damping: 34 }}><Routes location={location}>
         <Route path="/today/reading/:cardNo" element={<ReadingPage />} />
         <Route path="/cards/:cardNo" element={<ReadingPage />} />
-      </Routes>
+      </Routes></motion.div><BottomTabBar /></LayoutGroup>
     </motion.div>
   )
 }

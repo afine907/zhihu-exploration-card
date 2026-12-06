@@ -10,7 +10,7 @@ import (
 	sqlitestore "github.com/afine907/zhihu-exploration-card/server/internal/store/sqlite"
 )
 
-func TestAllDrawsRemainAndCollectionOnlyAddsBadge(t *testing.T) {
+func TestAllReadHistoryRemainsAndCollectionOnlyAddsBadge(t *testing.T) {
 	ctx := context.Background()
 	r, err := sqlitestore.NewInMemory()
 	if err != nil {
@@ -30,7 +30,7 @@ func TestAllDrawsRemainAndCollectionOnlyAddsBadge(t *testing.T) {
 		if i == 1 {
 			firstID = id
 		}
-		_, err = r.InsertDraw(ctx, u.ID, "2026-12-05", id, int16(i), time.Now(), "h5")
+		err = r.RecordRead(ctx, u.ID, id, "2026-12-05", time.Now())
 		if err != nil {
 			t.Fatal(err)
 		}

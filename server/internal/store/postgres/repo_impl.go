@@ -129,7 +129,7 @@ func (r *Repo) DailyPool(ctx context.Context, bizDate string) ([]domain.PoolEntr
 		SELECT p.biz_date::text, p.seq, p.card_id
 		  FROM daily_pool p
 		  JOIN cards c ON c.id = p.card_id AND c.status = $1
-		 WHERE p.biz_date = $2::date
+		 WHERE p.biz_date = (SELECT MAX(biz_date) FROM daily_pool WHERE biz_date <= $2::date)
 		 ORDER BY p.seq`, string(domain.CardPublished), bizDate)
 	if err != nil {
 		return nil, err

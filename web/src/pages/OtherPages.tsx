@@ -137,7 +137,8 @@ export function TrajectoryPage() {
       .catch((e) => { if (alive) setError(e instanceof ApiError ? e.message : '轨迹取不到') })
     void load()
     window.addEventListener('exploration:collection-change', load)
-    return () => { alive = false; window.removeEventListener('exploration:collection-change', load) }
+    window.addEventListener('exploration:read-saved', load)
+    return () => { alive = false; window.removeEventListener('exploration:collection-change', load); window.removeEventListener('exploration:read-saved', load) }
   }, [])
 
   if (error) return <p className="py-8 text-center font-body text-body-sm text-grade-contested">{error}</p>
@@ -173,10 +174,10 @@ export function TrajectoryPage() {
         </section>
       )}
 
-      <div className="trajectory-filter"><h2>{tr('抽卡记录')} <small>{tr('{count} 张', { count: (onlyCollected ? data.timeline.filter((t) => t.isCollected) : data.timeline).length })}</small></h2>
+      <div className="trajectory-filter"><h2>{tr('阅读历史')} <small>{tr('{count} 张', { count: (onlyCollected ? data.timeline.filter((t) => t.isCollected) : data.timeline).length })}</small></h2>
         <button type="button" aria-pressed={onlyCollected} onClick={() => setOnlyCollected((on) => !on)} className="editorial-button trajectory-collection-filter"><StarIcon filled={onlyCollected} />{tr('只看收藏')}</button></div>
       {(onlyCollected ? data.timeline.filter((t) => t.isCollected) : data.timeline).length === 0 ? (
-        <p className="mt-3 font-body text-body-sm text-on-surface-variant">{tr(onlyCollected ? '还没有收藏。在卡片详情中点亮星号，就会出现在这里。' : '还没有抽卡记录，去今日页翻开第一张吧。')}</p>
+        <p className="mt-3 font-body text-body-sm text-on-surface-variant">{tr(onlyCollected ? '还没有收藏。在卡片详情中点亮星号，就会出现在这里。' : '还没有阅读记录，打开卡片详情就会保存在这里。')}</p>
       ) : (
         <ul className="trajectory-cards">
           {(onlyCollected ? data.timeline.filter((t) => t.isCollected) : data.timeline).map((t) => (

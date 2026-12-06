@@ -115,6 +115,7 @@ export const api = {
     request<TodayView>('/today/draw', { method: 'POST', body: JSON.stringify({ client: 'h5' }), idemKey }),
 
   card: (cardNo: number) => request<CardDetail>(`/cards/${cardNo}`),
+  openReading: (cardNo: number) => request<CardDetail>(`/cards/${cardNo}/read`, {method: 'POST',body: '{}',idemKey: newIdempotencyKey()}),
 
   comments: (cardNo: number, cursor?: number | null) => request<CommentsView>(`/cards/${cardNo}/comments${cursor ? `?cursor=${cursor}` : ''}`),
   postComment: (cardNo: number, body: string, idemKey: string) => request<CardComment>(`/cards/${cardNo}/comments`, {

@@ -54,6 +54,8 @@ export interface TodayView {
   bizDate: string
   drawState: DrawState
   poolSize: number
+  dailyLimit?: number
+  availableCount?: number
   drawnCount: number
   remaining: number
   drawnCards: DrawnCard[]

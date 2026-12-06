@@ -1,3 +1,4 @@
+import { TrajectoryHint } from '../components/TrajectoryHint'
 import { LanguageSwitch } from '../components/LanguageSwitch'
 import { useI18n } from '../lib/i18n'
 import { useEffect, useRef, useState } from 'react'
@@ -27,7 +28,7 @@ export function ReadingPage() {
   useEffect(() => {
     let alive = true
     setLoading(true); setError(null); setCard(null)
-    api.card(no).then((data) => { if (alive) setCard(data) })
+    api.openReading(no).then((data) => { if (alive) { setCard(data); window.dispatchEvent(new Event('exploration:read-saved')) } })
       .catch((e) => { if (alive) setError({ code: e instanceof ApiError ? e.code : undefined, message: e instanceof ApiError ? e.message : '正文暂时取不到' }) })
       .finally(() => { if (alive) setLoading(false) })
     return () => { alive = false }
@@ -37,7 +38,7 @@ export function ReadingPage() {
     <div className="editorial-actions"><button type="button" data-reading-close className="editorial-button" onClick={close}>{t('返回今日')}</button>
       {error && error.code !== 40302 && <button type="button" className="editorial-button" onClick={() => setReload((n) => n + 1)}>{t('重新加载')}</button>}</div>
   </div>
-  return <EditorialArticle key={card.cardNo} card={card} close={close} />
+  return <><EditorialArticle key={`article-${card.cardNo}`} card={card} close={close} /><TrajectoryHint key={`hint-${card.cardNo}`} /></>
 }
 
 function EditorialArticle({ card, close }: { card: CardDetail; close: () => void }) {
@@ -55,7 +56,7 @@ function EditorialArticle({ card, close }: { card: CardDetail; close: () => void
   const body = card.blocks.filter((b) => b.type !== 'editorial' && b.type !== 'inline_poll')
   const comics = body.filter((b) => b.type === 'illustration')
   useEffect(() => {
-    const scroller = articleRef.current?.closest<HTMLElement>('[data-testid="reading-overlay"]')
+    const scroller = articleRef.current?.closest<HTMLElement>('[data-reading-scroll]')
     if (!scroller) return
     const started = Date.now()
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -82,7 +83,7 @@ function EditorialArticle({ card, close }: { card: CardDetail; close: () => void
     try {
       const result = await api.collect(card.cardNo)
       setCollected(result.isCollected)
-      setNotice(result.isCollected ? '已收藏，在「我的轨迹」中可以只看收藏。' : '已取消收藏，抽卡记录仍保留。')
+      setNotice(result.isCollected ? '已收藏，在「我的轨迹」中可以只看收藏。' : '已取消收藏，阅读记录仍保留。')
       window.dispatchEvent(new Event('exploration:collection-change'))
     } catch (e) {
       setNotice(e instanceof ApiError && e.status === 403 ? '收藏需要先绑定知乎账号；你仍然可以阅读和保存海报。' : '收藏暂未成功，请重试。')
@@ -121,7 +122,7 @@ function EditorialArticle({ card, close }: { card: CardDetail; close: () => void
       </section>
       {card.gradeRationale && <p className="editorial-small">{t('证据说明 / ')}{card.gradeRationale}</p>}
       {card.isWithdrawn && <p role="status" className="editorial-notice">{t('这张卡已下架，当前为存档阅读。')}</p>}
-      <footer className="editorial-end"><span>{t('今天的发现，到这里。')}</span><p>{t('你可以收藏，也可以带着这个新视角回到生活里。')}</p></footer>
+      <footer className="editorial-end"><span>{t('这一页的发现，到这里。')}</span><p>{t('已自动保存到我的轨迹，随时回来继续阅读。')}</p><button type="button" className="editorial-button" onClick={close}>{t('返回今日，继续探索')}</button></footer>
       <CommentsSection cardNo={card.cardNo} withdrawn={card.isWithdrawn} />
     </article>
     {poster && <PosterDialog card={card} onClose={() => setPoster(false)} />}

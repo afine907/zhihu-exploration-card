@@ -158,10 +158,27 @@ CREATE TABLE IF NOT EXISTS user_card_draws (
   pool_seq INTEGER NOT NULL,
   drawn_at TEXT NOT NULL,
   client TEXT,
-  CONSTRAINT uk_draw_user_card UNIQUE (user_id, card_id)
+  CONSTRAINT uk_draw_user_date_card UNIQUE (user_id, biz_date, card_id)
 );
 CREATE INDEX IF NOT EXISTS idx_draws_user_date ON user_card_draws(user_id, biz_date);
 CREATE INDEX IF NOT EXISTS idx_draws_user_time ON user_card_draws(user_id, biz_date DESC, drawn_at DESC);
+
+
+CREATE TABLE IF NOT EXISTS user_card_reads (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  card_id INTEGER NOT NULL REFERENCES cards(id),
+  biz_date TEXT NOT NULL,
+  opened_at TEXT NOT NULL,
+  UNIQUE(user_id, card_id)
+);
+CREATE INDEX IF NOT EXISTS idx_reads_user ON user_card_reads(user_id, id DESC);
+CREATE TABLE IF NOT EXISTS draw_requests (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  request_key TEXT NOT NULL,
+  draw_id INTEGER NOT NULL REFERENCES user_card_draws(id),
+  PRIMARY KEY(user_id, request_key)
+);
 
 CREATE TABLE IF NOT EXISTS user_card_polls (
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
