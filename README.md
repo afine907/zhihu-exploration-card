@@ -97,6 +97,11 @@ cd ../server && go run ./cmd/api -storage sqlite -web ../web/dist -addr 127.0.0.
 | `STORAGE` | `postgres` | `postgres` \| `sqlite` |
 | `DATABASE_URL` | — | PG DSN，优先级高于拆散的 `PG*` |
 | `PGHOST` / `PGPORT` / `PGUSER` / `PGPASSWORD` / `PGDATABASE` / `PGSSLMODE` | 见代码 | 拆散字段，云上托管库用 `DATABASE_URL` 更省事 |
+| `PG_MAX_OPEN` / `PG_MAX_IDLE` | `20` / `10` | 连接池上限；云上实例连接数差异大，按实例规格调 |
+| `PG_CONN_MAX_LIFE` | `30m` | 连接生命周期；`0` 表示永不回收，云上 NAT 空闲断连后会复用到失效连接 |
+| `REQUEST_TIMEOUT` | `3s` | 单个 `/api/v1` 请求的处理预算，超时返回 `50301` |
+| `MAX_BODY_BYTES` | `65536` | 写接口请求体上限，超限返回 `40001` |
+| `GZIP_ENABLED` | `true` | 置 `0` 关闭响应压缩（性能 A/B 时用来隔离「新增 gzip」与「前端拆包」的收益） |
 | `LISTEN_ADDR` | `127.0.0.1:8787` | 监听地址 |
 | `WEB_DIR` | 空 | 前端产物目录；设置后同源托管静态文件 |
 | `SEED` | `true` | 启动时装载演示内容（幂等） |
@@ -118,6 +123,32 @@ cd web && npm run typecheck                # tsc --noEmit
 # 前后端联调验收（需先起一个在 8788 监听的服务）
 bash scripts/e2e_smoke.sh http://127.0.0.1:8788
 ```
+
+## 性能
+
+A/B 口径是「同一台机器、同一 PostgreSQL 版本、同一份种子、两套独立库」，
+基线取自 `main` 的 worktree，见 [docs/perf-report.md](docs/perf-report.md)。
+
+```bash
+# 1) 起性能专用 PostgreSQL（127.0.0.1:55433）与两套库
+bash scripts/perf_env.sh up
+
+# 2) 跑 A/B：5 轮负载（50 VU × 20s）+ 3 轮浏览器探针，结果写 docs/perf-report.md
+bash scripts/perf_ab.sh --rounds 5 --vus 50 --duration 20s
+
+# 3) 只跑确定性口径：每请求打多少次库（超出预算直接失败）
+cd server && go test ./internal/service/today ./internal/service/trajectory -run xxx -bench . -benchmem
+
+# 4) 首屏体积预算门禁（构建后执行，超预算退出码非 0）
+cd web && npm run build && node scripts/perf_gate.mjs
+```
+
+配套工具：
+
+- `server/cmd/loadgen` —— 标准库压测器：访客登录 → 抽满 20 张 → 持续读流量，按端点出 p50/p95/p99
+- `web/scripts/perf_probe.mjs` —— Playwright 探针：4× CPU + Fast 3G，采集 FCP/LCP/TBT/CLS 与分类传输字节
+- `server/internal/store/counting` —— `store.Repo` 计数装饰器，把 N+1 变成可断言的 `queries/op`
+- `scripts/subset_fonts.py` / `scripts/gen_responsive_images.py` —— 字体子集化与 480/960 响应式插图生成
 
 ## 部署
 
