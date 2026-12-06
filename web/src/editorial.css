@@ -124,7 +124,7 @@ body, .font-body, .font-label, .font-caption, .font-headline { font-family: Kans
 .editorial-back-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 .editorial-back-meta { position: relative; display: flex; width: 100%; justify-content: space-between; font-size: 10px; color: #526c7e; }
 .editorial-back-hint { position: relative; margin-top: auto; text-align: center; font-size: 10px; line-height: 1.8; color: #526c7e; }
-.stack-layer.poker-card-back { background-image: url('/illustrations/card-back.webp'); background-size: cover; }
+.stack-layer.poker-card-back { background-image: url('/illustrations/card-back-640.webp'); background-size: cover; }
 .stack-layer.deck-layer-left, .stack-layer.deck-layer-right { border: 1px solid #b6c5d5; box-shadow: 0 5px 16px #31557325, inset 0 1px 0 #ffffffd9; transition: transform .32s cubic-bezier(.22,1,.36,1); }
 .deck-layer-left { transform: translate(-6%, 1%) rotate(-10deg); }
 .deck-layer-right { transform: translate(6%, 1%) rotate(9deg); }

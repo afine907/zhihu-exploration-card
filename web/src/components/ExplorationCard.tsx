@@ -105,11 +105,12 @@ export function CardBack({
         className,
       ].join(' ')}
     >
-      {/* 卡背保留单一 src：同一张图已被 .poker-card-back 的 CSS 背景用过，
-          走 URL 一致才能命中缓存；加 srcset 会换成另一个 URL，反而多下一次。 */}
+      {/* 卡背用 640w 单档：显示宽度约 264 CSS px（DPR2 ≈ 528 设备像素），
+          源图 96 KB 在今天页是 LCP 候选，换成 640w 后只有 13 KB。
+          与 .poker-card-back 的 CSS 背景共用同一个 URL，只下载一次。 */}
       <img
         className="editorial-back-image"
-        src="/illustrations/card-back.webp"
+        src="/illustrations/card-back-640.webp"
         alt=""
         width="1070"
         height="1470"
