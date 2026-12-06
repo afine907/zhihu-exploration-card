@@ -644,7 +644,11 @@
   inset: 0;
   z-index: 5;
   pointer-events: none;
+  transition: opacity 140ms ease-out;
 }
+
+.idle-feed-resting .idle-feed { opacity: 0; }
+.idle-feed-resting .idle-feed__card { animation-play-state: paused; }
 
 .idle-feed__card {
   position: absolute;
@@ -706,7 +710,11 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
+  visibility: hidden;
+  transition: visibility 0s linear 520ms;
 }
+
+.is-lit .holo > span { visibility: visible; transition-delay: 0s; }
 
 /* 彩虹衍射带：细密的斜向条纹（10px 一个循环），靠 background-position
    跟着指针做相位移动，看起来像薄膜在翻光。条纹必须细，粗带会把插画糊成彩色塑料。 */

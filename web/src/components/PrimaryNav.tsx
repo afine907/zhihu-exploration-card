@@ -45,7 +45,7 @@ const ITEMS: Item[] = [
 ]
 
 /** 移动端：固定底栏 */
-export function BottomTabBar() {
+export function BottomTabBar({ reading = false }: { reading?: boolean }) {
   const { t } = useI18n()
   // 今日页整屏是浅蓝底：底栏跟着用同一块底色 + 极轻的模糊，不再用白底把它和上面切开。
   // 其他页面是浅色内容区，保持原来的白底 + 分隔线。
@@ -58,7 +58,7 @@ export function BottomTabBar() {
       aria-label={t('主导航')}
       className={[
         'tab-bar-safe fixed bottom-0 left-0 right-0 z-20 flex w-full lg:hidden',
-        isToday
+        reading ? 'bg-white' : isToday
           ? 'bg-[#E0EDFE]/95 backdrop-blur-sm'
           : 'border-t border-outline/70 bg-surface-card',
       ].join(' ')}
@@ -73,8 +73,7 @@ export function BottomTabBar() {
             [
               'relative flex min-h-[44px] flex-1 flex-col items-center justify-center gap-[3px] py-[6px]',
               'font-caption text-caption transition-colors duration-state-change active:scale-[0.97]',
-              // 导航是页面的次级信息：选中态只靠墨色深浅区分，不再用品牌蓝和顶部指示线抢注意力。
-              isActive ? 'text-on-surface' : 'text-on-surface-variant',
+              isActive ? 'text-[#1772F6]' : 'text-[#707a88]',
             ].join(' ')
           }
         >
@@ -91,20 +90,18 @@ export function BottomTabBar() {
 }
 
 /** 桌面端：左侧 240px rail */
-export function SideRail() {
+export function SideRail({ reading = false }: { reading?: boolean }) {
   const { t, locale } = useI18n()
   return (
     <aside
       aria-label={t('主导航')}
-      className="hidden w-[240px] shrink-0 flex-col border-r border-outline bg-surface-card px-space-16 py-space-24 lg:flex"
+      className={`hidden w-[240px] shrink-0 flex-col border-r border-outline px-space-16 py-space-24 lg:flex ${reading ? 'bg-white' : 'bg-surface-card'}`}
     >
       <div className="mb-space-32 flex items-center gap-space-12 px-space-8">
-        <div className="flex h-9 w-9 items-center justify-center rounded-md bg-zhihu-blue font-headline text-title-sm text-on-primary">
-          知
-        </div>
+        <img className="side-rail-brand-icon h-11 w-11 shrink-0" src="/assets/cast/cast-logo.svg" alt="" width="44" height="44" />
         <div>
-          <p className="font-headline text-title-sm text-on-surface">{t('探索卡')}</p>
-          <p className="font-caption text-caption text-on-surface-variant">{t('知乎每日知识卡片')}</p>
+          <p className="flex items-baseline gap-1 text-[#1772F6]"><span className="font-text-display text-[24px] leading-none tracking-[-.05em]" lang="en">Cast</span>{locale === 'zh' && <span className="font-text-serif text-[15px] font-medium">卡思</span>}</p>
+          <p className="mt-1 font-caption text-caption text-[#71859f]">{t('你的每日知乎探索卡片')}</p>
         </div>
       </div>
 
@@ -120,14 +117,14 @@ export function SideRail() {
                 'relative flex min-h-[44px] items-center gap-space-12 rounded-md px-space-12',
                 'font-label text-label-md transition-colors duration-state-change active:scale-[0.99]',
                 isActive
-                  ? 'text-zhihu-blue'
-                  : 'text-on-surface-variant hover:bg-surface',
+                  ? 'text-[#1772F6]'
+                  : 'text-[#707a88] hover:bg-surface',
               ].join(' ')
             }
           >
             {({ isActive }) => (
               <>
-                {isActive && (
+                {isActive && !reading && (
                   <motion.span
                     layoutId="rail-active-indicator"
                     className="absolute inset-0 rounded-md bg-zhihu-blue-tint"
