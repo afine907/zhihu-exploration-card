@@ -13,7 +13,8 @@
     /* 移动端一屏布局的固定骨架：AppShell 顶栏高 + 底部 TabBar 预留（含安全区余量）。
        今日页用这两个变量算可视高度，避免把 88px 之类的魔法数字散落在组件里。 */
     --app-header-h: 56px;
-    --app-tabbar-reserve: 88px;
+    /* 底栏实际高度 = 内容 52px + 安全区；留 54 给 1px 边框，避免下方多出一条空带 */
+    --app-tabbar-reserve: calc(54px + env(safe-area-inset-bottom, 0px));
   }
 
   html,
@@ -83,31 +84,44 @@
     transform: rotateY(180deg);
   }
 
+  /* 抽卡翻面：780ms 内 3.5 圈，**前快后慢**。
+     角度按 easeOutCubic 采样成 9 个关键帧、帧间线性：整段只有一个缓动方向，
+     不会在每个关键帧「重新加速」。前 58% 的时间转完 93% 的角度，
+     最后 90° 用 320ms 慢慢咬合到位。 */
   .card-3d.is-drawing {
-    animation: cardDrawFlip 880ms linear forwards;
+    animation: cardDrawFlip 780ms linear forwards;
+  }
+
+  /* 翻面结束（1440° ≡ 0°）后切回 2D：省掉 3D 合成，
+     也让全息层可以安全使用 mix-blend-mode（preserve-3d 里混合模式会强制回读）。 */
+  .card-3d.is-revealed {
+    animation: none;
+    transform: none;
+    transform-style: flat;
   }
 
   .card-spin-cover {
     transform: translateZ(1px);
-    animation: cardHideSpinCover 880ms steps(1, end) forwards;
+    animation: cardHideSpinCover 780ms steps(1, end) forwards;
   }
 
   @keyframes cardDrawFlip {
-    0% {
-      transform: rotateY(180deg);
-    }
-    72% {
-      transform: rotateY(1260deg);
-      animation-timing-function: cubic-bezier(.34, .08, .25, 1);
-    }
-    100% {
-      transform: rotateY(1440deg);
-    }
+    0%   { transform: rotateY(180deg); }
+    10%  { transform: rotateY(522deg); }
+    18%  { transform: rotateY(745deg); }
+    27%  { transform: rotateY(950deg); }
+    37%  { transform: rotateY(1125deg); }
+    47%  { transform: rotateY(1252deg); }
+    58%  { transform: rotateY(1347deg); }
+    72%  { transform: rotateY(1412deg); }
+    100% { transform: rotateY(1440deg); }
   }
 
+  /* 58.5% ≈ 角度到 1350°（正好侧棱朝观众）时撤掉遮罩：
+     正面从这一刻才开始露出来，之前的高转速度段只看到卡背。 */
   @keyframes cardHideSpinCover {
     0% { opacity: 1; }
-    72%, 100% { opacity: 0; }
+    58.5%, 100% { opacity: 0; }
   }
 
   /* 正反面：靠 backface-visibility 控制，不用 opacity
@@ -168,9 +182,20 @@
      内容超出时允许整页滚动而不是裁切。 */
   @media (max-width: 1023px) {
     .today-viewport {
+      /* 今日页的顶栏在手机端收成 0 高（标题与右上角控件同一行），不再占 56px */
+      --app-header-h: 0px;
       height: calc(100vh - var(--app-header-h) - var(--app-tabbar-reserve));
       height: calc(100dvh - var(--app-header-h) - var(--app-tabbar-reserve));
       min-height: 420px;
+      /* 牌堆的错位卡片会转出卡台几个像素：只裁横向溢出，不产生滚动条，
+         也不影响 fixed 的冲击层/星尘（它们的包含块是视口）。 */
+      overflow-x: clip;
+    }
+
+    /* 卡面尺寸：高度同时受「卡台剩余高度 / 460 上限 / 可用宽度换算出的高度」三者约束，
+       宽高比始终 16:23。只写 max-height 会让窄屏把卡压扁（宽被 max-width 夹住、高不变）。 */
+    .today-card-box {
+      height: min(100%, 460px, calc((min(100vw, 375px) - 48px) * 23 / 16));
     }
   }
 }
@@ -588,5 +613,143 @@
 @media (max-width: 1023px) and (max-height: 520px) {
   .welcome-demo {
     display: none;
+  }
+}
+
+/* ==========================================================================
+   抽卡强化：指针跟随 / 待机循环 / 全息层
+   --------------------------------------------------------------------------
+   三段都只碰 transform / opacity / 自定义属性，不触发重排；
+   全息层只在 .is-revealed（已切 2D）之后挂载，避开 preserve-3d 的回读问题。
+   ========================================================================== */
+
+/* ---------- 1. 卡片随指针 / 手指移动 ---------- */
+/* 变量由 TodayPage 的 pointermove 直接写在卡台元素上（rAF 合并，不走 useState）。
+   静止时 --tx/--ty 为 0 → transform 为单位矩阵，不改变任何几何测量。
+   触屏同样生效：按住拖动，横move 归我们、纵向仍可滚动（pan-y）。 */
+.card-tilt {
+  transform: perspective(900px)
+    translate3d(calc(var(--tx, 0) * 10px), calc(var(--ty, 0) * 8px), 0)
+    rotateX(calc(var(--ty, 0) * -7deg))
+    rotateY(calc(var(--tx, 0) * 9deg));
+  transition: transform 120ms ease-out;
+  will-change: transform;
+  touch-action: pan-y;
+}
+
+/* ---------- 2. 待机：牌堆一张一张往外递 ---------- */
+.idle-feed {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.idle-feed__card {
+  position: absolute;
+  inset: 1.5%;
+  border-radius: 15px;
+  background: url('/illustrations/card-back-640.webp') center / cover;
+  border: 1px solid #b6c5d5;
+  box-shadow: 0 8px 22px #31557326;
+  opacity: 0;
+  animation: idle-feed 3.9s cubic-bezier(.22, 1, .36, 1) infinite;
+  animation-delay: calc(var(--i) * -1.3s);
+  backface-visibility: hidden;
+}
+
+@keyframes idle-feed {
+  0%   { opacity: 0; transform: translate3d(0, 0, 0) rotate(0deg) scale(.97); }
+  7%   { opacity: .95; }
+  30%  { opacity: .95; transform: translate3d(var(--dx), -16px, 0) rotate(var(--rot)) scale(.955); }
+  46%  { opacity: 0; transform: translate3d(calc(var(--dx) * 1.7), -26px, 0) rotate(calc(var(--rot) * 1.6)) scale(.93); }
+  100% { opacity: 0; transform: translate3d(calc(var(--dx) * 1.7), -26px, 0) rotate(calc(var(--rot) * 1.6)) scale(.93); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .idle-feed { display: none; }
+}
+
+/* ---------- 3. 全息层 ---------- */
+/* 指针坐标以百分比写在卡台上，靠继承流到每一层 */
+@property --px {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 50;
+}
+
+@property --py {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 50;
+}
+
+.holo {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  /* 默认不亮：镭射是「灯光」，只有卡片跟着手/鼠标动的时候才有反射 */
+  opacity: 0;
+  transition: opacity 520ms ease-out;
+}
+
+/* 跟手期间瞬间点亮；停手 0.46s 后由 TodayPage 摘掉 is-lit，慢慢暗下去 */
+.is-lit .holo {
+  opacity: 1;
+  transition-duration: 90ms;
+}
+
+.holo > span {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+/* 彩虹衍射带：细密的斜向条纹（10px 一个循环），靠 background-position
+   跟着指针做相位移动，看起来像薄膜在翻光。条纹必须细，粗带会把插画糊成彩色塑料。 */
+.holo__foil {
+  background-image: repeating-linear-gradient(115deg,
+    #ff2d55 0 1.4px, #ff9f0a 1.4px 2.8px, #ffd60a 2.8px 4.2px,
+    #34c759 4.2px 5.6px, #32ade6 5.6px 7px, #5e5ce6 7px 8.4px,
+    #bf5af2 8.4px 9.8px, #ff2d55 9.8px 11.2px);
+  background-position: calc(var(--px) * -0.85px) calc(var(--py) * -0.85px);
+  mix-blend-mode: color-dodge;
+  opacity: .16;
+  filter: saturate(1.25);
+  /* 只有指针附近才起彩虹：像一束光打在薄膜上，而不是给整张卡套滤镜 */
+  -webkit-mask-image: radial-gradient(68% 56% at calc(var(--px) * 1%) calc(var(--py) * 1%), #000 0%, transparent 74%);
+  mask-image: radial-gradient(68% 56% at calc(var(--px) * 1%) calc(var(--py) * 1%), #000 0%, transparent 74%);
+}
+
+/* 镜面高光：跟着指针走的径向光 */
+.holo__spec {
+  background: radial-gradient(58% 42% at calc(var(--px) * 1%) calc(var(--py) * 1%),
+    #ffffff7a, #ffffff14 36%, transparent 66%);
+  mix-blend-mode: color-dodge;
+  opacity: .26;
+}
+
+/* 斜向扫光带 */
+.holo__glare {
+  background: linear-gradient(104deg, transparent 34%, #ffffff4d 47%, transparent 64%);
+  transform: translateX(calc((var(--px) - 50) * .9%)) scaleX(1.4);
+  mix-blend-mode: soft-light;
+}
+
+/* 噪点：消除塑料感。feTurbulence 被浏览器栅格化成一张 120px 的贴图，按需平铺 */
+.holo__noise {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 120px 120px;
+  mix-blend-mode: overlay;
+  opacity: .08;
+}
+
+/* 老浏览器没有 color-dodge 时退化成 screen，至少不糊成灰 */
+@supports not (mix-blend-mode: color-dodge) {
+  .holo__foil,
+  .holo__spec {
+    mix-blend-mode: screen;
   }
 }
