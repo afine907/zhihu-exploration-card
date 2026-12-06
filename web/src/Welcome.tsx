@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { api, ApiError, uuid } from './api/client'
+import { BrandMark } from './components/BrandMark'
 
 /**
  * 登录/游客入口（交互稿 zhihu_oauth_entry_*）。
@@ -69,12 +70,7 @@ export function Welcome({ onAuthed }: { onAuthed: () => void }) {
           className="flex flex-col justify-between border-r border-outline bg-[#E0EDFE] p-space-32"
         >
           <header className="flex items-center gap-space-12">
-            <div
-              aria-hidden="true"
-              className="flex h-9 w-9 items-center justify-center rounded-md bg-zhihu-blue font-headline text-[20px] text-on-primary"
-            >
-              知
-            </div>
+            <BrandMark className="h-9 w-9" />
             <div>
               <p className="font-headline text-title-sm text-on-surface">{t('探索卡')}</p>
               <p className="font-caption text-caption text-on-surface-variant">{t('知乎每日知识卡片')}</p>
@@ -201,9 +197,7 @@ export function Welcome({ onAuthed }: { onAuthed: () => void }) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
       >
-        <div className="flex h-11 w-11 items-center justify-center rounded-md bg-zhihu-blue text-[20px] font-semibold text-white">
-          知
-        </div>
+        <BrandMark className="h-11 w-11" />
         <div>
           <h1 className="font-headline text-headline-md text-on-surface">{t('探索卡')}</h1>
           <p className="mt-1 font-caption text-caption text-on-surface-variant">{t('知乎每日知识卡片')}</p>

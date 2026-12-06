@@ -1,0 +1,17 @@
+{
+  "name": "探索卡 · Exploration Card",
+  "short_name": "探索卡",
+  "description": "知乎每日知识卡片：每天抽卡，逐张读完。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#E0EDFE",
+  "theme_color": "#E0EDFE",
+  "icons": [
+    { "src": "/icon-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
