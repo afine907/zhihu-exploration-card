@@ -63,7 +63,7 @@ export function BottomTabBar() {
           data-trajectory-link={it.to === '/trajectory' ? '' : undefined}
           className={({ isActive }) =>
             [
-              'relative flex min-h-[48px] flex-1 flex-col items-center justify-center gap-space-4 py-space-8',
+              'relative flex min-h-[44px] flex-1 flex-col items-center justify-center gap-[3px] py-[6px]',
               'font-caption text-caption transition-colors duration-state-change active:scale-[0.97]',
               // 导航是页面的次级信息：选中态只靠墨色深浅区分，不再用品牌蓝和顶部指示线抢注意力。
               isActive ? 'text-on-surface' : 'text-on-surface-variant',

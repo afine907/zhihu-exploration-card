@@ -13,7 +13,8 @@
     /* 移动端一屏布局的固定骨架：AppShell 顶栏高 + 底部 TabBar 预留（含安全区余量）。
        今日页用这两个变量算可视高度，避免把 88px 之类的魔法数字散落在组件里。 */
     --app-header-h: 56px;
-    --app-tabbar-reserve: 88px;
+    /* 底栏实际高度 = 内容 52px + 安全区；留 54 给 1px 边框，避免下方多出一条空带 */
+    --app-tabbar-reserve: calc(54px + env(safe-area-inset-bottom, 0px));
   }
 
   html,
@@ -184,6 +185,9 @@
       height: calc(100vh - var(--app-header-h) - var(--app-tabbar-reserve));
       height: calc(100dvh - var(--app-header-h) - var(--app-tabbar-reserve));
       min-height: 420px;
+      /* 牌堆的错位卡片会转出卡台几个像素：只裁横向溢出，不产生滚动条，
+         也不影响 fixed 的冲击层/星尘（它们的包含块是视口）。 */
+      overflow-x: clip;
     }
   }
 }
