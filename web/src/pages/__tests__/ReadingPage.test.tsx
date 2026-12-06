@@ -9,7 +9,7 @@ import { TrajectoryPage } from '../OtherPages'
 
 vi.mock('../../api/client', async (original) => ({
   ...await original<typeof import('../../api/client')>(),
-  api: { card: vi.fn(), vote: vi.fn(), collect: vi.fn(), progress: vi.fn(), trajectory: vi.fn(), comments: vi.fn(), postComment: vi.fn() },
+  api: { openReading: vi.fn(), card: vi.fn(), vote: vi.fn(), collect: vi.fn(), progress: vi.fn(), trajectory: vi.fn(), comments: vi.fn(), postComment: vi.fn() },
 }))
 const card: CardDetail = {
   cardNo: 101, cardNoLabel: 'NO. 101', grade: 'consensus', gradeLabel: '共识', discipline: '生存物理',
@@ -21,7 +21,7 @@ const card: CardDetail = {
   sources: { summary: '参考来源', count: 1, items: [{ seq: 1, citation: '署名原文', url: 'https://www.zhihu.com/question/1', peerReviewed: false }] },
 }
 function read() { return render(<MemoryRouter initialEntries={['/cards/101']}><Routes><Route path="/cards/:cardNo" element={<ReadingPage />} /><Route path="/today" element={<p>今日页面</p>} /></Routes></MemoryRouter>) }
-beforeEach(() => { vi.resetAllMocks(); vi.mocked(api.card).mockResolvedValue(card); vi.mocked(api.progress).mockResolvedValue({ saved: true }); vi.mocked(api.comments).mockResolvedValue({ items: [], total: 0, nextCursor: null }) })
+beforeEach(() => { vi.resetAllMocks(); vi.mocked(api.openReading).mockResolvedValue(card); vi.mocked(api.progress).mockResolvedValue({ saved: true }); vi.mocked(api.comments).mockResolvedValue({ items: [], total: 0, nextCursor: null }) })
 
 describe('杂志阅读页', () => {
   it('显示完整封面、三幅带文字的故事和可点击署名来源，跳过互动也能阅读', async () => {
@@ -61,7 +61,7 @@ describe('杂志阅读页', () => {
     await userEvent.click(await screen.findByRole('button', { name: '收藏' }))
     expect(await screen.findByRole('button', { name: '取消收藏' })).toHaveAttribute('aria-pressed', 'true')
     await userEvent.click(screen.getByRole('button', { name: '取消收藏' }))
-    expect(await screen.findByText(/抽卡记录仍保留/)).toBeInTheDocument()
+    expect(await screen.findByText(/阅读记录仍保留/)).toBeInTheDocument()
   })
   it('游客不能假收藏，保留阅读并提示绑定', async () => {
     vi.mocked(api.collect).mockRejectedValue(new ApiError(40301, '游客禁止', 403))
@@ -71,7 +71,7 @@ describe('杂志阅读页', () => {
   })
   it('评论与正文并行加载：正文未返回时评论已挂载', async () => {
     let resolveCard!: (value: CardDetail) => void
-    vi.mocked(api.card).mockImplementation(() => new Promise<CardDetail>((resolve) => { resolveCard = resolve }))
+    vi.mocked(api.openReading).mockImplementation(() => new Promise<CardDetail>((resolve) => { resolveCard = resolve }))
     read()
     expect(await screen.findByText('还没有评论。第一个新问题，可能就从你开始。')).toBeInTheDocument()
     expect(api.comments).toHaveBeenCalled()
@@ -79,7 +79,7 @@ describe('杂志阅读页', () => {
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('柔软的生存术')
   })
   it('未解锁时不给正文，并提供回今日入口', async () => {
-    vi.mocked(api.card).mockRejectedValue(new ApiError(40302, '未解锁', 403))
+    vi.mocked(api.openReading).mockRejectedValue(new ApiError(40302, '未解锁', 403))
     read()
     expect(await screen.findByRole('alert')).toHaveTextContent('还没抽到')
     expect(screen.queryByAltText('深海封面')).not.toBeInTheDocument()

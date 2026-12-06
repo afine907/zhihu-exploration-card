@@ -47,33 +47,46 @@ func TestIllustratedPoolUnlockAndVoting(t *testing.T) {
 	if _, err := svc.GetCard(ctx, u.ID, 101); err != domain.ErrCardNotUnlocked {
 		t.Fatalf("locked: %v", err)
 	}
-	view, err = draw.Draw(ctx, u.ID, "first-illustrated")
-	if err != nil {
-		t.Fatal(err)
+	// 20 张里只有 5 张旧卡，至多抽 6 张就一定有一张插画卡。
+	var illustratedNo int32
+	for i := 0; i < 6 && illustratedNo == 0; i++ {
+		if view, err = draw.Draw(ctx, u.ID, ""); err != nil {
+			t.Fatal(err)
+		}
+		for _, drawn := range view.DrawnCards {
+			if drawn.Editorial != nil {
+				illustratedNo = drawn.CardNo
+				break
+			}
+		}
 	}
-	if len(view.DrawnCards) != 1 || view.DrawnCards[0].Editorial == nil {
-		t.Fatal("已抽卡应返回封面")
+	if illustratedNo == 0 {
+		t.Fatal("已抽出的插画卡应返回封面")
 	}
-	// 发牌顺序按用户洗牌，首张不一定是 101，取本次实际抽到的卡
-	drawnNo := view.JustDrawn.CardNo
-	detail, err := svc.GetCard(ctx, u.ID, drawnNo)
+	detail, err := svc.GetCard(ctx, u.ID, illustratedNo)
 	if err != nil {
 		t.Fatal(err)
 	}
 	images := 0
 	var poll int64
+	var answer struct {
+		CorrectKey string `json:"correctKey"`
+	}
 	for _, b := range detail.Blocks {
 		if b.Type == "illustration" {
 			images++
 		}
-		if b.Type == "inline_poll" {
+		if b.Type == "inline_poll" && poll == 0 {
 			poll = b.ID
+			if err := json.Unmarshal(b.Payload, &answer); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
 	if images != 3 || poll == 0 {
 		t.Fatal("应包含三张连续插图及互动题")
 	}
-	result, err := svc.Vote(ctx, u.ID, drawnNo, poll, "optimal")
+	result, err := svc.Vote(ctx, u.ID, illustratedNo, poll, answer.CorrectKey)
 	if err != nil || !result.IsCorrect || result.Distribution != nil {
 		t.Fatalf("真实投票结果不正确: %+v %v", result, err)
 	}

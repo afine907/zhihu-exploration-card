@@ -1,6 +1,6 @@
 // Package trajectory 实现卡片库列表与我的轨迹统计。
 // 统计口径统一为 cardsRead / disciplines / streakDays / preferredGrades（技术方案 4.2-⑦）。
-// cardsRead 按 reading_progress.max_pct >= 80 计 [需-14]。
+// cardsRead 统计已进入正文的卡，完成度单独记录。
 //
 // 性能约定：统计走 SQL 聚合（store.TrajectoryStats），时间线按游标分页并批量取卡/block。
 // 早期实现会把用户全部抽卡记录读进内存再逐条查卡（一年 7300 抽 ≈1.46 万次 SQL），
@@ -151,7 +151,7 @@ func (s *Svc) Trajectory(ctx context.Context, userID int64, cursor int64, limit 
 	}
 
 	// 多取一条判断 hasMore
-	draws, err := s.repo.UserDrawsPaged(ctx, userID, cursor, limit+1)
+	draws, err := s.repo.UserReadsPaged(ctx, userID, cursor, limit+1)
 	if err != nil {
 		return nil, err
 	}

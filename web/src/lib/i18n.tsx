@@ -4,6 +4,20 @@ import type { ReactNode } from 'react'
 export type Locale = 'zh' | 'en'
 export const LANGUAGE_KEY = 'exploration.ui-language'
 const en: Record<string, string> = {
+  '阅览/收藏的卡片会放在这里哦！': 'Cards you read or save will be waiting here.',
+  '每日最多 {limit} 张 · 已抽 {drawn}/{limit}': 'Up to {limit} a day · {drawn}/{limit} drawn',
+  '点击阅读后自动保存到我的轨迹': 'Open a card to save it to My trail',
+  '明日 00:00 恢复抽卡额度': 'Your allowance resets at midnight',
+  '今日已抽满 10 张，明天再来吧～': 'All 10 cards drawn. See you tomorrow!',
+  '预设卡片已探索完啦': 'You’ve explored the available cards',
+  '先到我的轨迹，回看已有的发现': 'Revisit your discoveries in My trail',
+  '阅读历史': 'Reading history',
+  '还没有阅读记录，打开卡片详情就会保存在这里。': 'Open a card to start your reading history.',
+  '这一页的发现，到这里。': 'That’s this page’s discovery.',
+  '已自动保存到我的轨迹，随时回来继续阅读。': 'Saved to My trail. Come back any time.',
+  '返回今日，继续探索': 'Back to Today',
+  '已取消收藏，阅读记录仍保留。': 'Unsaved. Your reading history is still here.',
+
   '今日': 'Today', '我的轨迹': 'My trail', '探索卡': 'Explore', '知乎每日知识卡片': 'A daily discovery from Zhihu',
   '主导航': 'Main navigation', '我的知乎主页': 'My Zhihu profile', '今日探索卡': "Today's discovery",
   '抽今日卡': 'Draw a card', '再抽一张（剩 {remaining}）': 'Draw again · {remaining} left',

@@ -14,7 +14,7 @@ import (
 // 历史值 ≈14604 次（1 + N/100 分页 + 2 + 2N），长历史用户单请求就能打满数据库。
 const budgetTrajectory = 8
 
-// BenchmarkTrajectoryYear 365 天 × 20 抽 = 7300 条抽卡记录。
+// BenchmarkTrajectoryYear 用 7300 条阅读记录验证长时间线的分页预算。
 func BenchmarkTrajectoryYear(b *testing.B) {
 	ctx := context.Background()
 	r, err := sqlitestore.NewInMemory()
@@ -48,6 +48,9 @@ func BenchmarkTrajectoryYear(b *testing.B) {
 		for i := 0; i < 20; i++ {
 			id := ids[day*20+i]
 			if _, err := r.InsertDraw(ctx, u.ID, bizDate, id, int16(i+1), start.AddDate(0, 0, -day), "h5"); err != nil {
+				b.Fatal(err)
+			}
+			if err := r.RecordRead(ctx, u.ID, id, bizDate, start.AddDate(0, 0, -day)); err != nil {
 				b.Fatal(err)
 			}
 			if i%4 == 0 {

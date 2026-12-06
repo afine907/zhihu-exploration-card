@@ -184,6 +184,26 @@ func (s *Store) GradeFacets(ctx context.Context) (map[domain.Grade]int, error) {
 
 // ---- 抽卡 ----
 
+func (s *Store) RecordRead(ctx context.Context, userID, cardID int64, bizDate string, at time.Time) error {
+	s.record("RecordRead")
+	return s.inner.RecordRead(ctx, userID, cardID, bizDate, at)
+}
+
+func (s *Store) ReadCardIDs(ctx context.Context, userID int64) (map[int64]bool, error) {
+	s.record("ReadCardIDs")
+	return s.inner.ReadCardIDs(ctx, userID)
+}
+
+func (s *Store) UserReadsPaged(ctx context.Context, userID int64, beforeID int64, limit int) ([]domain.Draw, error) {
+	s.record("UserReadsPaged")
+	return s.inner.UserReadsPaged(ctx, userID, beforeID, limit)
+}
+
+func (s *Store) DealDraw(ctx context.Context, userID int64, bizDate string, cardID int64, seq int16, at time.Time, key string) (*domain.Draw, bool, error) {
+	s.record("DealDraw")
+	return s.inner.DealDraw(ctx, userID, bizDate, cardID, seq, at, key)
+}
+
 func (s *Store) InsertDraw(ctx context.Context, userID int64, bizDate string, cardID int64, seq int16, at time.Time, client string) (*domain.Draw, error) {
 	s.record("InsertDraw")
 	return s.inner.InsertDraw(ctx, userID, bizDate, cardID, seq, at, client)

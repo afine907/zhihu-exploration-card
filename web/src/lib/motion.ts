@@ -35,22 +35,5 @@ export const staggerContainer: Variants = {
   show: { transition: { staggerChildren: 0.05, delayChildren: 0.05 } },
 }
 
-/**
- * 抽卡演出时间轴（毫秒，从「点击抽卡」那一刻计 0）。
- *
- * 常规一次 1.6s，三段式：
- *   0 → 240   蓄力：暗角压暗、卡框描边升温、卡台上浮、牌堆散开
- *   240 → 890 翻面：650ms 的 3D 翻转（CSS 负责，见 .card-3d.is-drawing）
- *   890       冲击：全屏闪白 + 卡体抖动 + 冲击波圆环 + 粒子爆开
- *   890 → 1600 落定：卡面文字分层入场、描边回落到常态、暗角散去
- *
- * 连抽（距上一张落定 4s 内）压到 1s：跳过蓄力，直接翻面，冲击落在 650ms。
- * 这是产品口径的「自动分级」，不是用户可调开关。
- */
-export const DRAW_TIMELINE = {
-  normal: { charge: 240, impact: 890, total: 1600 },
-  fast: { charge: 0, impact: 650, total: 1000 },
-} as const
-
-/** 连抽判定窗口：上一张落定后多快再抽算「连抽」 */
-export const DRAW_FAST_WINDOW_MS = 4000
+/** 卡面就位到恢复交互的时长。星尘独立淡出。 */
+export const DRAW_ANIMATION_MS = 1000

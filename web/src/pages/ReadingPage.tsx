@@ -1,3 +1,4 @@
+import { TrajectoryHint } from '../components/TrajectoryHint'
 import { LanguageSwitch } from '../components/LanguageSwitch'
 import { useI18n } from '../lib/i18n'
 import { lazy, memo, Suspense, useCallback, useEffect, useRef, useState } from 'react'
@@ -18,9 +19,6 @@ const PosterDialog = lazy(() =>
 /**
  * 阅读页。
  *
- * 正文详情与评论**并行**发起：评论组件在阅读页一挂载就渲染（用路由里的 cardNo），
- * 不等正文接口返回；正文加载失败时评论随即卸载。
- *
  * 滚动性能：进度条是独立小组件，只做 transform: scaleX 的合成层动画；
  * 滚动回调经 requestAnimationFrame 合并，正文组件 memo 化后滚动期间不重渲染。
  */
@@ -33,7 +31,6 @@ export function ReadingPage() {
   const [error, setError] = useState<{ code?: number; message: string } | null>(null)
   const [loading, setLoading] = useState(true)
   const [reload, setReload] = useState(0)
-  const articleRef = useRef<HTMLDivElement>(null)
   const no = Number(cardNo)
   const hasBackground = Boolean((location.state as { background?: unknown } | null)?.background)
   const close = useCallback(() => {
@@ -44,77 +41,21 @@ export function ReadingPage() {
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true); setError(null); setCard(null)
-    api.card(no, controller.signal).then((data) => { if (!controller.signal.aborted) setCard(data) })
-      .catch((e) => {
-        if (controller.signal.aborted) return
-        setError({ code: e instanceof ApiError ? e.code : undefined, message: e instanceof ApiError ? e.message : '正文暂时取不到' })
-      })
+    api.openReading(no, controller.signal).then((data) => { if (!controller.signal.aborted) { setCard(data); window.dispatchEvent(new Event('exploration:read-saved')) } })
+      .catch((e) => { if (!controller.signal.aborted) setError({ code: e instanceof ApiError ? e.code : undefined, message: e instanceof ApiError ? e.message : '正文暂时取不到' }) })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
   }, [no, reload])
-
-  // 阅读进度上报（节流到 800ms 一次），与滚动绘制无关；旧的 maxPct 单调不回退。
-  const progressBase = card?.readingProgress.maxPct
-  useEffect(() => {
-    if (!card || progressBase === undefined) return
-    const scroller = articleRef.current?.closest<HTMLElement>('[data-testid="reading-overlay"]')
-    if (!scroller) return
-    const started = Date.now()
-    let timer: ReturnType<typeof setTimeout> | undefined
-    let raf = 0
-    let sent = progressBase
-    let maxPct = progressBase
-    const flush = () => {
-      if (maxPct <= sent) return
-      const pct = maxPct
-      void api.progress(card.cardNo, pct, Date.now() - started)
-        .then(() => { sent = Math.max(sent, pct) })
-        .catch(() => {})
-    }
-    const measure = () => {
-      const available = scroller.scrollHeight - scroller.clientHeight
-      const pct = available > 0 ? Math.min(100, Math.round(scroller.scrollTop / available * 100)) : 0
-      if (pct > maxPct) maxPct = pct
-      clearTimeout(timer)
-      timer = setTimeout(flush, 800)
-    }
-    const onScroll = () => {
-      if (raf) return
-      raf = requestAnimationFrame(() => { raf = 0; measure() })
-    }
-    scroller.addEventListener('scroll', onScroll, { passive: true })
-    return () => {
-      if (raf) cancelAnimationFrame(raf)
-      clearTimeout(timer)
-      scroller.removeEventListener('scroll', onScroll)
-      flush()
-    }
-  }, [card, progressBase])
-
-  return (
-    <div className="editorial-reader" ref={articleRef}>
-      {loading || error || !card ? (
-        <div className="editorial-state">
-          <p role={error ? 'alert' : 'status'}>{t(loading ? '正在展开这一页…' : error?.code === 40302 ? '这张卡还没抽到，先回今日页探索吧。' : error?.message ?? '正文暂时取不到')}</p>
-          <div className="editorial-actions">
-            <button type="button" data-reading-close className="editorial-button" onClick={close}>{t('返回今日')}</button>
-            {error && error.code !== 40302 && <button type="button" className="editorial-button" onClick={() => setReload((n) => n + 1)}>{t('重新加载')}</button>}
-          </div>
-        </div>
-      ) : (
-        <EditorialArticle key={card.cardNo} card={card} close={close} />
-      )}
-      {/*
-        评论与正文并行：从阅读页挂载起就放在固定的兄弟位置（不在 loading 分支里），
-        正文接口返回时只替换前面的正文区，评论组件不重挂载、不重复请求。
-      */}
-      {!error && (
-        <div className="editorial-article">
-          <CommentsSection cardNo={no} withdrawn={Boolean(card?.isWithdrawn)} />
-        </div>
-      )}
-    </div>
-  )
+  return <div className="editorial-reader">
+    {loading || error || !card ? <div className="editorial-state">
+      <p role={error ? 'alert' : 'status'}>{t(loading ? '正在展开这一页…' : error?.code === 40302 ? '这张卡还没抽到，先回今日页探索吧。' : error?.message ?? '正文暂时取不到')}</p>
+      <div className="editorial-actions"><button type="button" data-reading-close className="editorial-button" onClick={close}>{t('返回今日')}</button>
+        {error && error.code !== 40302 && <button type="button" className="editorial-button" onClick={() => setReload((n) => n + 1)}>{t('重新加载')}</button>}</div>
+    </div> : <><EditorialArticle key={card.cardNo} card={card} close={close} /><TrajectoryHint key={card.cardNo} /></>}
+    {!error && Number.isInteger(no) && no > 0 && <div className="editorial-article">
+      <CommentsSection key={no} cardNo={no} withdrawn={Boolean(card?.isWithdrawn)} />
+    </div>}
+  </div>
 }
 
 /**
@@ -122,20 +63,32 @@ export function ReadingPage() {
  * 用 transform: scaleX 触发合成层动画（不再改 width 触发整条工具栏/正文布局），
  * scroll 事件用 rAF 合并，且不经过 React state —— 滚动时不引发任何 reconcile。
  */
-const ReadingProgress = memo(function ReadingProgress({ initial }: { initial: number }) {
+const ReadingProgress = memo(function ReadingProgress({ initial, cardNo }: { initial: number; cardNo: number }) {
   const bar = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const element = bar.current
-    const scroller = element?.closest<HTMLElement>('[data-testid="reading-overlay"]')
+    const scroller = element?.closest<HTMLElement>('[data-reading-scroll]')
     if (!element || !scroller) return
     let raf = 0
     // 与阅读进度上报一致：只前进不后退，恢复阅读时保留历史最大进度
     let maxPct = Math.max(0, Math.min(100, initial))
+    let sent = maxPct
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const started = Date.now()
+    const flush = () => {
+      if (maxPct <= sent) return
+      const pct = maxPct
+      void api.progress(cardNo, pct, Date.now() - started).then(() => { sent = Math.max(sent, pct) }).catch(() => {})
+    }
     const update = () => {
       raf = 0
       const available = scroller.scrollHeight - scroller.clientHeight
       const pct = available > 0 ? Math.min(100, Math.round(scroller.scrollTop / available * 100)) : 0
-      if (pct > maxPct) maxPct = pct
+      if (pct > maxPct) {
+        maxPct = pct
+        clearTimeout(timer)
+        timer = setTimeout(flush, 800)
+      }
       element.style.transform = `scaleX(${maxPct / 100})`
     }
     const onScroll = () => {
@@ -146,9 +99,11 @@ const ReadingProgress = memo(function ReadingProgress({ initial }: { initial: nu
     scroller.addEventListener('scroll', onScroll, { passive: true })
     return () => {
       if (raf) cancelAnimationFrame(raf)
+      clearTimeout(timer)
       scroller.removeEventListener('scroll', onScroll)
+      flush()
     }
-  }, [initial])
+  }, [cardNo, initial])
   const ratio = Math.max(0, Math.min(100, initial)) / 100
   return (
     <div
@@ -160,7 +115,7 @@ const ReadingProgress = memo(function ReadingProgress({ initial }: { initial: nu
   )
 })
 
-/** 正文：滚动期间不得重渲染，因此 memo 化；进度条与评论都放在它的子树之外。 */
+/** 正文不随滚动进度更新。 */
 const EditorialArticle = memo(function EditorialArticle({ card, close }: { card: CardDetail; close: () => void }) {
   const { t } = useI18n()
   const [collected, setCollected] = useState(card.isCollected)
@@ -178,7 +133,7 @@ const EditorialArticle = memo(function EditorialArticle({ card, close }: { card:
     try {
       const result = await api.collect(card.cardNo)
       setCollected(result.isCollected)
-      setNotice(result.isCollected ? '已收藏，在「我的轨迹」中可以只看收藏。' : '已取消收藏，抽卡记录仍保留。')
+      setNotice(result.isCollected ? '已收藏，在「我的轨迹」中可以只看收藏。' : '已取消收藏，阅读记录仍保留。')
       window.dispatchEvent(new Event('exploration:collection-change'))
     } catch (e) {
       setNotice(e instanceof ApiError && e.status === 403 ? '收藏需要先绑定知乎账号；你仍然可以阅读和保存海报。' : '收藏暂未成功，请重试。')
@@ -191,7 +146,7 @@ const EditorialArticle = memo(function EditorialArticle({ card, close }: { card:
         <button type="button" className={collected ? 'is-collected' : ''} disabled={pending} aria-pressed={collected} onClick={() => void collect()} aria-label={t(collected ? '取消收藏' : '收藏')} title={t(collected ? '取消收藏' : '收藏')}><StarIcon filled={collected} /></button>
         <button type="button" onClick={() => setPoster(true)} aria-label={t('分享或保存')} title={t('分享或保存')}><ShareIcon /></button>
       </div>
-      <ReadingProgress initial={card.readingProgress.maxPct} />
+      <ReadingProgress initial={card.readingProgress.maxPct} cardNo={card.cardNo} />
     </header>
     {notice && <p role="status" className="editorial-top-notice">{t(notice)}</p>}
     <article className="editorial-article">
@@ -217,7 +172,7 @@ const EditorialArticle = memo(function EditorialArticle({ card, close }: { card:
       </section>
       {card.gradeRationale && <p className="editorial-small">{t('证据说明 / ')}{card.gradeRationale}</p>}
       {card.isWithdrawn && <p role="status" className="editorial-notice">{t('这张卡已下架，当前为存档阅读。')}</p>}
-      <footer className="editorial-end"><span>{t('今天的发现，到这里。')}</span><p>{t('你可以收藏，也可以带着这个新视角回到生活里。')}</p></footer>
+      <footer className="editorial-end"><span>{t('这一页的发现，到这里。')}</span><p>{t('已自动保存到我的轨迹，随时回来继续阅读。')}</p><button type="button" className="editorial-button" onClick={close}>{t('返回今日，继续探索')}</button></footer>
     </article>
     {poster && <Suspense fallback={null}><PosterDialog card={card} onClose={() => setPoster(false)} /></Suspense>}
   </>

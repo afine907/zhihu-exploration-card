@@ -314,6 +314,7 @@ func TestTrajectory(t *testing.T) {
 		map[string]string{"Idempotency-Key": "k1"})
 	jd, _ := data(b)["justDrawn"].(map[string]any)
 	no := int(num(jd, "cardNo"))
+	e.do(t, "POST", "/api/v1/cards/"+itoa(no)+"/read", "{}", map[string]string{"Idempotency-Key": "read"})
 	e.do(t, "PUT", "/api/v1/cards/"+itoa(no)+"/progress", `{"maxPct":100,"dwellMs":9000}`,
 		map[string]string{"Idempotency-Key": "p1"})
 
@@ -403,11 +404,11 @@ func TestDrawExhaustedBeatsRateLimit(t *testing.T) {
 }
 
 // 每日 20 张：连抽 20 次不能被 10 秒突发限流截断，第 21 次必须拿到 40904。
-func TestDrawTwentyThenExhaustedBeatsRateLimit(t *testing.T) {
+func TestDrawTenThenExhaustedBeatsRateLimit(t *testing.T) {
 	e := newEnv(t, "2026-12-04", 20)
 	e.guestLogin(t)
 
-	for i := 1; i <= 20; i++ {
+	for i := 1; i <= 10; i++ {
 		code, body := e.do(t, "POST", "/api/v1/today/draw", `{"client":"h5"}`,
 			map[string]string{"Idempotency-Key": "pool20-" + itoa(i)})
 		if code != 200 {
@@ -419,8 +420,8 @@ func TestDrawTwentyThenExhaustedBeatsRateLimit(t *testing.T) {
 	if code == http.StatusTooManyRequests {
 		t.Fatalf("rate limit shadowed exhaustion after 20 draws: 429 %v", body)
 	}
-	if code != http.StatusConflict || num(body, "code") != 40904 {
-		t.Fatalf("want 409/40904 on 21st draw, got %d %v", code, body)
+	if code != http.StatusConflict || num(body, "code") != 40905 {
+		t.Fatalf("want 409/40905 on 11th draw, got %d %v", code, body)
 	}
 }
 

@@ -43,7 +43,7 @@ func collectAll(t *testing.T, svc *Svc, userID int64) []TimelineItem {
 	return nil
 }
 
-func TestAllDrawsReachableAndCollectionOnlyAddsBadge(t *testing.T) {
+func TestAllReadHistoryRemainsAndCollectionOnlyAddsBadge(t *testing.T) {
 	ctx := context.Background()
 	r, err := sqlitestore.NewInMemory()
 	if err != nil {
@@ -63,7 +63,7 @@ func TestAllDrawsReachableAndCollectionOnlyAddsBadge(t *testing.T) {
 		if i == 1 {
 			firstID = id
 		}
-		_, err = r.InsertDraw(ctx, u.ID, "2026-12-05", id, int16(i), time.Now(), "h5")
+		err = r.RecordRead(ctx, u.ID, id, "2026-12-05", time.Now())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -127,7 +127,7 @@ func TestTrajectoryLimitClamped(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := r.InsertDraw(ctx, u.ID, "2026-12-05", id, int16(i), time.Now(), "h5"); err != nil {
+		if err := r.RecordRead(ctx, u.ID, id, "2026-12-05", time.Now()); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -164,7 +164,7 @@ func TestTrajectoryStatsAggregation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// 两天、三张卡、两个学科；其中一张读完（>=80）、一张读到 30、一张未读
+	// 两天抽了三张，两张打开正文，其中一张读完。
 	type seed struct {
 		cardNo     int32
 		discipline string
@@ -173,7 +173,7 @@ func TestTrajectoryStatsAggregation(t *testing.T) {
 	}
 	seeds := []seed{
 		{1, "科普", 100, "2026-12-05"},
-		{2, "科普", 30, "2026-12-05"},
+		{2, "科普", 30, "2026-12-04"},
 		{3, "历史", 0, "2026-12-04"},
 	}
 	for _, s := range seeds {
@@ -185,6 +185,9 @@ func TestTrajectoryStatsAggregation(t *testing.T) {
 			t.Fatal(err)
 		}
 		if s.maxPct > 0 {
+			if err := r.RecordRead(ctx, u.ID, id, s.day, time.Now()); err != nil {
+				t.Fatal(err)
+			}
 			if err := r.UpsertProgress(ctx, domain.ReadingProgress{UserID: u.ID, CardID: id, MaxPct: s.maxPct}); err != nil {
 				t.Fatal(err)
 			}
@@ -195,14 +198,14 @@ func TestTrajectoryStatsAggregation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Stats.TotalDrawn != 3 {
-		t.Fatalf("totalDrawn=%d want 3", res.Stats.TotalDrawn)
+	if res.Stats.TotalDrawn != 2 {
+		t.Fatalf("totalDrawn=%d want 2", res.Stats.TotalDrawn)
 	}
-	if res.Stats.CardsRead != 1 {
-		t.Fatalf("cardsRead=%d want 1（只有 maxPct>=80 计入）", res.Stats.CardsRead)
+	if res.Stats.CardsRead != 2 || len(res.Timeline) != 2 {
+		t.Fatalf("cardsRead=%d timeline=%d want 2 opened cards", res.Stats.CardsRead, len(res.Timeline))
 	}
 	if res.Stats.Disciplines != 1 {
-		t.Fatalf("disciplines=%d want 1（只统计读完的卡）", res.Stats.Disciplines)
+		t.Fatalf("disciplines=%d want 1（只统计打开正文的卡）", res.Stats.Disciplines)
 	}
 	if res.Stats.StreakDays != 2 {
 		t.Fatalf("streakDays=%d want 2（12-04 与 12-05 连续）", res.Stats.StreakDays)

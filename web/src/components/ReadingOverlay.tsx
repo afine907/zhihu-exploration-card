@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
+import { LayoutGroup, motion } from 'motion/react'
+import { SideRail, BottomTabBar } from './PrimaryNav'
 import type { ReactNode } from 'react'
-import { motion } from 'motion/react'
 import type { Location } from 'react-router-dom'
 import { Route, Routes } from 'react-router-dom'
 import { useReducedMotion } from '../features/today/useReducedMotion'
@@ -71,23 +72,16 @@ export function ReadingOverlay({ location, page }: Props) {
       role="dialog"
       aria-modal="true"
       aria-label="卡片正文"
-      className="fixed inset-0 z-40 overflow-y-auto overscroll-contain"
-      initial={reduced ? { opacity: 0 } : { opacity: 0, y: 24 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={reduced ? { opacity: 0 } : { opacity: 0, y: 16 }}
-      transition={reduced ? { duration: 0.12 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      className="reading-dialog fixed inset-0 z-40 bg-surface"
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .12 }}
     >
-      {/* 静态纸面：圆角固定在这里，动画不再对整屏 borderRadius 做插值。
-          overflow: clip 只裁剪圆角，不会像 hidden 那样制造新的滚动容器，工具栏 sticky 不受影响。 */}
-      <div
-        className="min-h-full bg-surface"
-        style={{ borderRadius: '24px 24px 0 0', overflow: 'clip' }}
-      >
-        <Routes location={location}>
-          <Route path="/today/reading/:cardNo" element={page} />
-          <Route path="/cards/:cardNo" element={page} />
-        </Routes>
-      </div>
+      <LayoutGroup id="reader-nav"><div className="reading-side-nav"><SideRail /></div><motion.div data-reading-scroll className="reading-scroll"
+        initial={reduced ? { opacity: 0 } : { opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={reduced ? { duration: .12 } : { duration: .2, ease: [0.22, 1, 0.36, 1] }}><Routes location={location}>
+        <Route path="/today/reading/:cardNo" element={page} />
+        <Route path="/cards/:cardNo" element={page} />
+      </Routes></motion.div><BottomTabBar /></LayoutGroup>
     </motion.div>
   )
 }

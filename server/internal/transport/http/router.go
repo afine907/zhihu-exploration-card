@@ -145,6 +145,7 @@ func NewRouter(d Deps) *gin.Engine {
 		a.drawToday)
 	auth.GET("/cards", a.listCards)
 	auth.GET("/cards/:cardNo", a.getCard)
+	auth.POST("/cards/:cardNo/read", requireIdempotencyKey(), a.openReading)
 	auth.POST("/cards/:cardNo/poll", requireIdempotencyKey(), a.vote)
 	auth.GET("/cards/:cardNo/comments", a.comments)
 	auth.POST("/cards/:cardNo/comments", requireIdempotencyKey(), rateLimitMW(newRateLimiter(12, time.Minute), newRateLimiter(3, 10*time.Second)), a.addComment)

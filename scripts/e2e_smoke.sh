@@ -41,17 +41,21 @@ TODAY=$(curl -s -b "$JAR" "$API/today")
 check "drawState" "$(echo "$TODAY" | jqf "['data']['drawState']")" "fresh"
 check "cardBack 不泄露卡号" "$(echo "$TODAY" | jqf "['data']['cardBack']['cardNoLabel']")" "NO. ???"
 POOL=$(echo "$TODAY" | jqf "['data']['poolSize']")
-echo "  poolSize = $POOL"
+LIMIT=$(echo "$TODAY" | jqf "['data']['dailyLimit']")
+AVAILABLE=$(echo "$TODAY" | jqf "['data']['remaining']")
+check "每日抽卡上限" "$LIMIT" "10"
+echo "  poolSize = $POOL，当前可抽 $AVAILABLE 张"
 
 echo "== 4. 连抽至抽空 =="
 i=1
-while [ "$i" -le "$POOL" ]; do
+while [ "$i" -le "$AVAILABLE" ]; do
   R=$(curl -s -b "$JAR" -H "Origin: $ORIGIN" -X POST "$API/today/draw" \
     -H 'Content-Type: application/json' -H "Idempotency-Key: e2e-$i" -d '{"client":"h5"}')
   STATE=$(echo "$R" | jqf "['data']['drawState']")
   REMAIN=$(echo "$R" | jqf "['data']['remaining']")
   NO=$(echo "$R" | jqf "['data']['justDrawn']['cardNoLabel']")
-  if [ "$REMAIN" = "$((POOL-i))" ]; then ok "第 $i 抽 $NO，剩余 $REMAIN"; else bad "第 $i 抽剩余应为 $((POOL-i))，实际 $REMAIN"; fi
+  if [ "$i" -eq 1 ]; then FIRST_NO=$(echo "$R" | jqf "['data']['justDrawn']['cardNo']"); fi
+  check "第 $i 抽 $NO 后剩余" "$REMAIN" "$((AVAILABLE-i))"
   i=$((i+1))
 done
 check "抽满后状态" "$STATE" "exhausted"
@@ -59,7 +63,9 @@ check "抽满后状态" "$STATE" "exhausted"
 echo "== 5. 抽空后再抽 =="
 LAST=$(curl -s -b "$JAR" -H "Origin: $ORIGIN" -X POST "$API/today/draw" -H 'Content-Type: application/json' \
   -H "Idempotency-Key: e2e-over" -d '{}')
-check "返回 40904" "$(echo "$LAST" | jqf "['code']")" "40904"
+EXPECTED=40904
+if [ "$AVAILABLE" -eq "$LIMIT" ]; then EXPECTED=40905; fi
+check "达到上限或抽空时返回业务错误" "$(echo "$LAST" | jqf "['code']")" "$EXPECTED"
 
 echo "== 6. 幂等重放（用独立会话，避免与「已抽空」状态混淆）=="
 JAR2="$(mktemp)"
@@ -89,15 +95,15 @@ if [ "$ITEMS" -gt 0 ]; then ok "卡片库返回 $ITEMS 条"; else bad "卡片库
 check "游标分页标记" "$HASMORE" "True"
 
 TRAJ=$(curl -s -b "$JAR" "$API/trajectory")
-DRAWN=$(echo "$TRAJ" | jqf "['data']['stats']['totalDrawn']")
-check "轨迹抽卡数 = 池容量" "$DRAWN" "$POOL"
+check "只抽卡时轨迹为空" "$(echo "$TRAJ" | jqf "['data']['stats']['cardsRead']")" "0"
 
-echo "== 9. 进度联动统计（需-14 口径 80%）=="
-FIRST_NO=$(echo "$LIB" | python -c "import json,sys;print(json.load(sys.stdin)['data']['items'][-1]['cardNo'])")
+echo "== 9. 阅读后入轨迹，进度同步 =="
+check "打开正文" "$(code_of -b "$JAR" -X POST "$API/cards/$FIRST_NO/read" \
+  -H 'Content-Type: application/json' -H 'Idempotency-Key: e2e-open' -d '{}')" "200"
+check "打开即计入阅读历史" "$(curl -s -b "$JAR" "$API/trajectory" | jqf "['data']['stats']['cardsRead']")" "1"
 curl -s -b "$JAR" -H "Origin: $ORIGIN" -X PUT "$API/cards/$FIRST_NO/progress" -H 'Content-Type: application/json' \
   -H "Idempotency-Key: e2e-prog" -d '{"maxPct":92,"dwellMs":45000}' >/dev/null
-READ=$(curl -s -b "$JAR" "$API/trajectory" | jqf "['data']['stats']['cardsRead']")
-if [ "$READ" -ge 1 ]; then ok "已阅读卡片计数联动 ($READ)"; else bad "进度未联动统计"; fi
+check "轨迹同步阅读进度" "$(curl -s -b "$JAR" "$API/trajectory" | jqf "['data']['timeline'][0]['maxPct']")" "92"
 
 echo
 echo "================================"

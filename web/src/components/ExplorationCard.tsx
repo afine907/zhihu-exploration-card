@@ -1,8 +1,10 @@
 import { motion } from 'motion/react'
+import { flushSync } from 'react-dom'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { DrawnCard } from '../api/types'
 import { GradeBadge } from './GradeBadge'
 import { coverSrcSet, illustrationPath } from '../lib/editorial'
+import { CARD_FACE_COVER_SIZES } from '../lib/cover'
 import { useI18n } from '../lib/i18n'
 import { useReducedMotion } from '../features/today/useReducedMotion'
 
@@ -56,8 +58,8 @@ export function CardFace({ card, onOpen, className = '', reveal = true, decorati
     <div className="editorial-face-meta"><span>{card.cardNoLabel}</span><GradeBadge grade={card.grade} /></div>
     <button type="button" className="editorial-face-open" disabled={!onOpen} aria-label={`${card.cardNoLabel} ${card.title}，${t('轻触展开阅读')}`}
       onClick={(event) => { setOpening(true); onOpen?.(event.currentTarget.closest('article')?.getBoundingClientRect() ?? event.currentTarget.getBoundingClientRect()) }}>
-      {cover && <div className="editorial-face-image"><img src={cover} srcSet={coverSrcSet(cover)} sizes="(max-width: 1024px) 240px, 240px" alt={card.editorial?.coverAlt ?? ''} width="941" height="1672" decoding="async" /></div>}
-      <div className="editorial-face-title"><p>{card.discipline}</p><h2>{card.editorial?.shortTitle ?? card.title}</h2><span className="editorial-face-open-hint">
+      {cover && <div className="editorial-face-image"><img src={cover} srcSet={coverSrcSet(cover)} sizes={CARD_FACE_COVER_SIZES} decoding="async" alt={card.editorial?.coverAlt ?? ''} width="941" height="1672" /></div>}
+      <div className="editorial-face-title"><p>{card.discipline}</p><h2>{card.title}</h2><span className="editorial-face-open-hint">
         <svg ref={indicator} data-expand-indicator viewBox="0 0 48 44" width="40" height="36" fill="currentColor" aria-hidden="true">
           <circle cx="24" cy="3.5" r="1.2" opacity=".25" /><circle cx="24" cy="11.5" r="1.8" opacity=".5" /><circle cx="24" cy="20.5" r="2.7" opacity=".85" />
           <path d="M5 26Q4 24.7 6.5 25.6L24 33.2 41.5 25.6Q44 24.7 43 26L25.8 39Q24 40.5 22.2 39Z" />
@@ -73,6 +75,7 @@ export function CardBack({
   brandMark,
   onDraw,
   className = '',
+  spinCover = false,
 }: {
   cardNoLabel: string
   /** 卡背右上角品牌字，交互稿为 "ZHIHU" */
@@ -80,11 +83,13 @@ export function CardBack({
   /** 点击卡背抽卡（交互稿卡背本身可点） */
   onDraw?: () => void
   className?: string
+  spinCover?: boolean
 }) {
   const { t } = useI18n()
   return (
     <div
-      data-testid="card-back"
+      data-testid={spinCover ? undefined : 'card-back'}
+      aria-hidden={spinCover || undefined}
       onClick={onDraw}
       onKeyDown={(e) => {
         if (!onDraw) return
@@ -97,7 +102,8 @@ export function CardBack({
       tabIndex={onDraw ? 0 : undefined}
       aria-label={onDraw ? t('翻开今日探索卡') : undefined}
       className={[
-        'poker-card-back card-face card-face-back absolute inset-0',
+        'poker-card-back card-face absolute inset-0',
+        spinCover ? 'card-spin-cover' : 'card-face-back',
         'flex flex-col items-center justify-between rounded-lg border border-outline p-space-24',
         onDraw
           ? 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zhihu-blue'
@@ -123,8 +129,9 @@ export function CardBack({
 }
 
 /** 牌堆装饰层：背卡接近主卡尺寸，以响应式旋转和错位露出卡角。 */
-export function CardStackLayers({ count, flipping = false }: { count: number; flipping?: boolean }) {
+export function CardStackLayers({ count, flipping = false, dropping = false }: { count: number; flipping?: boolean; dropping?: boolean }) {
   if (count <= 1) return null
+  const stateClass = dropping ? 'deck-is-fanning deck-is-dropping' : flipping ? 'deck-is-fanning' : ''
   return (
     <>
       <motion.div
@@ -133,7 +140,7 @@ export function CardStackLayers({ count, flipping = false }: { count: number; fl
         animate={{ opacity: flipping ? 0.55 : 1 }}
         exit={{ opacity: 0, transition: { duration: 0.2 } }}
         transition={{ type: 'spring', stiffness: 260, damping: 26 }}
-        className={`stack-layer deck-layer-left poker-card-back absolute inset-0 m-auto h-[98%] w-[98%] ${flipping ? 'deck-is-fanning' : ''}`}
+        className={`stack-layer deck-layer-left poker-card-back absolute inset-0 m-auto h-[98%] w-[98%] ${stateClass}`}
       />
       {count > 2 && (
         <motion.div
@@ -142,7 +149,7 @@ export function CardStackLayers({ count, flipping = false }: { count: number; fl
           animate={{ opacity: flipping ? 0.55 : 1 }}
           exit={{ opacity: 0, transition: { duration: 0.2 } }}
           transition={{ type: 'spring', stiffness: 260, damping: 26 }}
-          className={`stack-layer deck-layer-right poker-card-back absolute inset-0 m-auto h-[98%] w-[98%] ${flipping ? 'deck-is-fanning' : ''}`}
+          className={`stack-layer deck-layer-right poker-card-back absolute inset-0 m-auto h-[98%] w-[98%] ${stateClass}`}
         />
       )}
     </>
@@ -153,10 +160,12 @@ export function CardStackLayers({ count, flipping = false }: { count: number; fl
 export function Card3DScene({
   flipping,
   showBack,
+  onFaceReveal,
   children,
   className = '',
 }: {
   flipping: boolean
+  onFaceReveal?: () => void
   /** true = 当前应展示卡背（未抽卡）。父层需带 is-flipped，否则背面朝外被 backface 隐藏 */
   showBack: boolean
   children: ReactNode
@@ -166,9 +175,45 @@ export function Card3DScene({
   // 使 .card-face-back 转正面向用户；抽卡时 is-drawing 动画把它转回 0deg 露出正面。
   // 漏掉 is-flipped 会导致卡背 DOM 存在但被 backface-visibility 隐藏 —— 表现为空白卡面。
   const stateClass = flipping ? 'is-drawing' : showBack ? 'is-flipped' : ''
+  const pivot = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const element = pivot.current
+    if (!flipping || !element || !onFaceReveal) return
+
+    let frame = 0
+    let announced = false
+    const notify = () => {
+      if (announced) return
+      announced = true
+      cancelAnimationFrame(frame)
+      // 粒子和后牌在正面刚露出的这一帧提交。
+      flushSync(onFaceReveal)
+    }
+    const finish = (event: AnimationEvent) => {
+      if (event.target === element && event.animationName === 'cardDrawFlip') notify()
+    }
+    const trackFace = () => {
+      const spinCover = element.querySelector('.card-spin-cover')
+      const transform = getComputedStyle(element).transform
+      if ((!spinCover || getComputedStyle(spinCover).opacity === '0') &&
+          transform !== 'none' && new DOMMatrixReadOnly(transform).m11 > 0) {
+        notify()
+      } else {
+        frame = requestAnimationFrame(trackFace)
+      }
+    }
+    element.addEventListener('animationend', finish)
+    frame = requestAnimationFrame(trackFace)
+    return () => {
+      cancelAnimationFrame(frame)
+      element.removeEventListener('animationend', finish)
+    }
+  }, [flipping, onFaceReveal])
   return (
     <div className={`card-scene relative flex items-center justify-center ${className}`}>
-      <div className={`card-3d relative h-full w-full ${stateClass}`}>{children}</div>
+      <div ref={pivot} className={`card-3d relative h-full w-full ${stateClass}`}>
+        {children}
+      </div>
     </div>
   )
 }

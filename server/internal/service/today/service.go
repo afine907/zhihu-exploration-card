@@ -1,8 +1,6 @@
 // Package today 实现当日候选池与连抽（技术方案 3.3.1 / 3.3.3 / 3.4）。
-// 核心不变量：
-//  1. 每次抽卡只消耗一张，且不会重复发同一张卡   —— 依赖 uk_draw_user_card 唯一约束
-//  2. 同一 Idempotency-Key 重放不多扣卡          —— 幂等层，见 idem.go
-//  3. 未抽到的卡绝不下发内容字段                 —— View 只回 drawnCards
+// 每日最多十抽；抽卡与阅读历史分开，已读卡不再发放。
+// 额度与请求幂等都由 Repo.DealDraw 的数据库事务保证。
 package today
 
 import (
@@ -25,7 +23,7 @@ const BizDateLayout = "2006-01-02"
 type Svc struct {
 	repo store.Repo
 	now  func() time.Time
-	// idem 幂等记录端口。默认进程内实现；生产注入 PG 实现（多副本共享、重启不丢）。
+	// 兼容原装配接口；抽卡幂等已移至 Repo.DealDraw 的同一事务。
 	idem IdemStore
 }
 
@@ -116,17 +114,19 @@ type JustDrawn struct {
 
 // View 今日页渲染快照（技术方案 4.2-①）。
 type View struct {
-	BizDate     string      `json:"bizDate"`
-	DrawState   string      `json:"drawState"`
-	PoolSize    int         `json:"poolSize"`
-	DrawnCount  int         `json:"drawnCount"`
-	Remaining   int         `json:"remaining"`
-	DrawnCards  []DrawnCard `json:"drawnCards"`
-	JustDrawn   *JustDrawn  `json:"justDrawn"`
-	CardBack    CardBack    `json:"cardBack"`
-	NextResetAt string      `json:"nextResetAt"`
-	NextReadyAt string      `json:"nextReadyAt,omitempty"`
-	Reason      string      `json:"reason,omitempty"`
+	BizDate        string      `json:"bizDate"`
+	DrawState      string      `json:"drawState"`
+	PoolSize       int         `json:"poolSize"`
+	DrawnCount     int         `json:"drawnCount"`
+	Remaining      int         `json:"remaining"`
+	DrawnCards     []DrawnCard `json:"drawnCards"`
+	JustDrawn      *JustDrawn  `json:"justDrawn"`
+	CardBack       CardBack    `json:"cardBack"`
+	NextResetAt    string      `json:"nextResetAt"`
+	NextReadyAt    string      `json:"nextReadyAt,omitempty"`
+	Reason         string      `json:"reason,omitempty"`
+	DailyLimit     int         `json:"dailyLimit"`
+	AvailableCount int         `json:"availableCount"`
 
 	// 内部字段，不参与 JSON
 	IdempotentReplay bool `json:"-"`
@@ -157,6 +157,7 @@ func (s *Svc) view(ctx context.Context, userID int64, justCardID int64, replay b
 	v := &View{
 		BizDate:     bizDate,
 		PoolSize:    len(pool),
+		DailyLimit:  domain.DailyDrawLimit,
 		DrawnCards:  []DrawnCard{},
 		CardBack:    CardBack{CardNoLabel: placeholderCardNo, BrandMark: "ZHIHU · EXPLORE"},
 		NextResetAt: s.NextResetAt().Format(time.RFC3339),
@@ -174,7 +175,27 @@ func (s *Svc) view(ctx context.Context, userID int64, justCardID int64, replay b
 		return nil, err
 	}
 	v.DrawnCount = len(draws)
-	v.Remaining = v.PoolSize - v.DrawnCount
+	read, err := s.repo.ReadCardIDs(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	drawn := map[int64]bool{}
+	for _, d := range draws {
+		drawn[d.CardID] = true
+	}
+	for _, p := range pool {
+		if !read[p.CardID] && !drawn[p.CardID] {
+			v.AvailableCount++
+		}
+	}
+	v.Remaining = min(max(0, domain.DailyDrawLimit-v.DrawnCount), v.AvailableCount)
+	if v.Remaining == 0 {
+		if v.DrawnCount >= domain.DailyDrawLimit {
+			v.Reason = "daily_limit"
+		} else {
+			v.Reason = "caught_up"
+		}
+	}
 
 	// 收藏与阅读进度合并成一次查询；卡与 block 各一次批量查询。
 	// 改前每张卡 2 次往返（抽满 20 张约 45 次 SQL），改后固定 6 次。
@@ -238,10 +259,10 @@ func (s *Svc) view(ctx context.Context, userID int64, justCardID int64, replay b
 	}
 
 	switch {
-	case v.DrawnCount <= 0:
-		v.DrawState = string(domain.StateFresh)
 	case v.Remaining <= 0:
 		v.DrawState = string(domain.StateExhausted)
+	case v.DrawnCount <= 0:
+		v.DrawState = string(domain.StateFresh)
 	default:
 		v.DrawState = string(domain.StatePartial)
 	}
@@ -252,12 +273,6 @@ func (s *Svc) view(ctx context.Context, userID int64, justCardID int64, replay b
 // Draw 抽一张当日未抽过的卡。
 // 幂等语义（技术方案 4.2-②）：同一 key 重放返回上次结果，不额外消耗。
 func (s *Svc) Draw(ctx context.Context, userID int64, idemKey string) (*View, error) {
-	if idemKey != "" {
-		// 幂等命中即回放，不再消耗池（技术方案 3.4）
-		if cached, hit, err := s.idem.Lookup(ctx, userID, idemKey); err == nil && hit {
-			return cached, nil
-		}
-	}
 
 	u, err := s.repo.GetUser(ctx, userID)
 	if err != nil {
@@ -284,13 +299,16 @@ func (s *Svc) Draw(ctx context.Context, userID int64, idemKey string) (*View, er
 	for _, d := range draws {
 		drawn[d.CardID] = true
 	}
-	if len(drawn) >= len(pool) {
-		return nil, domain.ErrPoolExhausted
+	read, err := s.repo.ReadCardIDs(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	for id := range read {
+		drawn[id] = true
 	}
 
 	// 有界重试：并发请求可能抢走同一张卡，冲突后换下一张（技术方案 3.4）。
-	// 重试上限 = 池容量，不可能无界循环；顺序只算一次，冲突后小幅抖动退避。
-	// 顺序按 (userID, bizDate) 洗牌：同一个人当天稳定，不同账号互不相同。
+	// 重试上限为池容量。顺序按用户和日期洗牌，在请求内只计算一次。
 	order := dealOrder(pool, userID, bizDate)
 	for attempt := 0; attempt < len(order); attempt++ {
 		if err := ctx.Err(); err != nil {
@@ -298,22 +316,22 @@ func (s *Svc) Draw(ctx context.Context, userID int64, idemKey string) (*View, er
 		}
 		next, ok := dealSorted(order, drawn)
 		if !ok {
-			return nil, domain.ErrPoolExhausted
+			next = pool[0]
 		}
-		_, ierr := s.repo.InsertDraw(ctx, userID, bizDate, next.CardID, next.Seq, s.now().UTC(), "h5")
-		if ierr == nil {
-			v, verr := s.view(ctx, userID, next.CardID, false)
+		draw, replay, err := s.repo.DealDraw(ctx, userID, bizDate, next.CardID, next.Seq, s.now().UTC(), idemKey)
+		if err == nil {
+			v, verr := s.view(ctx, userID, draw.CardID, replay)
 			if verr != nil {
 				return nil, verr
 			}
-			if idemKey != "" {
-				// 写入失败不影响本次抽卡结果，仅意味着重试可能再扣一张；记录但不中断
-				_ = s.idem.Save(ctx, userID, idemKey, v)
-			}
+
 			return v, nil
 		}
-		if ierr != store.ErrDuplicateDraw {
-			return nil, ierr
+		if err != store.ErrDuplicateDraw {
+			return nil, err
+		}
+		if !ok {
+			return nil, domain.ErrPoolExhausted
 		}
 		drawn[next.CardID] = true // 被并发请求抽走，试下一张
 		if serr := sleepCtx(ctx, jitterDelay()); serr != nil {

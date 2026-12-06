@@ -173,8 +173,10 @@ export function TrajectoryPage() {
     loadFirst()
     const reload = () => loadFirst()
     window.addEventListener('exploration:collection-change', reload)
+    window.addEventListener('exploration:read-saved', reload)
     return () => {
       window.removeEventListener('exploration:collection-change', reload)
+      window.removeEventListener('exploration:read-saved', reload)
       abortRef.current?.abort()
     }
   }, [loadFirst])
@@ -260,10 +262,10 @@ export function TrajectoryPage() {
         </section>
       )}
 
-      <div className="trajectory-filter"><h2>{tr('抽卡记录')} <small>{tr('{count} 张', { count: visibleTimeline.length })}</small></h2>
+      <div className="trajectory-filter"><h2>{tr('阅读历史')} <small>{tr('{count} 张', { count: visibleTimeline.length })}</small></h2>
         <button type="button" aria-pressed={onlyCollected} onClick={toggleCollected} className="editorial-button trajectory-collection-filter"><StarIcon filled={onlyCollected} />{tr('只看收藏')}</button></div>
       {visibleTimeline.length === 0 ? (
-        <p className="mt-3 font-body text-body-sm text-on-surface-variant">{tr(onlyCollected ? '还没有收藏。在卡片详情中点亮星号，就会出现在这里。' : '还没有抽卡记录，去今日页翻开第一张吧。')}</p>
+        <p className="mt-3 font-body text-body-sm text-on-surface-variant">{tr(onlyCollected ? '还没有收藏。在卡片详情中点亮星号，就会出现在这里。' : '还没有阅读记录，打开卡片详情就会保存在这里。')}</p>
       ) : (
         <ul className="trajectory-cards">
           {visibleTimeline.map((t) => (

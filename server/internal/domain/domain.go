@@ -183,8 +183,12 @@ type ReadingProgress struct {
 // ProgressCompletedPct 「已阅读」阈值 [需-14]。
 const ProgressCompletedPct int16 = 80
 
+// DailyDrawLimit 每个上海自然日最多发十张卡，刷新或并发请求不增加额度。
+const DailyDrawLimit = 10
+
 // 领域错误哨兵。HTTP 层单点映射为业务错误码（技术方案 4.4）。
 var (
+	ErrDailyDrawLimit  = errors.New("daily draw limit")
 	ErrTodayNotReady   = errors.New("today not ready")         // 40903
 	ErrPoolExhausted   = errors.New("pool exhausted")          // 40904
 	ErrCardNotFound    = errors.New("card not found")          // 40401

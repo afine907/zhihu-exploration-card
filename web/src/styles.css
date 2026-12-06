@@ -76,7 +76,7 @@
 
   .card-3d {
     transform-style: preserve-3d;
-    transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
   }
 
   .card-3d.is-flipped {
@@ -84,19 +84,30 @@
   }
 
   .card-3d.is-drawing {
-    animation: cardDrawFlip 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: cardDrawFlip 880ms linear forwards;
+  }
+
+  .card-spin-cover {
+    transform: translateZ(1px);
+    animation: cardHideSpinCover 880ms steps(1, end) forwards;
   }
 
   @keyframes cardDrawFlip {
     0% {
-      transform: rotateY(180deg) translateZ(0px) scale(0.96);
+      transform: rotateY(180deg);
     }
-    45% {
-      transform: rotateY(90deg) translateZ(24px) scale(1.03);
+    72% {
+      transform: rotateY(1260deg);
+      animation-timing-function: cubic-bezier(.34, .08, .25, 1);
     }
     100% {
-      transform: rotateY(0deg) translateZ(0px) scale(1);
+      transform: rotateY(1440deg);
     }
+  }
+
+  @keyframes cardHideSpinCover {
+    0% { opacity: 1; }
+    72%, 100% { opacity: 0; }
   }
 
   /* 正反面：靠 backface-visibility 控制，不用 opacity
@@ -465,7 +476,7 @@
   }
 
   .card-3d {
-    transition-duration: 150ms !important;
+    will-change: auto;
   }
 
   *,

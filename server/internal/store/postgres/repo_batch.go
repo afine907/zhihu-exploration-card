@@ -127,22 +127,20 @@ func (r *Repo) PollCountersByBlockIDs(ctx context.Context, blockIDs []int64) (ma
 func (r *Repo) TrajectoryStats(ctx context.Context, userID int64) (store.TrajectoryStats, error) {
 	stats := store.TrajectoryStats{GradeCount: map[domain.Grade]int{}}
 
-	// 1) 总抽卡数 / 读完数 / 学科数（学科只统计读完的卡，与旧口径一致）
+	// 1) 阅读记录数与学科数。
 	if err := r.db.QueryRowContext(ctx, `
-		SELECT COUNT(*),
-		       COUNT(*) FILTER (WHERE COALESCE(p.max_pct, 0) >= $2),
-		       COUNT(DISTINCT c.discipline) FILTER (WHERE COALESCE(p.max_pct, 0) >= $2)
-		  FROM user_card_draws d
+		SELECT COUNT(*), COUNT(DISTINCT c.discipline)
+		  FROM user_card_reads d
 		  JOIN cards c ON c.id = d.card_id
-		  LEFT JOIN reading_progress p ON p.user_id = d.user_id AND p.card_id = d.card_id
 		 WHERE d.user_id = $1`,
-		userID, domain.ProgressCompletedPct).Scan(&stats.TotalDrawn, &stats.CardsRead, &stats.Disciplines); err != nil {
+		userID).Scan(&stats.CardsRead, &stats.Disciplines); err != nil {
 		return stats, err
 	}
+	stats.TotalDrawn = stats.CardsRead
 
-	// 2) 去重后的抽卡日期（连续天数在服务层推算）
+	// 2) 去重后的阅读日期（连续天数在服务层推算）
 	rows, err := r.db.QueryContext(ctx,
-		`SELECT biz_date::text FROM user_card_draws WHERE user_id=$1 GROUP BY biz_date`, userID)
+		`SELECT biz_date::text FROM user_card_reads WHERE user_id=$1 GROUP BY biz_date`, userID)
 	if err != nil {
 		return stats, err
 	}
@@ -158,14 +156,13 @@ func (r *Repo) TrajectoryStats(ctx context.Context, userID int64) (store.Traject
 		return stats, err
 	}
 
-	// 3) 已读完卡的等级分布
+	// 3) 已打开正文卡片的等级分布
 	gradeRows, err := r.db.QueryContext(ctx, `
 		SELECT c.grade, COUNT(*)
-		  FROM user_card_draws d
+		  FROM user_card_reads d
 		  JOIN cards c ON c.id = d.card_id
-		  JOIN reading_progress p ON p.user_id = d.user_id AND p.card_id = d.card_id
-		 WHERE d.user_id = $1 AND p.max_pct >= $2
-		 GROUP BY c.grade`, userID, domain.ProgressCompletedPct)
+		 WHERE d.user_id = $1
+		 GROUP BY c.grade`, userID)
 	if err != nil {
 		return stats, err
 	}

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/afine907/zhihu-exploration-card/server/internal/domain"
+	"github.com/afine907/zhihu-exploration-card/server/internal/service/today"
 	"github.com/afine907/zhihu-exploration-card/server/internal/store"
 )
 
@@ -93,6 +94,13 @@ func (s *Svc) canRead(ctx context.Context, userID int64, c *domain.Card) (bool, 
 		return false, err
 	}
 	if drawn {
+		return true, nil
+	}
+	read, err := s.repo.ReadCardIDs(ctx, userID)
+	if err != nil {
+		return false, err
+	}
+	if read[c.ID] {
 		return true, nil
 	}
 	inPool, err := s.repo.IsCardPooled(ctx, c.ID)
@@ -375,4 +383,20 @@ func itoa16(n int16) string {
 		n /= 10
 	}
 	return string(b[i:])
+}
+
+// OpenReading 是明确的用户阅读动作，GET 详情不产生历史副作用。
+func (s *Svc) OpenReading(ctx context.Context, userID int64, cardNo int32) (*Detail, error) {
+	d, err := s.GetCard(ctx, userID, cardNo)
+	if err != nil {
+		return nil, err
+	}
+	c, err := s.repo.GetCard(ctx, cardNo)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.repo.RecordRead(ctx, userID, c.ID, today.BizDateAt(s.now()), s.now()); err != nil {
+		return nil, err
+	}
+	return d, nil
 }

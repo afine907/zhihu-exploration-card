@@ -5,13 +5,14 @@ import { api, ApiError } from '../api/client'
 import type { TodayView } from '../api/types'
 import { DrawFx, type DrawFxStage, type FxAnchor } from '../components/DrawFx'
 import { Card3DScene, CardBack, CardFace, CardStackLayers } from '../components/ExplorationCard'
-import { TrajectoryHint } from '../components/TrajectoryHint'
-import { CardFlight, trajectoryTarget, type CardFlightSpec } from '../components/CardFlight'
+import { prepareStardustSprites, StardustCelebration } from '../components/StardustCelebration'
 import { Skeleton } from '../components/Skeleton'
 import { useI18n } from '../lib/i18n'
 import { useDrawRitual } from '../features/today/useDrawRitual'
 import { useReducedMotion } from '../features/today/useReducedMotion'
-import { DRAW_FAST_WINDOW_MS, DRAW_TIMELINE } from '../lib/motion'
+import { DRAW_ANIMATION_MS } from '../lib/motion'
+import { coverSrcSet, illustrationPath } from '../lib/editorial'
+import { CARD_FACE_COVER_SIZES } from '../lib/cover'
 
 /** DOMRect → 可放进 history state 的普通对象 */
 function toOrigin(rect?: DOMRect) {
@@ -87,37 +88,52 @@ interface ContentProps {
   reload: () => Promise<void>
 }
 
+async function drawWithCover(idemKey: string, reduced: boolean) {
+  const result = await api.draw(idemKey)
+  const cover = illustrationPath(result.drawnCards.find(card => card.cardNo === result.justDrawn?.cardNo)?.editorial?.cover)
+  if (cover && !reduced) {
+    const image = new Image()
+    image.sizes = CARD_FACE_COVER_SIZES
+    image.srcset = coverSrcSet(cover) ?? ''
+    image.src = cover
+    // 给封面一点解码时间；慢网或图片失败时仍可翻开并阅读文字。
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const deadline = new Promise<void>(resolve => { timer = setTimeout(resolve, 180) })
+    try {
+      await Promise.race([image.decode(), deadline])
+    } catch {
+      // 原图仍由卡面正常加载。
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+  return result
+}
+
 function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
   const { t, locale } = useI18n()
-  /** 本次抽卡的演出档位在点击那一刻决定（4s 内再抽算连抽，时长压到 1s） */
-  const drawModeRef = useRef<keyof typeof DRAW_TIMELINE>('normal')
-  const lastSettleRef = useRef(0)
-
-  // 传给状态机的回调保持引用稳定：不会因为父组件重渲染而重建抽卡流程
-  const draw = useCallback(({ idemKey }: { idemKey: string }) => api.draw(idemKey), [])
+  const draw = useCallback(({ idemKey }: { idemKey: string }) => drawWithCover(idemKey, reduced), [reduced])
   const reducedRef = useCallback(() => reduced, [reduced])
-  const animationMs = useCallback(
-    () => (reduced ? 0 : DRAW_TIMELINE[drawModeRef.current].total),
-    [reduced],
-  )
 
-  const ritual = useDrawRitual({ today, draw, reduced: reducedRef, animationMs })
+  const ritual = useDrawRitual({ today, draw, reduced: reducedRef, animationMs: DRAW_ANIMATION_MS })
   const ritualRef = useRef(ritual)
   ritualRef.current = ritual
 
   const { phase } = ritual
 
-  // ---------- 抽卡演出时间轴（暗角 → 翻面 → 冲击 → 落定）----------
-  const [flip, setFlip] = useState(false)
   const [fxStage, setFxStage] = useState<DrawFxStage>('idle')
   const [burst, setBurst] = useState(0)
   const [anchor, setAnchor] = useState<FxAnchor | null>(null)
   const cardRef = useRef<HTMLDivElement>(null)
-  const [flight, setFlight] = useState<CardFlightSpec | null>(null)
-  const flightSeq = useRef(0)
+  const [celebrating, setCelebrating] = useState(false)
+  const revealFace = useCallback(() => {
+    setFxStage('impact')
+    setCelebrating(true)
+  }, [])
+  const finishCelebration = useCallback(() => setCelebrating(false), [])
+  const previousCardNo = useRef<number>()
   const drawing = useRef(false)
-  const finishFlight = useCallback(() => setFlight(null), [])
-  useEffect(() => { if (reduced || phase === 'error') setFlight(null) }, [reduced, phase])
+  useEffect(() => { if (reduced || phase === 'error') setCelebrating(false) }, [reduced, phase])
 
   const captureAnchor = useCallback(() => {
     const el = cardRef.current
@@ -127,46 +143,31 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
   }, [])
 
   useEffect(() => {
-    if (phase !== 'flipping') {
-      setFlip(false)
-      setFxStage('idle')
-      if (phase === 'settled' || phase === 'exhausted') lastSettleRef.current = Date.now()
-      return
-    }
-
-    const tl = DRAW_TIMELINE[drawModeRef.current]
-    setBurst((b) => b + 1)
-    if (reduced) return // 减弱动态：不播任何演出，直接落定
-
-    setFxStage(tl.charge > 0 ? 'charge' : 'impact')
-    const timers: ReturnType<typeof setTimeout>[] = [
-      setTimeout(() => setFlip(true), tl.charge),
-      setTimeout(() => {
-        captureAnchor()
-        setFxStage('impact')
-      }, tl.impact),
-    ]
-    return () => timers.forEach(clearTimeout)
-  }, [phase, reduced, captureAnchor])
+    if (reduced) return
+    const frame = requestAnimationFrame(prepareStardustSprites)
+    return () => cancelAnimationFrame(frame)
+  }, [reduced])
 
   const view = ritual.today
   const focused = view.justDrawn
     ? view.drawnCards.find((c) => c.cardNo === view.justDrawn!.cardNo)
     : view.drawnCards[view.drawnCards.length - 1]
+  const focusedCardNo = focused?.cardNo
+  const flipping = phase === 'flipping'
+  const revealing = flipping && !reduced && focusedCardNo != null && focusedCardNo !== previousCardNo.current
+
   const handleDraw = useCallback((retry = false) => {
     // 从 ref 读最新状态机，避免把整个 ritual 对象放进依赖导致回调每次重渲染都重建
     const current = ritualRef.current
     if (drawing.current || !current.canDraw) return
     drawing.current = true
-    drawModeRef.current = Date.now() - lastSettleRef.current < DRAW_FAST_WINDOW_MS ? 'fast' : 'normal'
-    const from = cardRef.current?.querySelector('[data-testid="card-face"]')?.getBoundingClientRect()
-    const target = trajectoryTarget()
-    const to = (target?.querySelector('svg') ?? target)?.getBoundingClientRect()
-    if (!reduced && focused && from?.width && to?.width) {
-      setFlight({ id: ++flightSeq.current, card: focused, from, to, duration: drawModeRef.current === 'fast' ? 720 : 900 })
-    }
+    previousCardNo.current = focusedCardNo
+    setCelebrating(false)
+    setFxStage('idle')
+    setBurst((count) => count + 1)
+    if (!reduced) captureAnchor()
     return (retry ? current.retry() : current.onDraw()).finally(() => { drawing.current = false })
-  }, [focused, reduced])
+  }, [captureAnchor, focusedCardNo, reduced])
 
   if (view.drawState === 'not_ready') {
     return (
@@ -184,7 +185,8 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
   }
 
   const exhausted = phase === 'exhausted' || view.remaining <= 0
-  const flipping = phase === 'flipping'
+  const limit = view.dailyLimit ?? 10
+  const finishedDaily = view.drawnCount >= limit || view.reason === 'daily_limit'
 
   return (
     <div className="today-layout today-viewport mx-auto flex w-full max-w-[375px] flex-col px-space-24 pb-space-16 pt-space-16 lg:mx-auto lg:h-auto lg:max-w-[1040px] lg:px-space-32 lg:pb-0 lg:pt-[40px]">
@@ -203,56 +205,37 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
             >
               <AnimatePresence>
                 {/* 牌堆一直留到揭晓瞬间：抽卡过程中卡背还要盖在新卡面上 */}
-                {!exhausted && (!focused || flipping) && <CardStackLayers key={`stack-${view.remaining}`} count={view.remaining} flipping={flipping} />}
+                {((!exhausted && !focused) || (flipping && !reduced)) && (
+                  <CardStackLayers
+                    key="stack"
+                    count={view.remaining + (flipping ? 1 : 0)}
+                    flipping={flipping && !reduced}
+                    dropping={revealing && fxStage === 'impact'}
+                  />
+                )}
               </AnimatePresence>
 
-              <motion.div
-                className="relative z-10 h-full w-full"
-                animate={
-                  reduced
-                    ? undefined
-                    : flipping
-                      ? { y: -8, scale: 1.02 }
-                      : { y: 0, scale: 1 }
-                }
-                transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-              >
-                {/* 冲击时的卡体抖动：独立一层，避免和上浮的 spring 互相覆盖 */}
-                <motion.div
-                  className="h-full w-full"
-                  animate={
-                    reduced || fxStage !== 'impact'
-                      ? { x: 0, y: 0 }
-                      : { x: [0, -4, 4, -3, 2, 0], y: [0, 3, -3, 2, -1, 0] }
-                  }
-                  transition={{ duration: 0.2, ease: 'easeOut' }}
-                >
+              <div className="relative z-10 h-full w-full">
                   <Card3DScene
-                    flipping={flip}
-                    showBack={!focused || flipping}
+                    flipping={revealing}
+                    showBack={!focused || (flipping && !reduced)}
+                    onFaceReveal={revealFace}
                     className="h-full w-full"
                   >
                     {focused ? (
-                      <motion.div
-                        key={focused.cardNo}
-                        className="h-full w-full"
-                        initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.98 }}
-                        animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
-                        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-                      >
                         <CardFace
+                          key={focused.cardNo}
                           card={focused}
                           reveal={!flipping || fxStage === 'impact'}
-                          onOpen={(origin) => {
+                          onOpen={flipping ? undefined : (origin) => {
                             if (origin) {
                               onExpand(focused.cardNo, origin)
                             } else {
                               onExpand(focused.cardNo)
                             }
                           }}
-                          className="h-full w-full"
+                          className={`h-full w-full editorial-face-glass${celebrating && !reduced ? ' is-stardust-reveal' : ''}`}
                         />
-                      </motion.div>
                     ) : (
                       /* 未抽卡：正面占位（不可见，由 backface 控制），背面展示牌堆 */
                       <div className="poker-card-paper card-face h-full w-full rounded-lg border border-outline" />
@@ -266,9 +249,9 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
                         onDraw={ritual.canDraw ? () => void handleDraw() : undefined}
                       />
                     )}
+                    {revealing && <CardBack cardNoLabel={view.cardBack.cardNoLabel} brandMark="ZHIHU" spinCover />}
                   </Card3DScene>
-                </motion.div>
-              </motion.div>
+              </div>
             </div>
           </div>
 
@@ -285,7 +268,7 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
             ) : exhausted ? (
               <button type="button" disabled aria-disabled="true"
                 className="mx-auto min-h-[48px] w-full max-w-[325px] cursor-not-allowed rounded-md border border-outline bg-surface px-space-24 font-label text-label-md text-grade-legend">
-                {t('今日 {count}/{count} 已抽完', { count: view.poolSize })}
+                {t(finishedDaily ? '今日已抽满 10 张，明天再来吧～' : '预设卡片已探索完啦')}
               </button>
             ) : (
               <motion.button
@@ -311,9 +294,7 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
               </motion.button>
             )}
             <p className="today-draw-note">
-              {exhausted
-                ? t('今日卡组已抽完 · {time} 更新', { time: new Date(view.nextResetAt).toLocaleString(locale === 'zh' ? 'zh-CN' : 'en-US') })
-                : <><span>{t('每日 {pool} 张 · 已抽 {drawn}/{pool}', { pool: view.poolSize, drawn: view.drawnCount })}</span><span>{t('抽完明日 00:00 更新')}</span></>}
+              <span>{t('每日最多 {limit} 张 · 已抽 {drawn}/{limit}', {limit, drawn:view.drawnCount})}</span><span>{t(finishedDaily ? '明日 00:00 恢复抽卡额度' : exhausted ? '先到我的轨迹，回看已有的发现' : '点击阅读后自动保存到我的轨迹')}</span>
             </p>
           </div>
         </div>
@@ -322,9 +303,8 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
       </div>
 
       {/* 冲击层：fixed 定位，不参与布局，因此不影响「手机端一屏」的高度约束 */}
-      <DrawFx stage={fxStage} burstId={burst} anchor={anchor} reduced={reduced} />
-      {flight && !reduced && <CardFlight key={flight.id} flight={flight} onComplete={finishFlight} />}
-      {view.justDrawn && (phase === 'settled' || phase === 'exhausted') && <TrajectoryHint key={view.justDrawn.cardNo} />}
+      <DrawFx stage={revealing ? fxStage : 'idle'} burstId={burst} anchor={anchor} reduced={reduced} ribbons />
+      {celebrating && !reduced && anchor && <StardustCelebration key={burst} anchor={anchor} onComplete={finishCelebration} />}
     </div>
   )
 }

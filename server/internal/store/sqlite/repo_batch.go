@@ -181,22 +181,18 @@ func (r *Repo) PollCountersByBlockIDs(ctx context.Context, blockIDs []int64) (ma
 func (r *Repo) TrajectoryStats(ctx context.Context, userID int64) (store.TrajectoryStats, error) {
 	stats := store.TrajectoryStats{GradeCount: map[domain.Grade]int{}}
 
-	// SQLite 没有 FILTER 子句，用 SUM(CASE WHEN ...) 等价表达。
 	if err := r.db.QueryRowContext(ctx, `
-		SELECT COUNT(*),
-		       COALESCE(SUM(CASE WHEN COALESCE(p.max_pct,0) >= ? THEN 1 ELSE 0 END), 0),
-		       COUNT(DISTINCT CASE WHEN COALESCE(p.max_pct,0) >= ? THEN c.discipline END)
-		  FROM user_card_draws d
+		SELECT COUNT(*), COUNT(DISTINCT c.discipline)
+		  FROM user_card_reads d
 		  JOIN cards c ON c.id = d.card_id
-		  LEFT JOIN reading_progress p ON p.user_id = d.user_id AND p.card_id = d.card_id
 		 WHERE d.user_id = ?`,
-		domain.ProgressCompletedPct, domain.ProgressCompletedPct, userID).
-		Scan(&stats.TotalDrawn, &stats.CardsRead, &stats.Disciplines); err != nil {
+		userID).Scan(&stats.CardsRead, &stats.Disciplines); err != nil {
 		return stats, err
 	}
+	stats.TotalDrawn = stats.CardsRead
 
 	rows, err := r.db.QueryContext(ctx,
-		`SELECT DISTINCT biz_date FROM user_card_draws WHERE user_id=?`, userID)
+		`SELECT DISTINCT biz_date FROM user_card_reads WHERE user_id=?`, userID)
 	if err != nil {
 		return stats, err
 	}
@@ -214,11 +210,10 @@ func (r *Repo) TrajectoryStats(ctx context.Context, userID int64) (store.Traject
 
 	gradeRows, err := r.db.QueryContext(ctx, `
 		SELECT c.grade, COUNT(*)
-		  FROM user_card_draws d
+		  FROM user_card_reads d
 		  JOIN cards c ON c.id = d.card_id
-		  JOIN reading_progress p ON p.user_id = d.user_id AND p.card_id = d.card_id
-		 WHERE d.user_id = ? AND p.max_pct >= ?
-		 GROUP BY c.grade`, userID, domain.ProgressCompletedPct)
+		 WHERE d.user_id = ?
+		 GROUP BY c.grade`, userID)
 	if err != nil {
 		return stats, err
 	}

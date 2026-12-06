@@ -7,6 +7,7 @@
  */
 
 const COVER_RE = /^\/illustrations\/(\d{2})\/cover\.webp$/
+export const CARD_FACE_COVER_SIZES = '(max-width: 1023px) 264px, 420px'
 
 export function coverSrcSet(src: string | undefined): string | undefined {
   if (!src) return undefined

@@ -22,7 +22,10 @@ func (r *Repo) MergeGuestInto(ctx context.Context, guestID, realID int64) error 
 		INSERT INTO user_card_draws (user_id, biz_date, card_id, pool_seq, drawn_at, client)
 		SELECT $1, biz_date, card_id, pool_seq, drawn_at, client
 		  FROM user_card_draws WHERE user_id=$2
-		ON CONFLICT (user_id, card_id) DO NOTHING`, realID, guestID); err != nil {
+		ON CONFLICT (user_id, biz_date, card_id) DO NOTHING`, realID, guestID); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO user_card_reads(user_id,card_id,biz_date,opened_at) SELECT $1,card_id,biz_date,opened_at FROM user_card_reads WHERE user_id=$2 ON CONFLICT(user_id,card_id) DO NOTHING`, realID, guestID); err != nil {
 		return err
 	}
 	// 2) 收藏

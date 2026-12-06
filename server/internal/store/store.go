@@ -48,6 +48,12 @@ type Repo interface {
 	PublishedCards(ctx context.Context, grades []domain.Grade, afterCardNo int32, limit int) ([]domain.Card, error)
 	GradeFacets(ctx context.Context) (map[domain.Grade]int, error)
 
+	// 阅读历史只在明确打开正文时写入；重复阅读不创建重复历史。
+	RecordRead(ctx context.Context, userID, cardID int64, bizDate string, at time.Time) error
+	ReadCardIDs(ctx context.Context, userID int64) (map[int64]bool, error)
+	UserReadsPaged(ctx context.Context, userID, beforeID int64, limit int) ([]domain.Draw, error)
+	// DealDraw 在同一事务内串行检查每日额度、已读排除及请求幂等。
+	DealDraw(ctx context.Context, userID int64, bizDate string, cardID int64, seq int16, at time.Time, key string) (*domain.Draw, bool, error)
 	// ---- 抽卡 ----
 	// InsertDraw 返回 domain.ErrCardNotUnlocked 之外的唯一冲突时返回 store.ErrDuplicateDraw
 	InsertDraw(ctx context.Context, userID int64, bizDate string, cardID int64, seq int16, at time.Time, client string) (*domain.Draw, error)
