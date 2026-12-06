@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
 import { flushSync } from 'react-dom'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { DrawnCard } from '../api/types'
 import { GradeBadge } from './GradeBadge'
 import { coverSrcSet, illustrationPath } from '../lib/editorial'
@@ -31,10 +31,24 @@ interface FaceProps {
   reveal?: boolean
   /** 卡面之上的附加图层（抽卡页用来挂全息层，阅读/轨迹页不传）。 */
   extra?: ReactNode
+  /** Undefined uses the normal responsive img; null selects the text-only face after a load failure. */
+  preparedCover?: HTMLImageElement | null
+}
+
+function PreparedCover({ image, alt }: { image: HTMLImageElement; alt: string }) {
+  const owner = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const host = owner.current
+    if (!host) return
+    image.alt = alt
+    host.replaceChildren(image)
+    return () => { if (image.parentNode === host) host.removeChild(image) }
+  }, [image, alt])
+  return <div ref={owner} className="editorial-face-image" />
 }
 
 /** 整幅竖图铺在卡片正面，文字和操作悬浮在图上。 */
-export function CardFace({ card, onOpen, className = '', reveal = true, decorative = false, extra }: FaceProps) {
+export function CardFace({ card, onOpen, className = '', reveal = true, decorative = false, extra, preparedCover }: FaceProps) {
   const { t } = useI18n()
   const reduced = useReducedMotion()
   const [opening, setOpening] = useState(false)
@@ -57,7 +71,7 @@ export function CardFace({ card, onOpen, className = '', reveal = true, decorati
     window.addEventListener('exploration:reading-close', resume)
     return () => window.removeEventListener('exploration:reading-close', resume)
   }, [])
-  const cover = illustrationPath(card.editorial?.cover)
+  const cover = preparedCover === null ? undefined : illustrationPath(card.editorial?.cover)
   const textCover = !cover && Boolean(card.editorial)
   const faceClass = cover ? '' : textCover ? 'editorial-face-text' : 'editorial-face-deck-art'
   return <article
@@ -66,7 +80,7 @@ export function CardFace({ card, onOpen, className = '', reveal = true, decorati
     data-cover-kind={cover ? 'image' : textCover ? 'text' : 'deck'}
     className={`editorial-face card-face ${faceClass} ${className}`}
   >
-    {!textCover && <div className="editorial-face-image">
+    {preparedCover ? <PreparedCover image={preparedCover} alt={card.editorial?.coverAlt ?? ''} /> : !textCover && <div className="editorial-face-image">
       <img
         src={cover ?? DECK_ART}
         srcSet={coverSrcSet(cover)}
@@ -90,6 +104,7 @@ export function CardFace({ card, onOpen, className = '', reveal = true, decorati
       <p className="editorial-face-kicker">{card.editorial?.eyebrow ?? ''}</p>
       <h2>{card.editorial?.shortTitle ?? card.title}</h2>
       {card.editorial?.hook && <p className="editorial-face-hook">{card.editorial.hook}</p>}
+      {preparedCover === null && <p className="editorial-face-hook">{t('封面暂不可用，可继续阅读')}</p>}
       {card.editorial?.issue && <span className="editorial-face-issue">NO. {card.editorial.issue}</span>}
     </div>}
     <button type="button" className="editorial-face-open" disabled={!onOpen} aria-label={`${card.cardNoLabel} ${card.title}，${t('轻触展开阅读')}`}

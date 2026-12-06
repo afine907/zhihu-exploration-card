@@ -13,14 +13,28 @@ import { useI18n } from '../lib/i18n'
 import { useDrawRitual } from '../features/today/useDrawRitual'
 import { useReducedMotion } from '../features/today/useReducedMotion'
 import { DRAW_ANIMATION_MS } from '../lib/motion'
-import { coverSrcSet, illustrationPath } from '../lib/editorial'
-import { CARD_FACE_COVER_SIZES } from '../lib/cover'
+import { illustrationPath } from '../lib/editorial'
+import { loadDrawCover } from '../lib/drawCover'
 import { prepareReading, startReading } from '../lib/readingPreparation'
 
 /** DOMRect → 可放进 history state 的普通对象 */
 function toOrigin(rect?: DOMRect) {
   if (!rect) return undefined
   return { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+}
+
+function focusedCard(view: TodayView) {
+  return view.justDrawn
+    ? view.drawnCards.find(card => card.cardNo === view.justDrawn?.cardNo)
+    : view.drawnCards[view.drawnCards.length - 1]
+}
+
+type PreparedArtwork = { cardNo: number; image: HTMLImageElement | null }
+
+async function prepareArtwork(card: DrawnCard | undefined): Promise<PreparedArtwork | undefined> {
+  const path = illustrationPath(card?.editorial?.cover)
+  if (!card || !path) return undefined
+  return { cardNo: card.cardNo, image: await loadDrawCover(path) }
 }
 
 /**
@@ -34,6 +48,7 @@ function toOrigin(rect?: DOMRect) {
 export function TodayPage() {
   const { t } = useI18n()
   const [today, setToday] = useState<TodayView | null>(null)
+  const [restoredArtwork, setRestoredArtwork] = useState<PreparedArtwork>()
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const reduced = useReducedMotion()
@@ -44,7 +59,9 @@ export function TodayPage() {
     setLoading(true)
     setError(null)
     try {
-      setToday(await api.today())
+      const view = await api.today()
+      setRestoredArtwork(await prepareArtwork(focusedCard(view)))
+      setToday(view)
     } catch (e) {
       setError(e instanceof ApiError ? e.message : '今日卡组暂时取不到')
     } finally {
@@ -78,6 +95,7 @@ export function TodayPage() {
   return (
     <TodayContent
       today={today}
+      restoredArtwork={restoredArtwork}
       reduced={reduced}
       onExpand={onExpand}
       reload={load}
@@ -87,37 +105,29 @@ export function TodayPage() {
 
 interface ContentProps {
   today: TodayView
+  restoredArtwork?: PreparedArtwork
   reduced: boolean
   onExpand: (card: DrawnCard, origin?: DOMRect) => void
   reload: () => Promise<void>
 }
 
-async function drawWithCover(idemKey: string, reduced: boolean) {
-  const result = await api.draw(idemKey)
-  const cover = illustrationPath(result.drawnCards.find(card => card.cardNo === result.justDrawn?.cardNo)?.editorial?.cover)
-  if (cover && !reduced) {
-    const image = new Image()
-    image.fetchPriority = 'high'
-    image.sizes = CARD_FACE_COVER_SIZES
-    image.srcset = coverSrcSet(cover) ?? ''
-    image.src = cover
-    // 给封面一点解码时间；慢网或图片失败时仍可翻开并阅读文字。
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const deadline = new Promise<void>(resolve => { timer = setTimeout(resolve, 180) })
-    try {
-      await Promise.race([image.decode(), deadline])
-    } catch {
-      // 原图仍由卡面正常加载。
-    } finally {
-      clearTimeout(timer)
-    }
-  }
-  return result
-}
-
-function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
+function TodayContent({ today, restoredArtwork, reduced, onExpand, reload }: ContentProps) {
   const { t, locale } = useI18n()
-  const draw = useCallback(({ idemKey }: { idemKey: string }) => drawWithCover(idemKey, reduced), [reduced])
+  const [loadingCover, setLoadingCover] = useState(false)
+  const [artwork, setArtwork] = useState<PreparedArtwork[]>(() => restoredArtwork ? [restoredArtwork] : [])
+  const draw = useCallback(async ({ idemKey }: { idemKey: string }) => {
+    const result = await api.draw(idemKey)
+    const card = focusedCard(result)
+    if (illustrationPath(card?.editorial?.cover)) setLoadingCover(true)
+    try {
+      const prepared = await prepareArtwork(card)
+      // Keep the old node available until the ritual commits the new card.
+      if (prepared) setArtwork(previous => [...previous.filter(item => item.cardNo !== prepared.cardNo).slice(-1), prepared])
+    } finally {
+      setLoadingCover(false)
+    }
+    return result
+  }, [])
   const reducedRef = useCallback(() => reduced, [reduced])
 
   const ritual = useDrawRitual({ today, draw, reduced: reducedRef, animationMs: DRAW_ANIMATION_MS })
@@ -250,12 +260,11 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
   }, [reduced])
 
   const view = ritual.today
-  const focused = view.justDrawn
-    ? view.drawnCards.find((c) => c.cardNo === view.justDrawn!.cardNo)
-    : view.drawnCards[view.drawnCards.length - 1]
+  const focused = focusedCard(view)
   const focusedCardNo = focused?.cardNo
+  const preparedCover = artwork.find(item => item.cardNo === focusedCardNo)?.image
   const flipping = phase === 'flipping'
-  const revealing = flipping && !reduced && focusedCardNo != null && focusedCardNo !== previousCardNo.current
+  const revealing = flipping && !reduced && preparedCover !== null && focusedCardNo != null && focusedCardNo !== previousCardNo.current
   useEffect(() => {
     if (focusedCardNo == null || (flipping && !revealing)) return
     prepareReading(focusedCardNo)
@@ -344,6 +353,7 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
                         <CardFace
                           key={focused.cardNo}
                           card={focused}
+                          preparedCover={preparedCover}
                           reveal={!flipping || fxStage === 'impact'}
                           onOpen={flipping ? undefined : (origin) => onExpand(focused, origin)}
                           className={`h-full w-full editorial-face-glass${celebrating && !reduced ? ' is-stardust-reveal' : ''}`}
@@ -402,7 +412,7 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
                     transition={{ duration: 0.16 }}
                     className="inline-block"
                   >
-                    {view.drawnCount === 0 ? t('抽今日卡') : t('再抽一张（剩 {remaining}）', { remaining: view.remaining })}
+                    {loadingCover ? t('正在加载封面…') : view.drawnCount === 0 ? t('抽今日卡') : t('再抽一张（剩 {remaining}）', { remaining: view.remaining })}
                   </motion.span>
                 </AnimatePresence>
               </motion.button>
