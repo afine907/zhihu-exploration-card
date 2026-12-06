@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LayoutGroup, motion } from 'motion/react'
 import { SideRail, BottomTabBar } from './PrimaryNav'
 import type { ReactNode } from 'react'
@@ -27,13 +27,44 @@ interface Props {
  * 使用 location.state.background 的模态路由模式：深链 /today/reading/:cardNo
  * 没有 background 时，App 会以 /today 作为底图，这里仍负责渲染正文路由。
  *
- * 过渡只做 opacity + translateY（180–220ms）：整屏 scale 需要持续重绘整个纸面，
+ * 过渡只做 opacity + translateY：整屏 scale 需要持续重绘整个纸面，
  * 低端机上和长文滚动叠加容易掉帧；圆角交给内层静态纸面，动画期间不再变化。
  */
 export function ReadingOverlay({ location, page }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
   const focusRaf = useRef(0)
+  const [readyToFade, setReadyToFade] = useState(false)
+  const enterDelay = location.state?.deckDropping && !reduced ? .08 : 0
+
+  // 冷打开先让阅读层有机会完成首轮排版和合成，再开始淡入。
+  // 网络较慢或读取失败时，按时显示加载/错误态，免得底图一直不可交互。
+  useEffect(() => {
+    let frame = 0
+    let prepared = false
+    const started = performance.now()
+    const fade = () => {
+      if (prepared) return
+      prepared = true
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => setReadyToFade(true))
+      })
+    }
+    let deckTimer: ReturnType<typeof setTimeout> | undefined
+    const onContent = () => {
+      const untilDeckMoves = enterDelay * 1000 - (performance.now() - started)
+      if (untilDeckMoves <= 0) fade()
+      else deckTimer = setTimeout(fade, untilDeckMoves)
+    }
+    const fallback = setTimeout(fade, reduced ? 0 : 220)
+    window.addEventListener('exploration:read-saved', onContent, { once: true })
+    return () => {
+      cancelAnimationFrame(frame)
+      clearTimeout(deckTimer)
+      clearTimeout(fallback)
+      window.removeEventListener('exploration:read-saved', onContent)
+    }
+  }, [enterDelay, reduced])
 
   // 打开时把焦点移进 Overlay；挂起的 rAF 在卸载时取消，避免关闭后抢回焦点。
   useEffect(() => {
@@ -72,13 +103,15 @@ export function ReadingOverlay({ location, page }: Props) {
       role="dialog"
       aria-modal="true"
       aria-label="卡片正文"
-      className="reading-dialog fixed inset-0 z-40 bg-white"
-      initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: .12, delay: location.state?.deckDropping && !reduced ? .08 : 0 } }} exit={{ opacity: 0 }} transition={{ duration: .12 }}
+      className="reading-dialog fixed inset-0 z-40 bg-white will-change-opacity"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: readyToFade ? 1 : 0, transition: { duration: reduced ? .12 : .28, ease: 'easeInOut' } }}
+      exit={{ opacity: 0, transition: { duration: .14 } }}
     >
       <LayoutGroup id="reader-nav"><div className="reading-side-nav"><SideRail reading /></div><motion.div data-reading-scroll className="reading-scroll"
-        initial={reduced ? { opacity: 0 } : { opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={reduced ? { duration: .12 } : { duration: .2, ease: [0.22, 1, 0.36, 1] }}><Routes location={location}>
+        initial={reduced ? false : { y: 14 }}
+        animate={{ y: reduced || readyToFade ? 0 : 14 }}
+        transition={{ duration: reduced ? 0 : .28, ease: [0.22, 1, 0.36, 1] }}><Routes location={location}>
         <Route path="/today/reading/:cardNo" element={page} />
         <Route path="/cards/:cardNo" element={page} />
       </Routes></motion.div><BottomTabBar reading /></LayoutGroup>

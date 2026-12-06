@@ -168,7 +168,7 @@ describe('文字版小刊', () => {
     expect(document.querySelectorAll('.editorial-stage')).toHaveLength(3)
     expect(document.querySelector('.editorial-comics')).toBeNull()
     expect(document.querySelectorAll('.editorial-article img')).toHaveLength(0)
-    expect(screen.getByRole('img', { name: 'Cast' })).toHaveAttribute('src', '/assets/cast/cast-logo.svg')
+    expect(screen.getByRole('img', { name: 'Cast' })).toHaveAttribute('src', '/assets/cast/cast-mark.svg')
     expect(screen.getByText('第1幕正文')).toBeInTheDocument()
     expect(screen.getByText('带走一个新发现。')).toBeInTheDocument()
   })

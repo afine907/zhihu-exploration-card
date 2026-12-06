@@ -98,10 +98,10 @@ export function SideRail({ reading = false }: { reading?: boolean }) {
       className={`hidden w-[240px] shrink-0 flex-col border-r border-outline px-space-16 py-space-24 lg:flex ${reading ? 'bg-white' : 'bg-surface-card'}`}
     >
       <div className="mb-space-32 flex items-center gap-space-12 px-space-8">
-        <img className="side-rail-brand-icon h-9 w-9 shrink-0" src="/assets/cast/cast-logo.svg" alt="" width="36" height="36" />
+        <img className="side-rail-brand-icon h-11 w-11 shrink-0" src="/assets/cast/cast-logo.svg" alt="" width="44" height="44" />
         <div>
-          <p className="flex items-baseline gap-1 text-[#17365a]"><span className="font-text-display text-[24px] leading-none tracking-[-.05em]" lang="en">Cast</span>{locale === 'zh' && <span className="font-text-serif text-[15px] font-medium">卡思</span>}</p>
-          <p className="mt-1 font-caption text-caption text-on-surface-variant">{t('你的每日知乎探索卡片')}</p>
+          <p className="flex items-baseline gap-1 text-[#1772F6]"><span className="font-text-display text-[24px] leading-none tracking-[-.05em]" lang="en">Cast</span>{locale === 'zh' && <span className="font-text-serif text-[15px] font-medium">卡思</span>}</p>
+          <p className="mt-1 font-caption text-caption text-[#71859f]">{t('你的每日知乎探索卡片')}</p>
         </div>
       </div>
 

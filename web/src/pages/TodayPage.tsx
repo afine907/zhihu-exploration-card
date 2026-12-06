@@ -133,6 +133,11 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
   ritualRef.current = ritual
 
   const { phase } = ritual
+  const view = ritual.today
+  const focused = view.justDrawn
+    ? view.drawnCards.find((c) => c.cardNo === view.justDrawn!.cardNo)
+    : view.drawnCards[view.drawnCards.length - 1]
+  const focusedCardNo = focused?.cardNo
 
   const [fxStage, setFxStage] = useState<DrawFxStage>('idle')
   const [burst, setBurst] = useState(0)
@@ -140,17 +145,18 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
   const cardRef = useRef<HTMLDivElement>(null)
   const [celebrating, setCelebrating] = useState(false)
   /** 翻面整段结束（780ms）后才点亮全息层：此时卡容器已切回 2D，混合模式才安全 */
-  const [holoOn, setHoloOn] = useState(false)
+  const [holoCardNo, setHoloCardNo] = useState<number>()
+  const holoOn = focusedCardNo != null && holoCardNo === focusedCardNo
   const revealHolo = useCallback(() => {
-    setHoloOn(true)
+    setHoloCardNo(focusedCardNo)
     finishFlip.current?.()
-  }, [])
+  }, [focusedCardNo])
   const revealFace = useCallback(() => {
     setFxStage('impact')
     setCelebrating(true)
   }, [])
   const finishCelebration = useCallback(() => setCelebrating(false), [])
-  const previousCardNo = useRef<number>()
+  const previousCard = useRef<DrawnCard>()
   const drawing = useRef(false)
   const deckKey = `exploration.opened-deck.${today.bizDate}`
   const [deckStage, setDeckStage] = useState<'parked' | 'dropping' | 'gone'>(() => {
@@ -174,7 +180,7 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
     }
     onExpand(card.cardNo, origin, dropDeck)
   }
-  useEffect(() => { if (reduced || phase === 'error') { setCelebrating(false); setHoloOn(false) } }, [reduced, phase])
+  useEffect(() => { if (reduced || phase === 'error') { setCelebrating(false); setHoloCardNo(undefined) } }, [reduced, phase])
 
   const captureAnchor = useCallback(() => {
     const el = cardRef.current
@@ -288,27 +294,22 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
     return () => cancelAnimationFrame(frame)
   }, [reduced, captureAnchor])
 
-  const view = ritual.today
-  const focused = view.justDrawn
-    ? view.drawnCards.find((c) => c.cardNo === view.justDrawn!.cardNo)
-    : view.drawnCards[view.drawnCards.length - 1]
-  const focusedCardNo = focused?.cardNo
   const flipping = phase === 'flipping'
-  const revealing = flipping && !reduced && focusedCardNo != null && focusedCardNo !== previousCardNo.current
+  const revealing = flipping && !reduced && focused != null && focused.cardNo !== previousCard.current?.cardNo
+  const outgoingCard = revealing ? previousCard.current : undefined
 
   const handleDraw = useCallback((retry = false) => {
     // 从 ref 读最新状态机，避免把整个 ritual 对象放进依赖导致回调每次重渲染都重建
     const current = ritualRef.current
     if (drawing.current || !current.canDraw) return
     drawing.current = true
-    previousCardNo.current = focusedCardNo
+    previousCard.current = focused
     setCelebrating(false)
-    setHoloOn(false)
     setFxStage('idle')
     setBurst((count) => count + 1)
     if (!reduced) captureAnchor()
     return (retry ? current.retry() : current.onDraw()).finally(() => { drawing.current = false })
-  }, [captureAnchor, focusedCardNo, reduced])
+  }, [captureAnchor, focused, reduced])
 
   if (view.drawState === 'not_ready') {
     return (
@@ -362,7 +363,7 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
                   <Card3DScene
                     flipping={revealing}
                     revealed={holoOn}
-                    showBack={!focused || (flipping && !reduced)}
+                    showBack={!focused}
                     onFaceReveal={revealFace}
                     onFlipEnd={revealHolo}
                     className="h-full w-full"
@@ -371,7 +372,7 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
                         <CardFace
                           key={focused.cardNo}
                           card={focused}
-                          reveal={!flipping || fxStage === 'impact'}
+                          reveal={!revealing || fxStage === 'impact'}
                           onOpen={flipping ? undefined : (origin) => openReading(focused, origin)}
                           className={`h-full w-full editorial-face-glass${celebrating && !reduced ? ' is-stardust-reveal' : ''}`}
                           extra={holoOn && !reduced ? <HoloOverlay /> : null}
@@ -391,6 +392,11 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
                     )}
                     {revealing && <CardBack cardNoLabel={view.cardBack.cardNoLabel} brandMark="ZHIHU" spinCover />}
                   </Card3DScene>
+                  {outgoingCard && (
+                    <div className="card-repeat-outgoing" aria-hidden="true" ref={(element) => { if (element) element.inert = true }}>
+                      <CardFace card={outgoingCard} decorative className="h-full w-full editorial-face-glass" />
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
