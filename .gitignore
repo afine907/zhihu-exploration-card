@@ -35,3 +35,4 @@ Thumbs.db
 
 # ---- 性能 A/B 原始数据（可重新生成，不入库）----
 perf/out/
+.neon
