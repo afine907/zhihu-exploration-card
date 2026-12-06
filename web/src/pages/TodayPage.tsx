@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouse
 import { useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { api, ApiError } from '../api/client'
-import type { TodayView } from '../api/types'
+import type { DrawnCard, TodayView } from '../api/types'
 import { DrawFx, type DrawFxStage, type FxAnchor } from '../components/DrawFx'
 import { Card3DScene, CardBack, CardFace, CardStackLayers } from '../components/ExplorationCard'
 import { HoloOverlay } from '../components/HoloOverlay'
@@ -15,6 +15,7 @@ import { useReducedMotion } from '../features/today/useReducedMotion'
 import { DRAW_ANIMATION_MS } from '../lib/motion'
 import { coverSrcSet, illustrationPath } from '../lib/editorial'
 import { CARD_FACE_COVER_SIZES } from '../lib/cover'
+import { prepareReading, startReading } from '../lib/readingPreparation'
 
 /** DOMRect → 可放进 history state 的普通对象 */
 function toOrigin(rect?: DOMRect) {
@@ -53,13 +54,14 @@ export function TodayPage() {
 
   useEffect(() => { void load() }, [load])
 
-  const onExpand = useCallback((cardNo: number, origin?: DOMRect) => {
-    navigate(`/today/reading/${cardNo}`, {
-      state: { background: location, origin: toOrigin(origin) },
+  const onExpand = useCallback((card: DrawnCard, origin?: DOMRect) => {
+    const readKey = startReading(card.cardNo)
+    navigate(`/today/reading/${card.cardNo}`, {
+      state: { background: location, origin: toOrigin(origin), card, readKey },
     })
   }, [navigate, location])
 
-  if (loading) return <Skeleton />
+  if (loading) return <Skeleton withCardArt />
 
   if (error || !today) {
     return (
@@ -86,7 +88,7 @@ export function TodayPage() {
 interface ContentProps {
   today: TodayView
   reduced: boolean
-  onExpand: (cardNo: number, origin?: DOMRect) => void
+  onExpand: (card: DrawnCard, origin?: DOMRect) => void
   reload: () => Promise<void>
 }
 
@@ -95,6 +97,7 @@ async function drawWithCover(idemKey: string, reduced: boolean) {
   const cover = illustrationPath(result.drawnCards.find(card => card.cardNo === result.justDrawn?.cardNo)?.editorial?.cover)
   if (cover && !reduced) {
     const image = new Image()
+    image.fetchPriority = 'high'
     image.sizes = CARD_FACE_COVER_SIZES
     image.srcset = coverSrcSet(cover) ?? ''
     image.src = cover
@@ -253,6 +256,10 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
   const focusedCardNo = focused?.cardNo
   const flipping = phase === 'flipping'
   const revealing = flipping && !reduced && focusedCardNo != null && focusedCardNo !== previousCardNo.current
+  useEffect(() => {
+    if (focusedCardNo == null || (flipping && !revealing)) return
+    prepareReading(focusedCardNo)
+  }, [focusedCardNo, flipping, revealing])
 
   const handleDraw = useCallback((retry = false) => {
     // 从 ref 读最新状态机，避免把整个 ritual 对象放进依赖导致回调每次重渲染都重建
@@ -310,7 +317,7 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
             >
               <AnimatePresence>
                 {/* 牌堆一直留到揭晓瞬间：抽卡过程中卡背还要盖在新卡面上 */}
-                {((!exhausted && !focused) || (flipping && !reduced)) && (
+                {((!exhausted && !focused) || revealing) && (
                   <CardStackLayers
                     key="stack"
                     count={view.remaining + (flipping ? 1 : 0)}
@@ -327,8 +334,8 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
                 <div className="card-tilt h-full w-full">
                   <Card3DScene
                     flipping={revealing}
-                    revealed={holoOn}
-                    showBack={!focused || (flipping && !reduced)}
+                    revealed={holoOn || Boolean(focused && !revealing)}
+                    showBack={!focused}
                     onFaceReveal={revealFace}
                     onFlipEnd={revealHolo}
                     className="h-full w-full"
@@ -338,13 +345,7 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
                           key={focused.cardNo}
                           card={focused}
                           reveal={!flipping || fxStage === 'impact'}
-                          onOpen={flipping ? undefined : (origin) => {
-                            if (origin) {
-                              onExpand(focused.cardNo, origin)
-                            } else {
-                              onExpand(focused.cardNo)
-                            }
-                          }}
+                          onOpen={flipping ? undefined : (origin) => onExpand(focused, origin)}
                           className={`h-full w-full editorial-face-glass${celebrating && !reduced ? ' is-stardust-reveal' : ''}`}
                           extra={holoOn && !reduced ? <HoloOverlay /> : null}
                         />
@@ -354,7 +355,7 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
                     )}
 
                     {/* 卡背在抽卡全程保留，翻面动画结束时才卸掉 —— 否则翻出来的是空白 */}
-                    {(!focused || flipping) && (
+                    {(!focused || revealing) && (
                       <CardBack
                         cardNoLabel={view.cardBack.cardNoLabel}
                         brandMark="ZHIHU"

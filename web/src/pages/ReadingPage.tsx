@@ -11,6 +11,8 @@ import { CommentsSection } from '../components/CommentsSection'
 import { coverSizes, coverSrcSet } from '../lib/cover'
 import { illustrationPath, sourceUrl } from '../lib/editorial'
 import { getEditorialCoverGrade, getEditorialEvidenceNote, type EditorialEvidenceNote } from '../lib/editorialEvidence'
+import { startedReading, type ReadingNavigation } from '../lib/readingPreparation'
+import { ReadingCoverPreview } from '../components/ReadingCoverPreview'
 
 /** 海报生成依赖 canvas 排版，只在用户点「分享或保存」时才需要。 */
 const PosterDialog = lazy(() =>
@@ -28,12 +30,15 @@ export function ReadingPage() {
   const { cardNo } = useParams<{ cardNo: string }>()
   const location = useLocation()
   const navigate = useNavigate()
-  const [card, setCard] = useState<CardDetail | null>(null)
+  const no = Number(cardNo)
+  const navigation = location.state as (ReadingNavigation & { background?: unknown }) | null
+  const summaryCard = navigation?.card?.cardNo === no ? navigation.card : undefined
+  const [card, setCard] = useState<CardDetail | null>(() => startedReading(navigation?.readKey, no)?.preview ?? null)
   const [error, setError] = useState<{ code?: number; message: string } | null>(null)
   const [loading, setLoading] = useState(true)
   const [reload, setReload] = useState(0)
-  const no = Number(cardNo)
-  const hasBackground = Boolean((location.state as { background?: unknown } | null)?.background)
+  const hasBackground = Boolean(navigation?.background)
+  const readKey = navigation?.readKey
   const close = useCallback(() => {
     if (hasBackground) navigate(-1)
     else navigate('/today')
@@ -41,18 +46,24 @@ export function ReadingPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    setLoading(true); setError(null); setCard(null)
-    api.openReading(no, controller.signal).then((data) => { if (!controller.signal.aborted) { setCard(data); window.dispatchEvent(new Event('exploration:read-saved')) } })
+    const opening = reload === 0 ? startedReading(readKey, no) : undefined
+    setLoading(true); setError(null); setCard(opening?.preview ?? null)
+    const request = opening?.request ?? api.openReading(no, controller.signal)
+    request.then((data) => { if (!controller.signal.aborted) { setCard(data); window.dispatchEvent(new Event('exploration:read-saved')) } })
       .catch((e) => { if (!controller.signal.aborted) setError({ code: e instanceof ApiError ? e.code : undefined, message: e instanceof ApiError ? e.message : '正文暂时取不到' }) })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [no, reload])
+  }, [no, readKey, reload])
   return <div className="editorial-reader">
-    {loading || error || !card ? <div className="editorial-state">
+    {loading && !card && summaryCard && !error ? <>
+      <button type="button" data-reading-close className="editorial-button" onClick={close}>{t('← 收起')}</button>
+      <ReadingCoverPreview card={summaryCard} />
+    </> : error || !card ? <div className="editorial-state">
       <p role={error ? 'alert' : 'status'}>{t(loading ? '正在展开这一页…' : error?.code === 40302 ? '这张卡还没抽到，先回今日页探索吧。' : error?.message ?? '正文暂时取不到')}</p>
       <div className="editorial-actions"><button type="button" data-reading-close className="editorial-button" onClick={close}>{t('返回今日')}</button>
         {error && error.code !== 40302 && <button type="button" className="editorial-button" onClick={() => setReload((n) => n + 1)}>{t('重新加载')}</button>}</div>
-    </div> : <><EditorialArticle key={card.cardNo} card={card} close={close} /><TrajectoryHint key={card.cardNo} /></>}
+    </div> : <><EditorialArticle key={card.cardNo} card={card} close={close} readSaved={!loading} />
+      {!loading && <TrajectoryHint />}</>}
     {!error && Number.isInteger(no) && no > 0 && <div className="editorial-article">
       <CommentsSection key={no} cardNo={no} withdrawn={Boolean(card?.isWithdrawn)} />
     </div>}
@@ -117,7 +128,7 @@ const ReadingProgress = memo(function ReadingProgress({ initial, cardNo }: { ini
 })
 
 /** 正文不随滚动进度更新。 */
-const EditorialArticle = memo(function EditorialArticle({ card, close }: { card: CardDetail; close: () => void }) {
+const EditorialArticle = memo(function EditorialArticle({ card, close, readSaved }: { card: CardDetail; close: () => void; readSaved: boolean }) {
   const { t } = useI18n()
   const [collected, setCollected] = useState(card.isCollected)
   const [pending, setPending] = useState(false)
@@ -175,7 +186,7 @@ const EditorialArticle = memo(function EditorialArticle({ card, close }: { card:
       </section>
       {card.gradeRationale && <p className="editorial-small">{t('证据说明 / ')}{card.gradeRationale}</p>}
       {card.isWithdrawn && <p role="status" className="editorial-notice">{t('这张卡已下架，当前为存档阅读。')}</p>}
-      <footer className="editorial-end"><span>{t('这一页的发现，到这里。')}</span><p>{t('已自动保存到我的轨迹，随时回来继续阅读。')}</p><button type="button" className="editorial-button" onClick={close}>{t('返回今日，继续探索')}</button></footer>
+      <footer className="editorial-end"><span>{t('这一页的发现，到这里。')}</span>{readSaved && <p>{t('已自动保存到我的轨迹，随时回来继续阅读。')}</p>}<button type="button" className="editorial-button" onClick={close}>{t('返回今日，继续探索')}</button></footer>
     </article>
     {poster && <Suspense fallback={null}><PosterDialog card={card} onClose={() => setPoster(false)} /></Suspense>}
   </>

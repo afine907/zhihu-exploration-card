@@ -72,6 +72,9 @@ export function CardFace({ card, onOpen, className = '', reveal = true, decorati
         srcSet={coverSrcSet(cover)}
         sizes={cover ? CARD_FACE_COVER_SIZES : undefined}
         decoding="async"
+        {...(!decorative ? { fetchpriority: 'high' } : {})}
+        onLoad={(event) => { event.currentTarget.style.visibility = '' }}
+        onError={(event) => { event.currentTarget.style.visibility = 'hidden' }}
         alt={cover ? card.editorial?.coverAlt ?? '' : ''}
         width={cover ? 941 : 1070}
         height={cover ? 1672 : 1470}
