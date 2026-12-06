@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# 【已停用】自 2026-12 起只部署到阿里云 104 服务器，见 docs/aliyun-deploy.md。
-# 本脚本仅保留作历史参考，不再维护。
+# 【历史脚本】当前 CloudBase 发版流程见 docs/cloudbase-runbook.md（一条命令）。
+# 本脚本保留作早期 P0~P6 流程的参考，不再维护；其中的 PGHOST 方案已不可用
+# （CloudBase 微型规格 PG 无法被云托管直连，现用 Neon）。
 #
 # CloudBase 云托管部署计划（可执行 / 幂等 / 分阶段带检查点）
 #

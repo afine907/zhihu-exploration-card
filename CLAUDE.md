@@ -78,14 +78,30 @@ domain：纯实体、枚举、错误，不依赖 Gin/DB
 
 ### 部署形态
 
-**当前唯一部署目标是阿里云 104 服务器 `47.253.141.104`（http://47.253.141.104:8088），
-使用 Docker Compose 三容器形态；完整手册见 `docs/aliyun-deploy.md`。**
+**两个部署目标，按人群分流：**
+
+1. **国内入口（评委/大陆访客）：腾讯云 CloudBase 云托管**，单容器同源形态，
+   数据库用 Neon 免费版。**发版一律走 `docs/cloudbase-runbook.md`**，一条命令完成。
+2. **海外/兜底：阿里云 104 服务器 `47.253.141.104`（http://47.253.141.104:8088）**，
+   Docker Compose 三容器形态，手册见 `docs/aliyun-deploy.md`。
+
+CloudBase 侧要点：
+
+- 根 `Dockerfile` 把前端 dist 与 Go 二进制打进同一镜像（`WEB_DIR`/`PORT`），同源托管，
+  不需要 Nginx 反代和 CORS。**不要**拆成「静态托管 + 独立 API」。
+- 环境变量 `--env-params` 是**整包覆盖**；非交互部署要 `printf '\n'` 跳过灰度提问；
+  CLI 失败时退出码也可能是 0，必须看输出。
+- Windows Git Bash 必须 `export MSYS_NO_PATHCONV=1`，否则 `/app/web` 会被转成
+  `C:/Program Files/Git/app/web`，首页 404；`.env` 里的 DSN 也必须加双引号（含 `&`）。
+- 跨境数据库必须放宽 `REQUEST_TIMEOUT`（默认 3s 会掐断首查，见 runbook 第 7 节）。
+- CloudBase 微型规格的托管 PostgreSQL **无法被云托管直连**，所以数据库用 Neon。
+
+104 侧要点：
 
 - `deploy/server.Dockerfile` + `deploy/web.Dockerfile` + `deploy/compose.yaml`：三容器（db/api/web）。Nginx 托管 SPA 并把 `/api/`、`/readyz` 反代到 `api:8080`。服务器目录 `/opt/zhihu-exploration-card/`。
 - 发布流程：本机 build → `docker save` → `scp` → 服务器 `docker load` → `up -d --no-build --force-recreate`。服务器上不要构建、不要 `pull`（镜像标签是 `:local`，compose 的 `build.context` 在服务器不存在）。
 - **Nginx upstream 只在启动时解析**：单独重建 api 容器后 nginx 会指向旧 IP 而 502。更新 API 时必须连带重建 web（`up -d --force-recreate`），或改 nginx 用变量 + Docker DNS resolver。
 - 服务器只应把 web 端口对外；api/db 的宿主机端口只绑 `127.0.0.1`。
-- 根 `Dockerfile` 是「前端 dist + Go 二进制同进程」的单镜像备用形态（`WEB_DIR`/`PORT`）；CloudBase 相关脚本与文档已停用，仅作历史参考。
 
 ## 关键业务不变量（改代码前必须知道）
 
