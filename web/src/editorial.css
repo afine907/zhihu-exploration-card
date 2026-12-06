@@ -312,7 +312,7 @@ html[lang=en] .today-editorial-title { font-family: KanshanDisplay, Georgia, ser
 }
 @media(prefers-reduced-motion:reduce) { .trajectory-hint {animation:none;} }
 .ribbon-celebration { position:fixed;inset:0;z-index:36;overflow:hidden;pointer-events:none; }
-.celebration-ribbon { position:absolute;display:block;will-change:transform,opacity;box-shadow:0 1px 1px #69819b18; }
+.celebration-ribbon { position:absolute;display:block;opacity:0;border-radius:1.5px;will-change:transform,opacity;box-shadow:0 1px 1px #69819b18; }
 .celebration-glow { position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,#ffffff66,transparent 56%);animation:celebration-glow .25s ease-out both; }
 @keyframes celebration-glow { from {opacity:.7;} to {opacity:0;} }
 @media(min-width:1024px) { .ribbon-celebration {left:240px;} }
