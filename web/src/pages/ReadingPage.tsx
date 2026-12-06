@@ -4,12 +4,13 @@ import { useI18n } from '../lib/i18n'
 import { lazy, memo, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
-import type { Block, CardDetail } from '../api/types'
+import { GRADE_META, type Block, type CardDetail, type Grade } from '../api/types'
 import { GradeBadge } from '../components/GradeBadge'
 import { StarIcon, ShareIcon, GlassArrowIcon } from '../components/ReadingIcons'
 import { CommentsSection } from '../components/CommentsSection'
 import { coverSizes, coverSrcSet } from '../lib/cover'
 import { illustrationPath, sourceUrl } from '../lib/editorial'
+import { getEditorialCoverGrade, getEditorialEvidenceNote, type EditorialEvidenceNote } from '../lib/editorialEvidence'
 
 /** 海报生成依赖 canvas 排版，只在用户点「分享或保存」时才需要。 */
 const PosterDialog = lazy(() =>
@@ -124,6 +125,8 @@ const EditorialArticle = memo(function EditorialArticle({ card, close }: { card:
   const [poster, setPoster] = useState(false)
   const editorial = card.editorial
   const cover = illustrationPath(editorial?.cover)
+  const evidenceIssue = cover ? editorial?.issue : undefined
+  const evidenceNote = getEditorialEvidenceNote(evidenceIssue)
   const polls = card.blocks.filter((b) => b.type === 'inline_poll')
   const body = card.blocks.filter((b) => b.type !== 'editorial' && b.type !== 'inline_poll')
   const comics = body.filter((b) => b.type === 'illustration')
@@ -150,7 +153,7 @@ const EditorialArticle = memo(function EditorialArticle({ card, close }: { card:
     </header>
     {notice && <p role="status" className="editorial-top-notice">{t(notice)}</p>}
     <article className="editorial-article">
-      <div className="editorial-masthead"><span>{t('看山的知识手记')}</span><div className="editorial-masthead-meta"><span>{card.discipline} · {t('约 {minutes} 分钟', { minutes: card.readingMinutes })}</span><GradeBadge grade={card.grade} /></div></div>
+      <div className="editorial-masthead"><span>{t('看山的知识手记')}</span><div className="editorial-masthead-meta"><span>{card.discipline} · {t('约 {minutes} 分钟', { minutes: card.readingMinutes })}</span><GradeBadge grade={getEditorialCoverGrade(evidenceIssue, card.grade)} /></div></div>
       <section className={`editorial-hero ${cover ? '' : 'editorial-hero-text'}`} aria-labelledby="story-title">
         <div className="editorial-heading"><p className="editorial-kicker">{editorial?.eyebrow ?? card.cardNoLabel}</p><h1 id="story-title">{editorial?.shortTitle ?? card.title}</h1>
           <p className="editorial-deck">{editorial?.hook ?? (editorial ? card.title : card.summary)}</p>
@@ -159,11 +162,11 @@ const EditorialArticle = memo(function EditorialArticle({ card, close }: { card:
       </section>
       {polls[0] && <InlinePoll key={polls[0].id} block={polls[0]} cardNo={card.cardNo} />}
       <div id="story-start" className="editorial-story" tabIndex={-1}>
-        {comics.length > 0 && <ComicSequence blocks={comics} />}
+        {comics.length > 0 && <ComicSequence blocks={comics} evidenceNote={evidenceNote} />}
         {body.filter((b) => b.type !== 'illustration').map((block) => <BlockView key={block.id} block={block} />)}
       </div>
       {polls.slice(1).map((poll) => <InlinePoll key={poll.id} block={poll} cardNo={card.cardNo} />)}
-      {editorial?.imageNote && <p className="editorial-image-note">{t('图解说明 / ')}{editorial.imageNote}</p>}
+      {editorial?.imageNote && <p className="editorial-image-note"><SourceEvidenceTag kind="fiction" /> {editorial.imageNote}</p>}
       <section className="editorial-sources" aria-labelledby="source-heading">
         <div><p className="editorial-kicker">{t('继续追问')}</p><h2 id="source-heading">{t('每个发现，都有来处。')}</h2><p>{card.sources.summary}</p></div>
         <ol>{card.sources.items.map((s) => <li key={s.seq}><span className="editorial-source-index">{String(s.seq).padStart(2, '0')}</span><div>
@@ -178,7 +181,13 @@ const EditorialArticle = memo(function EditorialArticle({ card, close }: { card:
   </>
 })
 
-function ComicSequence({ blocks }: { blocks: Block[] }) {
+function SourceEvidenceTag({ kind }: { kind: Grade }) {
+  const { t } = useI18n()
+  const entry = GRADE_META[kind]
+  return <span className="editorial-source-label" data-grade={kind} style={{ borderColor: entry.color }}>{t(entry.label)}</span>
+}
+
+function ComicSequence({ blocks, evidenceNote }: { blocks: Block[]; evidenceNote?: EditorialEvidenceNote }) {
   const { t } = useI18n()
   const track = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
@@ -207,7 +216,8 @@ function ComicSequence({ blocks }: { blocks: Block[] }) {
         go(active + (event.key === 'ArrowRight' ? 1 : -1))
       }
     }}>
-      {blocks.map((block, i) => <BlockView key={block.id} block={block} chapter={i + 1} />)}
+      {blocks.map((block, i) => <BlockView key={block.id} block={block} chapter={i + 1}
+        evidenceNote={evidenceNote?.chapter === i + 1 ? evidenceNote : undefined} />)}
     </div>
     <div className={`editorial-comic-arrows ${sliding ? 'is-sliding' : ''}`} aria-hidden={!sliding}>
       <button type="button" tabIndex={sliding ? 0 : -1} onClick={() => go(active - 1)} disabled={active === 0} aria-label={t('上一张漫画')}><GlassArrowIcon left /></button>
@@ -218,14 +228,19 @@ function ComicSequence({ blocks }: { blocks: Block[] }) {
   </section>
 }
 
-function BlockView({ block, chapter }: { block: Block; chapter?: number }) {
+function BlockView({ block, chapter, evidenceNote }: { block: Block; chapter?: number; evidenceNote?: EditorialEvidenceNote }) {
   const { t } = useI18n()
   const p = block.payload
   if (block.type === 'illustration') {
     const src = illustrationPath(p.src)
     return <section className={`editorial-chapter ${(chapter ?? 1) % 2 === 0 ? 'editorial-chapter-reverse' : ''}`}>
       <figure>{src && <img src={src} width="1000" height="1000" loading="lazy" alt={String(p.alt ?? p.title ?? '看山故事插图')} />}</figure>
-      <div className="editorial-chapter-text"><span className="editorial-chapter-no">{String(chapter).padStart(2, '0')}</span><h2>{String(p.title ?? '')}</h2><p>{String(p.text ?? '')}</p></div></section>
+      <div className="editorial-chapter-text">
+        <span className="editorial-chapter-no">{String(chapter).padStart(2, '0')}</span>
+        <h2>{String(p.title ?? '')}</h2><p>{String(p.text ?? '')}</p>
+        {evidenceNote && <aside className="editorial-chapter-evidence"><SourceEvidenceTag kind={evidenceNote.kind} /> {evidenceNote.detail}</aside>}
+      </div>
+    </section>
   }
   if (block.type === 'conclusion') return <aside className="editorial-takeaway"><p className="editorial-kicker">{t('带走一个新发现')}</p><p>{String(p.text ?? '')}</p></aside>
   if (block.type === 'lead' || block.type === 'paragraph') return <p className="editorial-paragraph">{String(p.text ?? '')}</p>
