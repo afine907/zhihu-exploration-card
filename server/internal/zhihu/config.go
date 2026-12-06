@@ -27,8 +27,8 @@ const (
 // 安全边界：AppKey 与 AccessSecret 只在服务端使用，永远不会出现在
 // 前端响应、URL 或日志中。仓库若转为公开，请改用环境变量注入。
 const (
-	BuiltinAppID        = "200"
-	BuiltinAppKey       = ""                                         // 待填写：知乎赛事/开放平台下发的 App Key
+	BuiltinAppID        = "1393"
+	BuiltinAppKey       = "e7d9733980f840cf87bad77cde6f40b0"         // 知乎 OAuth App Key（项目独立部署使用）
 	BuiltinAccessSecret = "3a0ac08091d0d125f1594f795de9838bd8c80347" // 开放平台 Access Secret（已验证可用）
 )
 
