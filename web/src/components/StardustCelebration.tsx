@@ -4,6 +4,7 @@ import type { FxAnchor } from './DrawFx'
 
 const DURATION_MS = 2580
 const SPRITE_SIZE = 36
+let preparedSprites: ReturnType<typeof createSprites> | undefined
 
 interface Particle {
   x: number
@@ -59,10 +60,13 @@ function makeParticles(anchor: FxAnchor, narrow: boolean): Particle[] {
 
 /** 预绘不规则的碎光轮廓。蓝银两种色调共用形状。 */
 function makeSprite(kind: Particle['kind'], silver: boolean) {
-  const sprite = document.createElement('canvas')
+  const sprite = typeof OffscreenCanvas === 'function'
+    ? new OffscreenCanvas(SPRITE_SIZE, SPRITE_SIZE)
+    : document.createElement('canvas')
   sprite.width = SPRITE_SIZE
   sprite.height = SPRITE_SIZE
-  const ctx = sprite.getContext('2d')!
+  const ctx = sprite.getContext('2d')
+  if (!ctx) return sprite
   const centre = SPRITE_SIZE / 2
   ctx.translate(centre, centre)
   ctx.beginPath()
@@ -99,6 +103,18 @@ function makeSprite(kind: Particle['kind'], silver: boolean) {
   return sprite
 }
 
+function createSprites() {
+  return {
+    dust: [makeSprite('dust', false), makeSprite('dust', true)],
+    spark: [makeSprite('spark', false), makeSprite('spark', true)],
+    star: [makeSprite('star', false), makeSprite('star', true)],
+  }
+}
+
+export function prepareStardustSprites() {
+  if (typeof OffscreenCanvas === 'function') preparedSprites ??= createSprites()
+}
+
 export function StardustCelebration({ anchor, onComplete }: { anchor: FxAnchor; onComplete: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
 
@@ -125,11 +141,7 @@ export function StardustCelebration({ anchor, onComplete }: { anchor: FxAnchor; 
     surface.height = Math.round(height * scale)
     ctx.setTransform(scale, 0, 0, scale, -left * scale, -top * scale)
     const particles = makeParticles(anchor, viewportWidth < 600)
-    const sprites = {
-      dust: [makeSprite('dust', false), makeSprite('dust', true)],
-      spark: [makeSprite('spark', false), makeSprite('spark', true)],
-      star: [makeSprite('star', false), makeSprite('star', true)],
-    }
+    const sprites = preparedSprites ??= createSprites()
     const start = performance.now()
     let frame = 0
 

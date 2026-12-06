@@ -5,11 +5,12 @@ import { api, ApiError } from '../api/client'
 import type { TodayView } from '../api/types'
 import { DrawFx, type DrawFxStage, type FxAnchor } from '../components/DrawFx'
 import { Card3DScene, CardBack, CardFace, CardStackLayers } from '../components/ExplorationCard'
-import { StardustCelebration } from '../components/StardustCelebration'
+import { prepareStardustSprites, StardustCelebration } from '../components/StardustCelebration'
 import { useI18n } from '../lib/i18n'
 import { useDrawRitual } from '../features/today/useDrawRitual'
 import { useReducedMotion } from '../features/today/useReducedMotion'
-import { DRAW_FAST_WINDOW_MS, DRAW_TIMELINE } from '../lib/motion'
+import { DRAW_ANIMATION_MS } from '../lib/motion'
+import { illustrationPath } from '../lib/editorial'
 
 /** DOMRect → 可放进 history state 的普通对象 */
 function toOrigin(rect?: DOMRect) {
@@ -99,25 +100,39 @@ interface ContentProps {
   reload: () => Promise<void>
 }
 
+async function drawWithCover(idemKey: string, reduced: boolean) {
+  const result = await api.draw(idemKey)
+  const cover = illustrationPath(result.drawnCards.find(card => card.cardNo === result.justDrawn?.cardNo)?.editorial?.cover)
+  if (cover && !reduced) {
+    const image = new Image()
+    image.src = cover
+    // 给封面一点解码时间；慢网或图片失败时仍可翻开并阅读文字。
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const deadline = new Promise<void>(resolve => { timer = setTimeout(resolve, 180) })
+    try {
+      await Promise.race([image.decode(), deadline])
+    } catch {
+      // 原图仍由卡面正常加载。
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+  return result
+}
+
 function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentProps) {
   const { t, locale } = useI18n()
-  /** 本次抽卡的演出档位在点击那一刻决定（4s 内再抽算连抽，时长压到 1s） */
-  const drawModeRef = useRef<keyof typeof DRAW_TIMELINE>('normal')
-  const lastSettleRef = useRef(0)
-
   const ritual = useDrawRitual({
     today,
-    draw: ({ idemKey }) => api.draw(idemKey),
+    draw: ({ idemKey }) => drawWithCover(idemKey, reduced),
     reduced: () => reduced,
-    animationMs: () => (reduced ? 0 : DRAW_TIMELINE[drawModeRef.current].total),
+    animationMs: DRAW_ANIMATION_MS,
   })
 
   useEffect(() => { setToday(ritual.today) }, [ritual.today, setToday])
 
   const { phase } = ritual
 
-  // ---------- 抽卡演出时间轴（暗角 → 翻面 → 冲击 → 落定）----------
-  const [flip, setFlip] = useState(false)
   const [fxStage, setFxStage] = useState<DrawFxStage>('idle')
   const revealFace = useCallback(() => setFxStage('impact'), [])
   const [burst, setBurst] = useState(0)
@@ -137,41 +152,33 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
   }, [])
 
   useEffect(() => {
-    if (phase !== 'flipping') {
-      setFlip(false)
-      setFxStage('idle')
-      if (phase === 'settled' || phase === 'exhausted') lastSettleRef.current = Date.now()
-      return
-    }
-
-    const tl = DRAW_TIMELINE[drawModeRef.current]
-    setBurst((b) => b + 1)
-    setCelebrating(false)
-    if (reduced) return // 减弱动态：不播任何演出，直接落定
-
-    setFxStage(tl.charge > 0 ? 'charge' : 'idle')
-    const timer = setTimeout(() => setFlip(true), tl.charge)
-    return () => clearTimeout(timer)
-  }, [phase, reduced])
+    if (reduced) return
+    const frame = requestAnimationFrame(prepareStardustSprites)
+    return () => cancelAnimationFrame(frame)
+  }, [reduced])
 
   const view = ritual.today
   const focused = view.justDrawn
     ? view.drawnCards.find((c) => c.cardNo === view.justDrawn!.cardNo)
     : view.drawnCards[view.drawnCards.length - 1]
   const focusedCardNo = focused?.cardNo
+  const flipping = phase === 'flipping'
+  const revealing = flipping && !reduced && focusedCardNo != null && focusedCardNo !== previousCardNo.current
   useLayoutEffect(() => {
-    if (reduced || fxStage !== 'impact' || !focusedCardNo || focusedCardNo === previousCardNo.current) return
-    captureAnchor()
+    if (!revealing || fxStage !== 'impact') return
     setCelebrating(true)
-  }, [captureAnchor, focusedCardNo, fxStage, reduced])
+  }, [fxStage, revealing])
 
   const handleDraw = useCallback((retry = false) => {
     if (drawing.current || !ritual.canDraw) return
     drawing.current = true
-    drawModeRef.current = Date.now() - lastSettleRef.current < DRAW_FAST_WINDOW_MS ? 'fast' : 'normal'
     previousCardNo.current = focusedCardNo
+    setCelebrating(false)
+    setFxStage('idle')
+    setBurst((count) => count + 1)
+    if (!reduced) captureAnchor()
     return (retry ? ritual.retry() : ritual.onDraw()).finally(() => { drawing.current = false })
-  }, [focusedCardNo, ritual])
+  }, [captureAnchor, focusedCardNo, reduced, ritual])
 
   if (view.drawState === 'not_ready') {
     return (
@@ -191,7 +198,6 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
   const exhausted = phase === 'exhausted' || view.remaining <= 0
   const limit = view.dailyLimit ?? 10
   const finishedDaily = view.drawnCount >= limit || view.reason === 'daily_limit'
-  const flipping = phase === 'flipping'
 
   return (
     <div className="today-layout today-viewport mx-auto flex w-full max-w-[375px] flex-col px-space-24 pb-space-16 pt-space-16 lg:mx-auto lg:h-auto lg:max-w-[1040px] lg:px-space-32 lg:pb-0 lg:pt-[40px]">
@@ -217,8 +223,8 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
 
               <div className="relative z-10 h-full w-full">
                   <Card3DScene
-                    flipping={flip}
-                    showBack={!focused || flipping}
+                    flipping={revealing}
+                    showBack={!focused || (flipping && !reduced)}
                     onFaceReveal={revealFace}
                     className="h-full w-full"
                   >
@@ -249,6 +255,7 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
                         onDraw={ritual.canDraw ? () => void handleDraw() : undefined}
                       />
                     )}
+                    {revealing && <CardBack cardNoLabel={view.cardBack.cardNoLabel} brandMark="ZHIHU" spinCover />}
                   </Card3DScene>
               </div>
             </div>
@@ -302,7 +309,7 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
       </div>
 
       {/* 冲击层：fixed 定位，不参与布局，因此不影响「手机端一屏」的高度约束 */}
-      <DrawFx stage={fxStage} burstId={burst} anchor={anchor} reduced={reduced} ribbons />
+      <DrawFx stage={revealing ? fxStage : 'idle'} burstId={burst} anchor={anchor} reduced={reduced} ribbons />
       {celebrating && !reduced && anchor && <StardustCelebration key={burst} anchor={anchor} onComplete={finishCelebration} />}
     </div>
   )

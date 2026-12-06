@@ -7,6 +7,7 @@ const output = path.resolve(process.argv[2] ?? 'test-artifacts/dealer')
 await fs.mkdir(output, { recursive: true })
 const browser = await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe'})
 const baseURL = process.env.PREVIEW_URL ?? 'http://127.0.0.1:8789'
+const record = process.env.PREVIEW_SKIP_VIDEO !== '1'
 const checks = []
 async function setup(name, viewport, options = {}) {
  const context = await browser.newContext({baseURL,viewport,...options})
@@ -45,7 +46,7 @@ function assertReveal(motion, label) {
 }
 try {
  for(const [name,viewport] of [['desktop',{width:1440,height:1024}],['mobile',{width:390,height:844}]]){
-  const {context,page,errors}=await setup(name,viewport,{recordVideo:{dir:'test-artifacts/dealer-video',size:viewport}})
+  const {context,page,errors}=await setup(name,viewport,record ? {recordVideo:{dir:'test-artifacts/dealer-video',size:viewport}} : {})
   let drawPosts=0;page.on('request',r=>{if(r.method()==='POST'&&r.url().endsWith('/today/draw'))drawPosts++})
   await page.screenshot({path:path.join(output,`${name}-01-ready.png`)})
   assert.equal((await data(context,'/api/v1/trajectory')).timeline.length,0)
@@ -106,7 +107,7 @@ try {
   assert.equal(await page.locator('.trajectory-hint').count(),0,'do not show preference persists')
   await page.waitForTimeout(450)
   assert.deepEqual(errors,[])
-  const video=page.video();await context.close();await video.saveAs(path.join(output,`${name}-dealer-preview.webm`))
+  const video=page.video();await context.close();await video?.saveAs(path.join(output,`${name}-dealer-preview.webm`))
   checks.push(`${name}: 叠牌原地翻面，星尘在卡面翻正后出现；阅读才保存，5 秒气泡与不再提示，历史无重复。`)
  }
  // 小屏、中英文、减弱动态、到十张停止及刷新后的服务端状态。
@@ -125,6 +126,27 @@ try {
   assert.equal((await data(context,'/api/v1/trajectory')).timeline.length,1)
   assert.deepEqual(errors,[]);await context.close()
   checks.push(`${width}px: 英文界面与正文无横向溢出，减弱动态时静态揭晓，十张后接口拒绝、刷新保持、最后一张仍可阅读。`)
+ }
+ // 慢响应也不能让浏览器提前翻出占位卡。
+ {
+  const {context,page,errors}=await setup('slow-response',{width:390,height:844})
+  await page.route('**/api/v1/today/draw',async route=>{
+   const response=await route.fetch()
+   await new Promise(resolve=>setTimeout(resolve,1150))
+   await route.fulfill({response})
+  })
+  await sample(page)
+  await page.getByRole('button',{name:'抽今日卡',exact:true}).click()
+  await page.waitForTimeout(400)
+  assert.equal(await page.locator('.card-3d.is-flipped').count(),1)
+  assert.equal(await page.getByTestId('stardust-celebration').count(),0)
+  await page.getByTestId('stardust-celebration').waitFor()
+  await page.getByTestId('card-face').getByRole('button',{name:/轻触展开阅读/}).waitFor()
+  await page.waitForFunction(()=>!document.querySelector('.draw-glass-button')?.disabled)
+  assertReveal(await page.evaluate(()=>window.__drawMotion),'slow response')
+  assert.deepEqual(errors,[])
+  await context.close()
+  checks.push('接口延迟时保留卡背，内容就位后完整翻面并直接揭晓星尘。')
  }
  // 服务端已发牌但响应丢失时，重试必须复用 key；不得多消耗额度。
  {

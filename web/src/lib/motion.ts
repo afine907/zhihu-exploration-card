@@ -35,14 +35,5 @@ export const staggerContainer: Variants = {
   show: { transition: { staggerChildren: 0.05, delayChildren: 0.05 } },
 }
 
-/** 牌堆顶牌原地翻面，翻正后迸发星尘。
- * 普通抽卡约 1.6 秒落定，连抽约 1 秒。星尘独立淡出。
- * 系统减弱动态时直接揭晓。
- */
-export const DRAW_TIMELINE = {
-  normal: { charge: 240, total: 1600 },
-  fast: { charge: 0, total: 1000 },
-} as const
-
-/** 连抽判定窗口：上一张落定后多快再抽算「连抽」 */
-export const DRAW_FAST_WINDOW_MS = 4000
+/** 卡面就位到恢复交互的时长。星尘独立淡出。 */
+export const DRAW_ANIMATION_MS = 1000

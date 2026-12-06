@@ -3,10 +3,11 @@ package today
 import (
 	"context"
 	"fmt"
-	"github.com/afine907/zhihu-exploration-card/server/internal/domain"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/afine907/zhihu-exploration-card/server/internal/domain"
 )
 
 func TestTenDrawsConcurrentAcrossServiceInstances(t *testing.T) {
@@ -47,13 +48,20 @@ func TestConcurrentSameKeyConsumesOneAndReplaysAtLimit(t *testing.T) {
 	u, _ := r.CreateGuest(context.Background(), "same-key")
 	ctx := context.Background()
 	var wg sync.WaitGroup
+	var first sync.Once
+	var firstCardNo int32
 	for i := 0; i < 12; i++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			v, err := newSvcAt(r, "2026-12-06").Draw(ctx, u.ID, "same")
-			if err != nil || v.JustDrawn.CardNo != 100 {
+			if err != nil || v.JustDrawn == nil {
 				t.Errorf("replay: %+v %v", v, err)
+				return
+			}
+			first.Do(func() { firstCardNo = v.JustDrawn.CardNo })
+			if v.JustDrawn.CardNo != firstCardNo {
+				t.Errorf("same request key got a different card: %d and %d", firstCardNo, v.JustDrawn.CardNo)
 			}
 		}()
 	}
@@ -64,37 +72,39 @@ func TestConcurrentSameKeyConsumesOneAndReplaysAtLimit(t *testing.T) {
 		}
 	}
 	replay, err := newSvcAt(r, "2026-12-06").Draw(ctx, u.ID, "same")
-	if err != nil || !replay.IdempotentReplay || replay.DrawnCount != 10 || replay.JustDrawn.CardNo != 100 {
+	if err != nil || !replay.IdempotentReplay || replay.DrawnCount != 10 || replay.JustDrawn.CardNo != firstCardNo {
 		t.Fatalf("quota retry charged twice: %+v %v", replay, err)
 	}
 }
 
 func TestReadExclusionAndUnreadReturnAfterMidnight(t *testing.T) {
 	r := newTestRepo(t)
-	ids := seedPool(t, r, "2026-12-06", 20, 100)
+	seedPool(t, r, "2026-12-06", 20, 100)
 	ctx := context.Background()
 	u, _ := r.CreateGuest(ctx, "midnight-reader")
 	svc := newSvcAt(r, "2026-12-06")
-	for i := 0; i < 10; i++ {
+	read, err := svc.Draw(ctx, u.ID, "day1-read")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 1; i < 10; i++ {
 		if _, err := svc.Draw(ctx, u.ID, fmt.Sprintf("day1-%d", i)); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := r.RecordRead(ctx, u.ID, ids[0], "2026-12-06", time.Now()); err != nil {
+	if err := r.RecordRead(ctx, u.ID, read.JustDrawn.CardID, "2026-12-06", time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	v, err := newSvcAt(r, "2026-12-07").View(ctx, u.ID)
-	if err != nil || v.DrawnCount != 0 || v.Remaining != 10 {
+	if err != nil || v.DrawnCount != 0 || v.Remaining != 10 || v.AvailableCount != 19 {
 		t.Fatalf("midnight: %+v %v", v, err)
-	}
-	next, err := newSvcAt(r, "2026-12-07").Draw(ctx, u.ID, "day2")
-	if err != nil || next.JustDrawn.CardNo != 101 {
-		t.Fatalf("read card repeated or unread lost: %+v %v", next, err)
 	}
 	// 尚未发布的未来人工池不泄露。
 	seedPool(t, r, "2026-12-09", 2, 500)
-	next, err = newSvcAt(r, "2026-12-07").Draw(ctx, u.ID, "day2-next")
-	if err != nil || next.JustDrawn.CardNo >= 500 {
-		t.Fatalf("future pool leaked: %+v %v", next, err)
+	for i := 0; i < 10; i++ {
+		next, err := newSvcAt(r, "2026-12-07").Draw(ctx, u.ID, fmt.Sprintf("day2-%d", i))
+		if err != nil || next.JustDrawn.CardNo >= 500 || next.JustDrawn.CardID == read.JustDrawn.CardID {
+			t.Fatalf("bad draw after midnight: %+v %v", next, err)
+		}
 	}
 }

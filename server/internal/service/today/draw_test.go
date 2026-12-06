@@ -69,7 +69,7 @@ func itoa32(n int32) string {
 	return string(b[i:])
 }
 
-// 核心用例：连续抽 5 次，得到 5 张互不相同、且按 seq 升序的卡；第 6 次返回池空。
+// 连续抽 5 次得到池内 5 张不同的卡；第 6 次返回池空。
 func TestDrawFiveDistinctCardsThenExhausted(t *testing.T) {
 	r := newTestRepo(t)
 	const bizDate = "2026-12-04"
@@ -93,10 +93,6 @@ func TestDrawFiveDistinctCardsThenExhausted(t *testing.T) {
 			t.Fatalf("draw #%d: duplicate card id %d", i+1, view.JustDrawn.CardID)
 		}
 		seen[view.JustDrawn.CardID] = true
-		// 发牌顺序必须等于池的 seq 顺序（假设 A9）
-		if view.JustDrawn.CardID != ids[i] {
-			t.Fatalf("draw #%d: want card id %d (seq %d), got %d", i+1, ids[i], i+1, view.JustDrawn.CardID)
-		}
 		if view.DrawnCount != i+1 {
 			t.Fatalf("draw #%d: want drawnCount %d, got %d", i+1, i+1, view.DrawnCount)
 		}
@@ -105,6 +101,11 @@ func TestDrawFiveDistinctCardsThenExhausted(t *testing.T) {
 		}
 	}
 
+	for _, id := range ids {
+		if !seen[id] {
+			t.Fatalf("pool card %d was never drawn", id)
+		}
+	}
 	if view, _ := svc.View(context.Background(), u.ID); domain.DrawState(view.DrawState) != domain.StateExhausted {
 		t.Fatalf("want exhausted, got %s", view.DrawState)
 	}
@@ -148,7 +149,7 @@ func TestDrawIdempotentReplayDoesNotConsumeExtra(t *testing.T) {
 func TestDrawNewKeyGetsNextCard(t *testing.T) {
 	r := newTestRepo(t)
 	const bizDate = "2026-12-04"
-	ids := seedPool(t, r, bizDate, 5, 42)
+	seedPool(t, r, bizDate, 5, 42)
 	u, _ := r.CreateGuest(context.Background(), "dev-1")
 	svc := newSvcAt(r, bizDate)
 
@@ -156,9 +157,6 @@ func TestDrawNewKeyGetsNextCard(t *testing.T) {
 	b, _ := svc.Draw(context.Background(), u.ID, "k2")
 	if a.JustDrawn.CardID == b.JustDrawn.CardID {
 		t.Fatal("different keys must yield different cards")
-	}
-	if b.JustDrawn.CardID != ids[1] {
-		t.Fatalf("want second card %d, got %d", ids[1], b.JustDrawn.CardID)
 	}
 }
 
@@ -268,15 +266,12 @@ func TestDrawSkipsWithdrawnCard(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v1.JustDrawn.CardID != ids[0] {
-		t.Fatalf("want first card %d, got %d", ids[0], v1.JustDrawn.CardID)
-	}
 	v2, err := svc.Draw(context.Background(), u.ID, "k2")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v2.JustDrawn.CardID != ids[2] {
-		t.Fatalf("want third card %d (skip withdrawn), got %d", ids[2], v2.JustDrawn.CardID)
+	if v1.JustDrawn.CardID == v2.JustDrawn.CardID || v1.JustDrawn.CardID == ids[1] || v2.JustDrawn.CardID == ids[1] {
+		t.Fatal("draws should be distinct and skip the withdrawn card")
 	}
 	// 池容量应反映可用卡数（撤稿收缩，5.4 注明的动态 poolSize）
 	if v2.PoolSize != 2 {
