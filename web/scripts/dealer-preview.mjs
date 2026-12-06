@@ -179,6 +179,39 @@ try {
   await context.close()
   checks.push('接口延迟时保留卡背，内容就位后完整翻面并直接揭晓星尘。')
  }
+ // 连抽慢响应时，旧卡留在正面，等新卡准备好后再退出。
+ {
+  const {context,page,errors}=await setup('slow-repeat',{width:390,height:844},{hasTouch:true})
+  const draw=page.locator('.draw-glass-button')
+  const card=page.getByTestId('card-face')
+  await draw.click()
+  await card.waitFor()
+  await page.waitForFunction(()=>!document.querySelector('.draw-glass-button')?.disabled)
+  const first=await card.locator('.editorial-face-number').innerText()
+  let release
+  const pendingResponse=new Promise(resolve=>{release=resolve})
+  await page.route('**/api/v1/today/draw',async route=>{
+   await pendingResponse
+   await route.continue()
+  },{times:1})
+  try {
+   await Promise.all([
+    page.waitForRequest(request=>request.method()==='POST'&&request.url().endsWith('/today/draw')),
+    draw.click(),
+   ])
+   await page.locator('.draw-glass-button[aria-busy="true"]').waitFor()
+   assert.equal(await card.locator('.editorial-face-number').innerText(),first)
+   assert.equal(await page.locator('.card-3d.is-flipped,.card-3d.is-drawing,.deck-is-dropping').count(),0)
+  } finally { release() }
+  await page.locator('.card-repeat-outgoing').waitFor({state:'attached'})
+  assert.equal(await page.locator('.card-repeat-outgoing .editorial-face-number').innerText(),first)
+  await page.waitForFunction(()=>!document.querySelector('.draw-glass-button')?.disabled)
+  assert.notEqual(await card.locator('.editorial-face-number').innerText(),first)
+  assert.equal(await page.locator('.card-repeat-outgoing').count(),0)
+  assert.deepEqual(errors,[])
+  await context.close()
+  checks.push('手机连抽慢响应时旧卡留在正面，新卡就位后旧卡才退出。')
+ }
  // 服务端已发牌但响应丢失时，重试必须复用 key；不得多消耗额度。
  {
   const {context,page}=await setup('retry',{width:390,height:844})
