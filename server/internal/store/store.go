@@ -73,4 +73,21 @@ type Repo interface {
 	// ---- 阅读进度 ----
 	UpsertProgress(ctx context.Context, p domain.ReadingProgress) error
 	ProgressByUser(ctx context.Context, userID int64) (map[int64]domain.ReadingProgress, error)
+
+	// ---- 批量读（今日页 / 轨迹页 / 卡详情） ----
+	// 下面这些端口存在的唯一理由是消除 N+1：语义与对应的单条查询一致，
+	// 只是把「每张卡一次」压成「一次一批」。空入参必须短路成空结果，不发 SQL。
+	//
+	// GetCardsByIDs 缺失的 id 不出现在返回 map 里（不视为错误）。
+	GetCardsByIDs(ctx context.Context, ids []int64) (map[int64]*domain.Card, error)
+	// BlocksByCardIDs 按 card_id 分组，组内按 seq 升序。
+	BlocksByCardIDs(ctx context.Context, ids []int64) (map[int64][]domain.Block, error)
+	// IsDrawn 单卡抽卡判定，替代「拉全部已抽卡再查 map」。
+	IsDrawn(ctx context.Context, userID, cardID int64) (bool, error)
+	// UserCardState 一次取用户的收藏与阅读进度（两张表合并）。
+	UserCardState(ctx context.Context, userID int64) (map[int64]UserCardState, error)
+	// PollCountersByBlockIDs 一次取多个投票块的计数。
+	PollCountersByBlockIDs(ctx context.Context, blockIDs []int64) (map[int64]map[string]int64, error)
+	// TrajectoryStats 轨迹统计聚合，避免把全部抽卡记录读进内存。
+	TrajectoryStats(ctx context.Context, userID int64) (TrajectoryStats, error)
 }

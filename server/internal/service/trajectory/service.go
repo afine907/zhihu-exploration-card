@@ -1,6 +1,10 @@
 // Package trajectory 实现卡片库列表与我的轨迹统计。
 // 统计口径统一为 cardsRead / disciplines / streakDays / preferredGrades（技术方案 4.2-⑦）。
 // cardsRead 按 reading_progress.max_pct >= 80 计 [需-14]。
+//
+// 性能约定：统计走 SQL 聚合（store.TrajectoryStats），时间线按游标分页并批量取卡/block。
+// 早期实现会把用户全部抽卡记录读进内存再逐条查卡（一年 7300 抽 ≈1.46 万次 SQL），
+// 长历史用户单请求就能打满数据库，因此这里不允许再出现「无 limit 的全量遍历」。
 package trajectory
 
 import (
@@ -10,6 +14,12 @@ import (
 
 	"github.com/afine907/zhihu-exploration-card/server/internal/domain"
 	"github.com/afine907/zhihu-exploration-card/server/internal/store"
+)
+
+// DefaultTrajectoryLimit 轨迹首页条数；MaxTrajectoryLimit 是单页上限。
+const (
+	DefaultTrajectoryLimit = 20
+	MaxTrajectoryLimit     = 50
 )
 
 type Svc struct{ repo store.Repo }
@@ -53,13 +63,10 @@ func (s *Svc) Library(ctx context.Context, userID int64, grades []domain.Grade, 
 	if err != nil {
 		return nil, err
 	}
-	colls, err := s.repo.Collections(ctx, userID)
+	// 收藏与阅读进度一次取回（原来 Collections + ProgressByUser 两次查询）。
+	states, err := s.repo.UserCardState(ctx, userID)
 	if err != nil {
 		return nil, err
-	}
-	collected := make(map[int64]bool, len(colls))
-	for _, c := range colls {
-		collected[c.CardID] = true
 	}
 
 	res := &LibraryResult{Items: []LibraryItem{}, HasMore: hasMore}
@@ -72,7 +79,7 @@ func (s *Svc) Library(ctx context.Context, userID int64, grades []domain.Grade, 
 			CardNo: c.CardNo, CardNoLabel: c.CardNoLabel(), BizDate: bizDate,
 			Grade: string(c.Grade), GradeLabel: c.Grade.Label(), Discipline: c.Discipline,
 			Title: c.Title, Summary: c.Summary, ReadingMinutes: c.ReadingMinutes,
-			IsDrawn: drawn[c.ID], IsCollected: collected[c.ID],
+			IsDrawn: drawn[c.ID], IsCollected: states[c.ID].Collected,
 		})
 	}
 	if hasMore && len(res.Items) > 0 {
@@ -121,88 +128,105 @@ type TrajectoryResult struct {
 	Stats       Stats          `json:"stats"`
 	Timeline    []TimelineItem `json:"timeline"`
 	NextCursor  *int64         `json:"nextCursor"`
+	HasMore     bool           `json:"hasMore"`
 	GuestNotice string         `json:"guestNotice,omitempty"`
 }
 
-func (s *Svc) Trajectory(ctx context.Context, userID int64) (*TrajectoryResult, error) {
+// Trajectory 返回轨迹统计与一页时间线。
+// cursor 为上一页的 nextCursor（0 表示第一页）；stats 始终基于全量聚合，不受分页影响。
+func (s *Svc) Trajectory(ctx context.Context, userID int64, cursor int64, limit int) (*TrajectoryResult, error) {
+	limit = clampLimit(limit)
+	if cursor < 0 {
+		cursor = 0
+	}
+
 	u, err := s.repo.GetUser(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
-	draws, err := s.repo.UserDrawsPaged(ctx, userID, 0, 100)
-	if err != nil {
-		return nil, err
-	}
-	// 轨迹保留全部抽卡记录，不把超过首页大小的记录静默截断。
-	for len(draws) > 0 && len(draws)%100 == 0 {
-		more, err := s.repo.UserDrawsPaged(ctx, userID, draws[len(draws)-1].ID, 100)
-		if err != nil {
-			return nil, err
-		}
-		draws = append(draws, more...)
-		if len(more) < 100 {
-			break
-		}
-	}
-	collections, err := s.repo.Collections(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
-	collected := map[int64]bool{}
-	for _, c := range collections {
-		collected[c.CardID] = true
-	}
-	progress, err := s.repo.ProgressByUser(ctx, userID)
+
+	raw, err := s.repo.TrajectoryStats(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
 
-	res := &TrajectoryResult{Timeline: []TimelineItem{}}
+	// 多取一条判断 hasMore
+	draws, err := s.repo.UserDrawsPaged(ctx, userID, cursor, limit+1)
+	if err != nil {
+		return nil, err
+	}
+	hasMore := len(draws) > limit
+	if hasMore {
+		draws = draws[:limit]
+	}
+	var nextCursor *int64
+	if hasMore && len(draws) > 0 {
+		last := draws[len(draws)-1].ID
+		nextCursor = &last
+	}
+
+	cardIDs := make([]int64, 0, len(draws))
+	for _, d := range draws {
+		cardIDs = append(cardIDs, d.CardID)
+	}
+	cards, err := s.repo.GetCardsByIDs(ctx, cardIDs)
+	if err != nil {
+		return nil, err
+	}
+	blocks, err := s.repo.BlocksByCardIDs(ctx, cardIDs)
+	if err != nil {
+		return nil, err
+	}
+	states, err := s.repo.UserCardState(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	res := &TrajectoryResult{Timeline: []TimelineItem{}, NextCursor: nextCursor, HasMore: hasMore}
 	if u.IsGuest {
 		res.GuestNotice = "绑定知乎账号后可长期同步阅读轨迹"
 	}
 
-	disciplines := map[string]bool{}
-	gradeCount := map[domain.Grade]int{}
-	days := map[string]bool{}
-	readCount := 0
-
 	for _, d := range draws {
-		c, err := s.repo.GetCardByID(ctx, d.CardID)
-		if err != nil {
+		c := cards[d.CardID]
+		if c == nil {
 			continue
 		}
-		p := progress[d.CardID]
-		blocks, err := s.repo.CardBlocks(ctx, c.ID)
-		if err != nil {
-			return nil, err
-		}
+		st := states[d.CardID]
 		cover := ""
-		if editorial := domain.EditorialFrom(blocks); editorial != nil {
+		if editorial := domain.EditorialFrom(blocks[c.ID]); editorial != nil {
 			cover = editorial.Cover
 		}
-		// cardsRead 口径 [需-14]
-		if p.MaxPct >= domain.ProgressCompletedPct {
-			readCount++
-			disciplines[c.Discipline] = true
-			gradeCount[c.Grade]++
-		}
-		days[d.BizDate] = true
 		res.Timeline = append(res.Timeline, TimelineItem{
-			IsCollected: collected[d.CardID], Cover: cover,
+			IsCollected: st.Collected, Cover: cover,
 			CardNo: c.CardNo, CardNoLabel: c.CardNoLabel(), BizDate: d.BizDate,
-			Title: c.Title, Grade: string(c.Grade), GradeLabel: c.Grade.Label(), MaxPct: p.MaxPct,
+			Title: c.Title, Grade: string(c.Grade), GradeLabel: c.Grade.Label(), MaxPct: st.MaxPct,
 		})
 	}
 
+	days := make(map[string]bool, len(raw.Days))
+	for _, d := range raw.Days {
+		days[d] = true
+	}
 	res.Stats = Stats{
-		CardsRead:       readCount,
-		Disciplines:     len(disciplines),
-		TotalDrawn:      len(draws),
+		CardsRead:       raw.CardsRead,
+		Disciplines:     raw.Disciplines,
+		TotalDrawn:      raw.TotalDrawn,
 		StreakDays:      streak(days),
-		PreferredGrades: topGrades(gradeCount, readCount),
+		PreferredGrades: topGrades(raw.GradeCount, raw.CardsRead),
 	}
 	return res, nil
+}
+
+// clampLimit 把分页参数收进合法区间（非法值不报错，保持老客户端兼容）。
+func clampLimit(limit int) int {
+	if limit <= 0 {
+		return DefaultTrajectoryLimit
+	}
+	if limit > MaxTrajectoryLimit {
+		return MaxTrajectoryLimit
+	}
+	return limit
 }
 
 // streak 连续抽卡天数（当日至少抽过一张即算），从最近一天往前推。

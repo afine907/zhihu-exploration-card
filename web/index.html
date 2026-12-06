@@ -3,8 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- 开源字体随站点自托管，界面不依赖境外字体 CDN。 -->
-    <link rel="preload" href="/fonts/KanshanSans.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- 开源字体随站点自托管，界面不依赖境外字体 CDN。
+         只预加载 Sans 的拉丁/标点分片（约 46 KB）；中文分片由 unicode-range 按需加载，
+         font-display: swap 保证首帧先用系统字体绘制。 -->
+    <link rel="preload" href="/fonts/KanshanSans-subset-latin.woff2" as="font" type="font/woff2" crossorigin />
     <title>探索卡 / Exploration Card</title>
   </head>
   <body>

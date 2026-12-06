@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react'
+import type { ReactNode } from 'react'
 import { motion } from 'motion/react'
 import type { Location } from 'react-router-dom'
 import { Route, Routes } from 'react-router-dom'
 import { useReducedMotion } from '../features/today/useReducedMotion'
-import { ReadingPage } from '../pages/ReadingPage'
 
 /** 点击卡片时记录的视口矩形（DOMRect 不便放进 history state，转成普通对象）。 */
 export interface OriginRect {
@@ -15,6 +15,8 @@ export interface OriginRect {
 
 interface Props {
   location: Location
+  /** 懒加载的正文路由元素，由 App 注入，避免阅读页代码进入今日页首包。 */
+  page: ReactNode
 }
 
 /**
@@ -23,12 +25,20 @@ interface Props {
  *
  * 使用 location.state.background 的模态路由模式：深链 /today/reading/:cardNo
  * 没有 background 时，App 会以 /today 作为底图，这里仍负责渲染正文路由。
+ *
+ * 过渡只做 opacity + translateY（180–220ms）：整屏 scale 需要持续重绘整个纸面，
+ * 低端机上和长文滚动叠加容易掉帧；圆角交给内层静态纸面，动画期间不再变化。
  */
-export function ReadingOverlay({ location }: Props) {
+export function ReadingOverlay({ location, page }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
-  const state = location.state as { origin?: OriginRect } | null
-  const origin = state?.origin
+  const focusRaf = useRef(0)
+
+  // 打开时把焦点移进 Overlay；挂起的 rAF 在卸载时取消，避免关闭后抢回焦点。
+  useEffect(() => {
+    focusRaf.current = requestAnimationFrame(() => root.current?.focus())
+    return () => cancelAnimationFrame(focusRaf.current)
+  }, [])
 
   // Overlay 自己滚动，锁住背后页面的 body 滚动
   useEffect(() => {
@@ -36,17 +46,13 @@ export function ReadingOverlay({ location }: Props) {
     const previousFocus = document.activeElement as HTMLElement | null
     const previous = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    root.current?.focus()
     return () => {
       document.body.style.overflow = previous
       window.dispatchEvent(new Event('exploration:reading-close'))
-      requestAnimationFrame(() => previousFocus?.focus())
+      // 关闭后把焦点还给触发元素（此时它仍在文档里）
+      previousFocus?.focus()
     }
   }, [])
-
-  const originStyle = origin
-    ? { transformOrigin: `${origin.x + origin.width / 2}px ${origin.y + origin.height / 2}px` }
-    : { transformOrigin: '50% 30%' }
 
   return (
     <motion.div
@@ -65,21 +71,23 @@ export function ReadingOverlay({ location }: Props) {
       role="dialog"
       aria-modal="true"
       aria-label="卡片正文"
-      className="fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-surface"
-      style={originStyle}
-      initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.92, y: 24, borderRadius: 24 }}
-      animate={reduced ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0, borderRadius: 0 }}
-      exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 16, borderRadius: 16 }}
-      transition={
-        reduced
-          ? { duration: 0.12 }
-          : { type: 'spring', stiffness: 320, damping: 34, mass: 0.9 }
-      }
+      className="fixed inset-0 z-40 overflow-y-auto overscroll-contain"
+      initial={reduced ? { opacity: 0 } : { opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={reduced ? { opacity: 0 } : { opacity: 0, y: 16 }}
+      transition={reduced ? { duration: 0.12 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
     >
-      <Routes location={location}>
-        <Route path="/today/reading/:cardNo" element={<ReadingPage />} />
-        <Route path="/cards/:cardNo" element={<ReadingPage />} />
-      </Routes>
+      {/* 静态纸面：圆角固定在这里，动画不再对整屏 borderRadius 做插值。
+          overflow: clip 只裁剪圆角，不会像 hidden 那样制造新的滚动容器，工具栏 sticky 不受影响。 */}
+      <div
+        className="min-h-full bg-surface"
+        style={{ borderRadius: '24px 24px 0 0', overflow: 'clip' }}
+      >
+        <Routes location={location}>
+          <Route path="/today/reading/:cardNo" element={page} />
+          <Route path="/cards/:cardNo" element={page} />
+        </Routes>
+      </div>
     </motion.div>
   )
 }

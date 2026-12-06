@@ -87,11 +87,12 @@ const readingBoundaryText = "本页由今日探索卡展开而成，不含评论
 // 规则：已抽过 → 可读；否则若该卡在「任意一天的候选池」中且用户未抽到 → 拒绝；
 // 不在任何池中的已发布卡（历史卡/常青卡）→ 可读。
 func (s *Svc) canRead(ctx context.Context, userID int64, c *domain.Card) (bool, error) {
-	drawn, err := s.repo.DrawedCardIDs(ctx, userID)
+	// 单卡 EXISTS 判定，替代「把用户全部已抽卡拉回来再查 map」。
+	drawn, err := s.repo.IsDrawn(ctx, userID, c.ID)
 	if err != nil {
 		return false, err
 	}
-	if drawn[c.ID] {
+	if drawn {
 		return true, nil
 	}
 	inPool, err := s.repo.IsCardPooled(ctx, c.ID)
@@ -126,14 +127,12 @@ func (s *Svc) GetCard(ctx context.Context, userID int64, cardNo int32) (*Detail,
 	if err != nil {
 		return nil, err
 	}
-	collected, err := s.repo.IsCollected(ctx, userID, c.ID)
+	// 收藏与阅读进度一次取回（原来 IsCollected + ProgressByUser 两次查询）。
+	states, err := s.repo.UserCardState(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
-	progressMap, err := s.repo.ProgressByUser(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
+	st := states[c.ID]
 
 	d := &Detail{
 		Editorial: domain.EditorialFrom(blocks),
@@ -142,7 +141,7 @@ func (s *Svc) GetCard(ctx context.Context, userID int64, cardNo int32) (*Detail,
 		Discipline: c.Discipline, SubTopic: c.SubTopic, Title: c.Title, Summary: c.Summary,
 		Verifier: c.Verifier, VerifiedAt: c.VerifiedAt.Format("2006-01-02"),
 		ReadingMinutes: c.ReadingMinutes, ReadingBoundary: readingBoundaryText,
-		IsCollected: collected, IsWithdrawn: c.Status != domain.CardPublished,
+		IsCollected: st.Collected, IsWithdrawn: c.Status != domain.CardPublished,
 		Blocks: []Block{},
 		Sources: Sources{
 			Count:   c.SourceCount,
@@ -150,8 +149,23 @@ func (s *Svc) GetCard(ctx context.Context, userID int64, cardNo int32) (*Detail,
 			Summary: "参考来源 " + itoa16(c.SourceCount) + " 项；署名、出处与证据类型见下方。",
 		},
 	}
-	if p, ok := progressMap[c.ID]; ok {
-		d.Progress = Progress{MaxPct: p.MaxPct, Completed: p.MaxPct >= domain.ProgressCompletedPct}
+	if st.MaxPct > 0 {
+		d.Progress = Progress{MaxPct: st.MaxPct, Completed: st.MaxPct >= domain.ProgressCompletedPct}
+	}
+
+	// 一次取回所有投票块的计数，避免每个 inline_poll 各查一次。
+	var pollBlockIDs []int64
+	for _, b := range blocks {
+		if b.Type == "inline_poll" {
+			pollBlockIDs = append(pollBlockIDs, b.ID)
+		}
+	}
+	var pollCounters map[int64]map[string]int64
+	if len(pollBlockIDs) > 0 {
+		pollCounters, err = s.repo.PollCountersByBlockIDs(ctx, pollBlockIDs)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	for _, b := range blocks {
@@ -169,11 +183,7 @@ func (s *Svc) GetCard(ctx context.Context, userID int64, cardNo int32) (*Detail,
 				v := vote.OptionKey
 				ob.UserVote = &v
 			}
-			dist, err := s.distribution(ctx, b.ID)
-			if err != nil {
-				return nil, err
-			}
-			ob.Distribution = dist
+			ob.Distribution = distributionFrom(pollCounters[b.ID])
 		}
 		d.Blocks = append(d.Blocks, ob)
 	}
@@ -268,18 +278,23 @@ func (s *Svc) distribution(ctx context.Context, blockID int64) (map[string]any, 
 	if err != nil {
 		return nil, err
 	}
+	return distributionFrom(counters), nil
+}
+
+// distributionFrom 由已取回的计数算占比，供批量读取路径复用。
+func distributionFrom(counters map[string]int64) map[string]any {
 	var total int64
 	for _, v := range counters {
 		total += v
 	}
 	if total < MinDistributionSample {
-		return nil, nil
+		return nil
 	}
 	out := map[string]any{"total": total}
 	for k := range validOptions {
 		out[k] = round2(float64(counters[k]) / float64(total))
 	}
-	return out, nil
+	return out
 }
 
 func round2(f float64) float64 {

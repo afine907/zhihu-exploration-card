@@ -7,6 +7,7 @@ import { DrawFx, type DrawFxStage, type FxAnchor } from '../components/DrawFx'
 import { Card3DScene, CardBack, CardFace, CardStackLayers } from '../components/ExplorationCard'
 import { TrajectoryHint } from '../components/TrajectoryHint'
 import { CardFlight, trajectoryTarget, type CardFlightSpec } from '../components/CardFlight'
+import { Skeleton } from '../components/Skeleton'
 import { useI18n } from '../lib/i18n'
 import { useDrawRitual } from '../features/today/useDrawRitual'
 import { useReducedMotion } from '../features/today/useReducedMotion'
@@ -25,18 +26,6 @@ function toOrigin(rect?: DOMRect) {
  * 移动端以「一屏」为目标：根节点用 .today-viewport 锁成可视高度，
  * 卡台吃掉剩余空间并等比缩放，抽卡按钮始终贴在底栏之上。
  */
-
-function Skeleton() {
-  return (
-    <div className="today-viewport mx-auto flex w-full max-w-[375px] flex-col items-center justify-center px-space-24 py-space-16">
-      <div className="h-6 w-28 animate-pulse rounded-md bg-outline" />
-      <div className="mt-space-12 h-4 w-40 animate-pulse rounded-md bg-outline" />
-      {/* 锁定卡台尺寸，CLS=0 */}
-      <div className="mt-space-32 h-[330px] w-[240px] max-h-[45vh] animate-pulse rounded-lg bg-outline" />
-      <div className="mt-space-32 h-12 w-full max-w-[325px] animate-pulse rounded-md bg-outline" />
-    </div>
-  )
-}
 
 export function TodayPage() {
   const { t } = useI18n()
@@ -84,7 +73,6 @@ export function TodayPage() {
   return (
     <TodayContent
       today={today}
-      setToday={setToday}
       reduced={reduced}
       onExpand={onExpand}
       reload={load}
@@ -94,26 +82,28 @@ export function TodayPage() {
 
 interface ContentProps {
   today: TodayView
-  setToday: (v: TodayView) => void
   reduced: boolean
   onExpand: (cardNo: number, origin?: DOMRect) => void
   reload: () => Promise<void>
 }
 
-function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentProps) {
+function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
   const { t, locale } = useI18n()
   /** 本次抽卡的演出档位在点击那一刻决定（4s 内再抽算连抽，时长压到 1s） */
   const drawModeRef = useRef<keyof typeof DRAW_TIMELINE>('normal')
   const lastSettleRef = useRef(0)
 
-  const ritual = useDrawRitual({
-    today,
-    draw: ({ idemKey }) => api.draw(idemKey),
-    reduced: () => reduced,
-    animationMs: () => (reduced ? 0 : DRAW_TIMELINE[drawModeRef.current].total),
-  })
+  // 传给状态机的回调保持引用稳定：不会因为父组件重渲染而重建抽卡流程
+  const draw = useCallback(({ idemKey }: { idemKey: string }) => api.draw(idemKey), [])
+  const reducedRef = useCallback(() => reduced, [reduced])
+  const animationMs = useCallback(
+    () => (reduced ? 0 : DRAW_TIMELINE[drawModeRef.current].total),
+    [reduced],
+  )
 
-  useEffect(() => { setToday(ritual.today) }, [ritual.today, setToday])
+  const ritual = useDrawRitual({ today, draw, reduced: reducedRef, animationMs })
+  const ritualRef = useRef(ritual)
+  ritualRef.current = ritual
 
   const { phase } = ritual
 
@@ -164,7 +154,9 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
     ? view.drawnCards.find((c) => c.cardNo === view.justDrawn!.cardNo)
     : view.drawnCards[view.drawnCards.length - 1]
   const handleDraw = useCallback((retry = false) => {
-    if (drawing.current || !ritual.canDraw) return
+    // 从 ref 读最新状态机，避免把整个 ritual 对象放进依赖导致回调每次重渲染都重建
+    const current = ritualRef.current
+    if (drawing.current || !current.canDraw) return
     drawing.current = true
     drawModeRef.current = Date.now() - lastSettleRef.current < DRAW_FAST_WINDOW_MS ? 'fast' : 'normal'
     const from = cardRef.current?.querySelector('[data-testid="card-face"]')?.getBoundingClientRect()
@@ -173,8 +165,8 @@ function TodayContent({ today, setToday, reduced, onExpand, reload }: ContentPro
     if (!reduced && focused && from?.width && to?.width) {
       setFlight({ id: ++flightSeq.current, card: focused, from, to, duration: drawModeRef.current === 'fast' ? 720 : 900 })
     }
-    return (retry ? ritual.retry() : ritual.onDraw()).finally(() => { drawing.current = false })
-  }, [focused, reduced, ritual])
+    return (retry ? current.retry() : current.onDraw()).finally(() => { drawing.current = false })
+  }, [focused, reduced])
 
   if (view.drawState === 'not_ready') {
     return (
