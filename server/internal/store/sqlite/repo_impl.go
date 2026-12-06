@@ -305,8 +305,8 @@ func (r *Repo) CardSources(ctx context.Context, cardID int64) ([]domain.Source, 
 }
 
 func (r *Repo) PublishedCards(ctx context.Context, grades []domain.Grade, afterCardNo int32, limit int) ([]domain.Card, error) {
-	q := `SELECT ` + cardCols + ` FROM cards WHERE status=? AND card_no<?`
-	args := []any{string(domain.CardPublished), orMax(afterCardNo)}
+	q := `SELECT ` + cardCols + ` FROM cards WHERE status=? AND (published_at IS NULL OR published_at<=?) AND card_no<?`
+	args := []any{string(domain.CardPublished), time.Now().UTC().Format(tsLayout), orMax(afterCardNo)}
 	if len(grades) > 0 {
 		q += ` AND grade IN (`
 		for i, g := range grades {
@@ -345,8 +345,9 @@ func orMax(n int32) int32 {
 }
 
 func (r *Repo) GradeFacets(ctx context.Context) (map[domain.Grade]int, error) {
-	rows, err := r.db.QueryContext(ctx, `SELECT grade, COUNT(*) FROM cards WHERE status=? GROUP BY grade`,
-		string(domain.CardPublished))
+	rows, err := r.db.QueryContext(ctx, `SELECT grade, COUNT(*) FROM cards
+		WHERE status=? AND (published_at IS NULL OR published_at<=?) GROUP BY grade`,
+		string(domain.CardPublished), time.Now().UTC().Format(tsLayout))
 	if err != nil {
 		return nil, err
 	}

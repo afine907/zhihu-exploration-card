@@ -306,6 +306,7 @@ func (r *Repo) PublishedCards(ctx context.Context, grades []domain.Grade, afterC
 		SELECT `+cardCols+`
 		  FROM cards
 		 WHERE status=$1
+		   AND (published_at IS NULL OR published_at <= now())
 		   AND card_no < $2
 		   AND (cardinality($3::text[]) = 0 OR grade = ANY($3::text[]))
 		 ORDER BY card_no DESC
@@ -334,7 +335,9 @@ func orMax(n int32) int32 {
 
 func (r *Repo) GradeFacets(ctx context.Context) (map[domain.Grade]int, error) {
 	rows, err := r.db.QueryContext(ctx,
-		`SELECT grade, COUNT(*) FROM cards WHERE status=$1 GROUP BY grade`, string(domain.CardPublished))
+		`SELECT grade, COUNT(*) FROM cards
+		  WHERE status=$1 AND (published_at IS NULL OR published_at <= now())
+		  GROUP BY grade`, string(domain.CardPublished))
 	if err != nil {
 		return nil, err
 	}

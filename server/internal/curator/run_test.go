@@ -1,0 +1,176 @@
+package curator
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/afine907/zhihu-exploration-card/server/internal/store"
+	sqlitestore "github.com/afine907/zhihu-exploration-card/server/internal/store/sqlite"
+)
+
+func testConfig(t *testing.T) Config {
+	t.Helper()
+	cfg := DefaultConfig()
+	cfg.Storage = "sqlite"
+	cfg.TargetDate = "2026-12-07"
+	cfg.PoolTarget = 20
+	cfg.PoolMin = 8
+	cfg.Generate = 22
+	cfg.Writers = 3
+	cfg.RecycleMax = 0
+	cfg.Sample = 0.2
+	cfg.DataDir = t.TempDir()
+	cfg.Fixture = true
+	cfg.Deadline = "23:59"
+	return cfg
+}
+
+func testRunner(t *testing.T, repo store.CuratorStore, cfg Config) *Runner {
+	t.Helper()
+	return &Runner{
+		Cfg:    cfg,
+		Store:  repo,
+		Source: NewFixtureSource(),
+		Gen:    NewFixtureGenerator(),
+		Now: func() time.Time {
+			return time.Date(2026, 12, 6, 21, 0, 0, 0, shanghai())
+		},
+		Logf: t.Logf,
+	}
+}
+
+func TestFixtureRunPublishesPool(t *testing.T) {
+	ctx := context.Background()
+	repo, err := sqlitestore.NewInMemory()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+
+	cfg := testConfig(t)
+	res, err := testRunner(t, repo, cfg).Run(ctx)
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if res.Status != store.RunOK {
+		t.Fatalf("status=%s want succeeded; passed=%d topics=%d", res.Status, res.Passed, res.Topics)
+	}
+	if res.Pooled != 20 {
+		t.Fatalf("pooled=%d want 20", res.Pooled)
+	}
+
+	pool, err := repo.PoolCardIDs(ctx, cfg.TargetDate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pool) != 20 {
+		t.Fatalf("pool size=%d want 20", len(pool))
+	}
+
+	// 目标日池可见，前一天不可见。
+	if got, _ := repo.DailyPool(ctx, cfg.TargetDate); len(got) != 20 {
+		t.Fatalf("daily pool target=%d want 20", len(got))
+	}
+	if got, _ := repo.DailyPool(ctx, "2026-12-06"); len(got) != 0 {
+		t.Fatalf("daily pool previous day=%d want 0", len(got))
+	}
+
+	// 预发布：卡已 published，但 published_at 在未来，卡片库不应提前可见。
+	cards, err := repo.PublishedCards(ctx, nil, 0, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cards) != 0 {
+		t.Fatalf("future cards leaked into library: %d", len(cards))
+	}
+	var published int
+	if err := repo.DB().QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM cards WHERE published_at > ?`, time.Now().UTC().Format(time.RFC3339Nano)).Scan(&published); err != nil {
+		t.Fatal(err)
+	}
+	if published != 20 {
+		t.Fatalf("future published_at=%d want 20", published)
+	}
+
+	run, err := repo.GetRun(ctx, cfg.TargetDate)
+	if err != nil || run == nil {
+		t.Fatalf("run ledger: %v %v", run, err)
+	}
+	if run.Status != store.RunOK || run.Pooled != 20 {
+		t.Fatalf("ledger status=%s pooled=%d", run.Status, run.Pooled)
+	}
+
+	// 重跑同一目标日：已成功则秒退，不重复插卡。
+	res2, err := testRunner(t, repo, cfg).Run(ctx)
+	if err != nil {
+		t.Fatalf("rerun: %v", err)
+	}
+	if res2.Status != "skipped" {
+		t.Fatalf("rerun status=%s want skipped", res2.Status)
+	}
+	var cardCount int
+	if err := repo.DB().QueryRowContext(ctx, `SELECT COUNT(*) FROM cards`).Scan(&cardCount); err != nil {
+		t.Fatal(err)
+	}
+	if cardCount != 20 {
+		t.Fatalf("cards after rerun=%d want 20", cardCount)
+	}
+}
+
+func TestDryRunNeedsNoDatabase(t *testing.T) {
+	cfg := testConfig(t)
+	cfg.DryRun = true
+	r := &Runner{Cfg: cfg, Source: NewFixtureSource(), Gen: NewFixtureGenerator(), Logf: t.Logf}
+	res, err := r.Run(context.Background())
+	if err != nil {
+		t.Fatalf("dry run: %v", err)
+	}
+	if res.Status != store.RunOK || res.Passed == 0 {
+		t.Fatalf("dry run status=%s passed=%d", res.Status, res.Passed)
+	}
+}
+
+func TestContentHashStable(t *testing.T) {
+	a := contentHash("为什么天空是蓝的？", []string{"https://b.example", "https://a.example"})
+	b := contentHash("为什么天空是蓝的？", []string{"https://a.example", "https://b.example"})
+	if a != b {
+		t.Fatal("content hash must ignore URL order")
+	}
+	if a != contentHash("为什么天空是蓝的", []string{"https://a.example", "https://b.example"}) {
+		t.Fatal("punctuation should be ignored by normalization")
+	}
+}
+
+func TestSampleIDs(t *testing.T) {
+	ids := []int64{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
+	if got := sampleIDs(ids, 0); got != nil {
+		t.Fatalf("rate 0 should sample nothing: %v", got)
+	}
+	if got := sampleIDs(ids, 0.2); len(got) != 2 {
+		t.Fatalf("rate .2 sampled %v", got)
+	}
+}
+
+func TestInsertGeneratedCardDeduplicatesContent(t *testing.T) {
+	ctx := context.Background()
+	repo, err := sqlitestore.NewInMemory()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+
+	d := validDraft(t)
+	ev := evidenceMap([]store.Evidence{
+		{ID: 1, Title: "回答一", URL: "https://www.zhihu.com/question/1/answer/1", Author: "甲"},
+		{ID: 2, Title: "论文", URL: "https://example.org/paper/1", Author: "乙"},
+	})
+	card := toGenCard(&d, ev, 1, time.Date(2026, 12, 7, 0, 0, 0, 0, shanghai()))
+	if _, err := repo.InsertGeneratedCard(ctx, card); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.InsertGeneratedCard(ctx, card); !errors.Is(err, store.ErrDuplicateContent) {
+		t.Fatalf("second insert err=%v want ErrDuplicateContent", err)
+	}
+}

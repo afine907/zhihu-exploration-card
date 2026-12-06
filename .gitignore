@@ -33,6 +33,10 @@ Thumbs.db
 # ---- 本地备份 ----
 .backup_*.tgz
 
+# ---- 内容生产运行归档（curator，按日生成，可重新生成）----
+server/data/
+data/runs/
+
 # ---- 性能 A/B 原始数据（可重新生成，不入库）----
 perf/out/
 .neon
