@@ -17,7 +17,8 @@ func EditorialFrom(blocks []Block) *Editorial {
 	for _, b := range blocks {
 		if b.Type == "editorial" {
 			var e Editorial
-			if json.Unmarshal(b.Payload, &e) == nil && e.Cover != "" {
+			// v2 文字版卡片没有封面，但仍有短标题/钩子，需要下发 editorial。
+			if json.Unmarshal(b.Payload, &e) == nil && (e.Cover != "" || e.ShortTitle != "" || e.Hook != "") {
 				return &e
 			}
 		}

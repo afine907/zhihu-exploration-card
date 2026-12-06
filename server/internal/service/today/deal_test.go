@@ -146,3 +146,30 @@ func TestDealUnrelatedHistoryDoesNotBlock(t *testing.T) {
 		t.Fatalf("want card 201, got ok=%v card=%d", ok, got.CardID)
 	}
 }
+
+// 预置卡（priority=0）整组先于 Agent 卡（priority=1）发放。
+func TestDealOrderPresetBeforeAgent(t *testing.T) {
+	pool := []domain.PoolEntry{
+		{Seq: 1, CardID: 201, Priority: 1},
+		{Seq: 2, CardID: 101, Priority: 0},
+		{Seq: 3, CardID: 202, Priority: 1},
+		{Seq: 4, CardID: 102, Priority: 0},
+	}
+	order := dealOrder(pool, 7, "2026-12-07")
+	if len(order) != len(pool) {
+		t.Fatalf("order size=%d want %d", len(order), len(pool))
+	}
+	seenAgent := false
+	for _, e := range order {
+		if e.Priority == 1 {
+			seenAgent = true
+		} else if seenAgent {
+			t.Fatalf("preset card %d appeared after agent card: %v", e.CardID, orderIDs(order))
+		}
+	}
+	// 同优先级内仍保持确定性。
+	again := dealOrder(pool, 7, "2026-12-07")
+	if !sameOrder(order, again) {
+		t.Fatalf("priority order not deterministic: %v vs %v", orderIDs(order), orderIDs(again))
+	}
+}

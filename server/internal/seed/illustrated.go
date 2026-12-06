@@ -81,16 +81,28 @@ func Load(ctx context.Context, repo store.Seeder, bizDate string) error {
 	if err != nil {
 		return err
 	}
+	// curator 编排的池包含 priority=1 的 Agent 卡，seed 不再接管当日编排。
+	curatorOwned := false
+	for _, entry := range pool {
+		if entry.Priority == 1 {
+			curatorOwned = true
+			break
+		}
+	}
 	// 只校验已有编排与期望一致的前缀，不要求池已满：
 	// seed 中断后重启可以补齐剩余条目，而顺序被改过的池仍然拒绝覆盖。
-	for i, entry := range pool {
-		card, err := repo.GetCardByID(ctx, entry.CardID)
-		if err != nil {
-			return err
+	if !curatorOwned {
+		for i, entry := range pool {
+			card, err := repo.GetCardByID(ctx, entry.CardID)
+			if err != nil {
+				return err
+			}
+			if i >= len(expected) || int(entry.Seq) != i+1 || card.CardNo != expected[i] {
+				return fmt.Errorf("%s 已有其他编排，未覆盖；请使用新的测试数据库或未编排日期", bizDate)
+			}
 		}
-		if i >= len(expected) || int(entry.Seq) != i+1 || card.CardNo != expected[i] {
-			return fmt.Errorf("%s 已有其他编排，未覆盖；请使用新的测试数据库或未编排日期", bizDate)
-		}
+	} else {
+		log.Printf("seed: %s 已有 curator 编排，跳过预置池写入", bizDate)
 	}
 	for i, spec := range stories {
 		if len(spec.Options) != 3 || spec.Answer < 0 || spec.Answer >= 3 || len(spec.Stages) != 3 {
@@ -108,6 +120,9 @@ func Load(ctx context.Context, repo store.Seeder, bizDate string) error {
 		} else {
 			return err
 		}
+		if curatorOwned {
+			continue
+		}
 		pooled, err := repo.IsCardPooled(ctx, id)
 		if err != nil {
 			return err
@@ -117,6 +132,9 @@ func Load(ctx context.Context, repo store.Seeder, bizDate string) error {
 				return err
 			}
 		}
+	}
+	if curatorOwned {
+		return nil
 	}
 	_, err = repo.PublishPool(ctx, bizDate)
 	return err

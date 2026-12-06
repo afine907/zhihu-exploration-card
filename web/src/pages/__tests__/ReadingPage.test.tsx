@@ -141,3 +141,34 @@ describe('我的轨迹', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: '加载更多' })).not.toBeInTheDocument())
   })
 })
+
+describe('文字版小刊', () => {
+  const textCard: CardDetail = {
+    ...card,
+    cardNo: 117,
+    title: '心流状态是怎么产生的？',
+    editorial: {
+      shortTitle: '先把问题\n放进场景', eyebrow: '卡思知识小刊 · 2026.12.07',
+      cover: '', coverAlt: '心流状态是怎么产生的？ · 文字版', issue: '2026.12.07',
+      imageNote: '本文为文字版，无插图。', hook: '同样一个现象，换一个条件就会得到不同的结果。',
+    },
+    blocks: [
+      { id: 51, seq: 1, type: 'editorial', payload: {} },
+      { id: 52, seq: 2, type: 'inline_poll', payload: { question: '心流状态是怎么产生的？', options: [{ key: 'low', label: 'A' }, { key: 'optimal', label: 'B' }, { key: 'high', label: 'C' }], correctKey: 'optimal', resultBody: '机制解释' } },
+      ...[1, 2, 3].map((n) => ({ id: 60 + n, seq: n + 2, type: 'story_stage' as const, payload: { title: `第${n}幕`, text: `第${n}幕正文` } })),
+      { id: 70, seq: 6, type: 'conclusion', payload: { text: '带走一个新发现。' } },
+      { id: 71, seq: 7, type: 'inline_poll', payload: { position: 'end', question: '再想一步？', options: [{ key: 'low', label: 'A' }, { key: 'optimal', label: 'B' }, { key: 'high', label: 'C' }], correctKey: 'optimal', resultBody: '解释' } },
+    ],
+  }
+
+  it('无封面时渲染三幕文字与两道投票，不渲染漫画或图片', async () => {
+    vi.mocked(api.openReading).mockResolvedValue(textCard)
+    render(<MemoryRouter initialEntries={['/cards/117']}><Routes><Route path="/cards/:cardNo" element={<ReadingPage />} /><Route path="/today" element={<p>今日页面</p>} /></Routes></MemoryRouter>)
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('先把问题')
+    expect(document.querySelectorAll('.editorial-stage')).toHaveLength(3)
+    expect(document.querySelector('.editorial-comics')).toBeNull()
+    expect(document.querySelectorAll('img')).toHaveLength(0)
+    expect(screen.getByText('第1幕正文')).toBeInTheDocument()
+    expect(screen.getByText('带走一个新发现。')).toBeInTheDocument()
+  })
+})

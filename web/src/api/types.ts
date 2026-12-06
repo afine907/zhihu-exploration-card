@@ -70,7 +70,7 @@ export interface TodayView {
 export interface Block {
   id: number
   seq: number
-  type: 'lead' | 'paragraph' | 'mechanism_card' | 'conclusion' | 'inline_poll' | 'quote' | 'source_ref' | 'editorial' | 'illustration'
+  type: 'lead' | 'paragraph' | 'mechanism_card' | 'conclusion' | 'inline_poll' | 'quote' | 'source_ref' | 'editorial' | 'illustration' | 'story_stage'
   grade?: Grade
   gradeLabel?: string
   payload: Record<string, unknown>

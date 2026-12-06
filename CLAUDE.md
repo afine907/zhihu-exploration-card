@@ -107,11 +107,12 @@ CloudBase 侧要点：
 
 - **业务日切是 Asia/Shanghai 自然日 00:00**（`service/today.BizDateAt`），产品明确要求从早期的 04:00 改为 0 点。演示可用 `FIXED_NOW` 冻结时钟。
 - **抽卡幂等**：写接口依赖 `Idempotency-Key`（前端按「一次点击」生成并复用重试）。连抽模型下不能再用「同日已抽即成功」做兜底，否则会把合法连抽误判为重复，或网络重试扣两张卡。
-- **发牌靠唯一约束 + 有界重试**：`uk_draw_user_card (user_id, card_id)`，不引入分布式锁；顺序按 `hash(userID, 业务日)` 对当日池确定性洗牌（`service/today/deal.go` 的 `dealOrder`），同一用户当天稳定、不同账号不同，不能退回「全站按 seq 顺序发牌」。
+- **发牌靠唯一约束 + 有界重试**：`uk_draw_user_date_card_idx (user_id, biz_date, card_id)` + 已读排除，不引入分布式锁；顺序按 `hash(userID, 业务日)` 对当日池确定性洗牌（`service/today/deal.go` 的 `dealOrder`），同一用户当天稳定、不同账号不同，不能退回「全站按 seq 顺序发牌」。
+- **预置卡优先**：`cards.priority` 0=预置、1=Agent；`dealOrder` 先按 priority 分组（预置整组在前），组内再按 `(userID, bizDate)` 洗牌。新增内容源时必须设置 priority，否则会混进预置组。
 - **未抽到的卡绝不能泄露正文或真实卡号**：卡背 `NO. ???`；在池中但未抽到返回 `40302`，防止卡号枚举。
 - **生产环境同源校验**：`APP_ENV=production` 且 `ALLOWED_ORIGINS` 为空时，所有写请求一律拒绝（防止「忘配 = 不校验」）。反代后 Origin 是浏览器地址栏的站点源。
 - **Cookie**：`COOKIE_SECURE` 默认 true；纯 HTTP 部署必须显式设 false，否则浏览器丢弃会话 Cookie。
-- **种子只覆盖一天**：`daily_pool` 对 `card_id` 有唯一索引，`seed.Load` 只补当前业务日的池；同一张卡不能进第二天的池，所以跨天重启不会生成新池，`DailyPool` 会回落到最近一期已发布的池（不会 `not_ready`，但卡组不轮换）。长期演示用 `FIXED_NOW`；要做真实每日轮换需同时调整「卡-池」唯一约束、补足 15 张以外的库存并加日切编排。
+- **日更编排**：`daily_pool` 唯一键已是 `(biz_date, card_id)`，同一张卡可以跨天复用；`DailyPool` 回退到最近一期。每日池由 `cmd/curator` 生成：预置卡（priority=0）5 张 + Agent 卡（priority=1）补足 20 张；`SEED=true` 时若当日池含 priority=1 的卡，`seed.Load` 会跳过池写入，不覆盖 curator 编排。
 - **动效不可由应用内调整**：今日页没有「减弱动态 / 跳过动画」入口，抽卡演出固定 **1.6s**（连抽 4s 内自动压到 1s，见 `web/src/lib/motion.ts` 的 `DRAW_TIMELINE`）；只跟随系统 `prefers-reduced-motion` 降级。页面/抽卡/阅读 Overlay 的过渡统一由 Motion 驱动（`web/src/lib/motion.ts` + `MotionConfig reducedMotion="user"`），**冲击层（闪白/冲击波/粒子）例外，用 CSS 关键帧**：Motion 的 keyframes 数组在「挂载即播放」的元素上会直接跳到末帧。
 - **卡面展开轻提示**：三个圆点与渐变粗细的向下箭头使用原生 Web Animations API 循环（约 3 秒），避免当前 Motion 在挂载 SVG 关键帧循环时直接落到末帧。该提示打开阅读时取消动画、返回时重建，系统减弱动态时静止；抽卡和阅读页的页面过渡继续使用 Motion。
 - **再抽卡收进轨迹**：`CardFlight` 使用原生 Web Animations API，在 body portal 中保存上一张卡的视觉快照，快速缩略后滑向当前可见的轨迹 SVG；抵达事件触发导航变色回应。不得为了动效多发抽卡请求或新建轨迹。窗口切换、阅读打开、请求失败与卸载时清理副本；沿用原幂等重试和翻卡时间轴，系统减弱动态时不飞行。

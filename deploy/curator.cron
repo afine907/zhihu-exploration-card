@@ -1,0 +1,7 @@
+# 每日 21:00（Asia/Shanghai）生产次日内容。
+# 部署时把 curator 二进制放到 /usr/local/bin，环境变量写 /etc/curator.env。
+# flock 防止上一轮未结束时重复启动；作业内部还有 advisory lock 兜底。
+SHELL=/bin/bash
+TZ=Asia/Shanghai
+
+0 21 * * * root flock -n /var/lock/curator.lock /usr/local/bin/curator run >> /var/log/curator.log 2>&1

@@ -16,9 +16,10 @@ func (r *Repo) SeedCard(c store.SeedCard) (int64, error) {
 	var id int64
 	err := r.db.QueryRowContext(context.Background(), `
 		INSERT INTO cards (card_no, status, grade, discipline, title, summary, lead_text,
-		                   reading_minutes, verifier, verified_at, source_count, published_at)
+		                   reading_minutes, verifier, verified_at, source_count, published_at,
+		                   origin, priority)
 		VALUES ($1, $2, $3, $4, $5, $6, '导语', $7, $8, DATE '2026-12-02', $9,
-		        CASE WHEN $2 = 'published' THEN now() ELSE NULL END)
+		        CASE WHEN $2 = 'published' THEN now() ELSE NULL END, 'seed', 0)
 		RETURNING id`,
 		c.CardNo, string(c.Status), string(c.Grade), c.Discipline, c.Title, c.Summary,
 		c.ReadingMinutes, c.Verifier, c.SourceCount).Scan(&id)

@@ -56,12 +56,15 @@ export function CardFace({ card, onOpen, className = '', reveal = true, decorati
     return () => window.removeEventListener('exploration:reading-close', resume)
   }, [])
   const cover = illustrationPath(card.editorial?.cover)
+  const textCover = !cover && Boolean(card.editorial)
+  const faceClass = cover ? '' : textCover ? 'editorial-face-text' : 'editorial-face-deck-art'
   return <article
     data-testid={decorative ? undefined : 'card-face'}
     data-cover-issue={cover ? card.editorial?.issue : undefined}
-    className={`editorial-face card-face ${cover ? '' : 'editorial-face-deck-art'} ${className}`}
+    data-cover-kind={cover ? 'image' : textCover ? 'text' : 'deck'}
+    className={`editorial-face card-face ${faceClass} ${className}`}
   >
-    <div className="editorial-face-image">
+    {!textCover && <div className="editorial-face-image">
       <img
         src={cover ?? DECK_ART}
         srcSet={coverSrcSet(cover)}
@@ -71,16 +74,22 @@ export function CardFace({ card, onOpen, className = '', reveal = true, decorati
         width={cover ? 941 : 1070}
         height={cover ? 1672 : 1470}
       />
-    </div>
+    </div>}
     <div className="editorial-face-meta">
       <div className="editorial-face-byline">
         <span className="editorial-face-number">{card.cardNoLabel}</span><span className="editorial-face-discipline">{card.discipline}</span>
       </div>
       <GradeBadge grade={getEditorialCoverGrade(cover ? card.editorial?.issue : undefined, card.grade)} />
     </div>
+    {textCover && <div className="editorial-face-text-cover">
+      <p className="editorial-face-kicker">{card.editorial?.eyebrow ?? ''}</p>
+      <h2>{card.editorial?.shortTitle ?? card.title}</h2>
+      {card.editorial?.hook && <p className="editorial-face-hook">{card.editorial.hook}</p>}
+      {card.editorial?.issue && <span className="editorial-face-issue">NO. {card.editorial.issue}</span>}
+    </div>}
     <button type="button" className="editorial-face-open" disabled={!onOpen} aria-label={`${card.cardNoLabel} ${card.title}，${t('轻触展开阅读')}`}
       onClick={(event) => { setOpening(true); onOpen?.(event.currentTarget.closest('article')?.getBoundingClientRect() ?? event.currentTarget.getBoundingClientRect()) }}>
-      <div className="editorial-face-title"><h2>{card.title}</h2></div>
+      {!textCover && <div className="editorial-face-title"><h2>{card.title}</h2></div>}
       <span className="editorial-face-open-hint">
         <svg ref={indicator} data-expand-indicator viewBox="0 0 48 44" width="25" height="23" fill="currentColor" aria-hidden="true">
           <defs>

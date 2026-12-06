@@ -125,6 +125,74 @@ cd web && npm run typecheck                # tsc --noEmit
 bash scripts/e2e_smoke.sh http://127.0.0.1:8788
 ```
 
+## 内容生产（curator）
+
+日更内容由 `cmd/curator` 生产：21:00 采集知乎证据 → LLM 写卡 → 自动 QC → 入库 →
+编排次日候选池 → 预发布（`published_at = 次日 00:00`）。它是 cron 触发的一次性作业，
+不常驻、不对外提供 HTTP；API 只读它写入的数据。
+
+```bash
+cd server
+
+# 1) 健康检查：DB、知乎 CLI 额度、LLM 配置、目标日是否已跑过
+go run ./cmd/curator doctor
+
+# 2) 不联网验证全链路（假知乎 + 假模型，不写库、不发布）
+go run ./cmd/curator run -dry-run
+
+# 3) 本地 PG 全链路（假数据真入库，验证池与预发布）
+DATABASE_URL='postgres://ec:ecpass@127.0.0.1:55432/exploration?sslmode=disable' \
+  go run ./cmd/curator run -fixture -storage postgres
+
+# 4) 生产模式：真实知乎 + 真实模型
+DATABASE_URL='...' ZHIHU_CLI_BIN=/usr/local/bin/zhihu-cli \
+  LLM_API_KEY=... LLM_MODEL=gpt-4o-mini \
+  go run ./cmd/curator run
+
+# 5) 查看某日运行与池
+go run ./cmd/curator status -target-date 2026-12-07
+```
+
+没有外部模型时，可以走「当前会话当模型」的离线通道：先导出证据，再由 agent
+按证据写 `drafts.json`，最后回放入库。
+
+```bash
+# 真实采集，导出证据（会消耗知乎检索额度）
+go run ./cmd/curator collect -limit 2 -out data/runs/2026-12-09/evidence.json
+
+# agent 阅读 evidence.json 后写出 drafts.json（sourceUrls 引用证据 URL）
+
+# 回放：不调用 LLM、不重复采集
+CURATOR_MIN=1 go run ./cmd/curator run \
+  -evidence data/runs/2026-12-09/evidence.json \
+  -drafts data/runs/2026-12-09/drafts.json \
+  -target-date 2026-12-09 -limit 2
+```
+
+| 变量 | 默认 | 说明 |
+|---|---|---|
+| `CURATOR_STORAGE` / `STORAGE` | `postgres` | 存储后端 |
+| `CURATOR_TARGET` | `20` | 目标池容量 |
+| `CURATOR_PRESET_LIMIT` | `5` | 每日池内预置卡（priority=0）上限，其余给 Agent 卡 |
+| `CURATOR_MIN` | `8` | 低于此值不写池，沿用上一期 |
+| `CURATOR_GENERATE` | `25` | 生成候选数（吸收 QC 失败） |
+| `CURATOR_WRITERS` | `3` | 并发生成数 |
+| `CURATOR_GLOBAL` | `on` | 是否为每个议题额外检索全网来源 |
+| `CURATOR_SAMPLE` | `0.2` | 发布后抽检比例，写 `data/runs/<date>/review.json` |
+| `CURATOR_COOLDOWN_DAYS` / `CURATOR_RECYCLE_MAX` | `45` / `6` | 复用卡冷却与上限 |
+| `ZHIHU_CLI_BIN` | `zhihu-cli` | 知乎官方 CLI 绝对路径 |
+| `ZHIHU_ACCESS_SECRET` | 空 | headless 环境的 CLI 凭据 |
+| `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` | OpenAI 兼容 / 空 / `gpt-4o-mini` | 模型网关 |
+
+定时任务样例见 `deploy/curator.cron`，环境变量样例见 `deploy/curator.env.example`。
+
+**发牌顺序**：预置卡 `priority=0` 整组先于 Agent 卡 `priority=1`；同优先级内仍按
+`(userID, bizDate)` 确定性洗牌。池默认 5 张预置 + 15 张 Agent，读完预置卡自然进入 Agent 卡。
+
+**配额自适应**：采集前会调用 `zhihu quota`，按 `zhihu_search` 当日剩余额度收缩议题数。
+实测该账号额度为 `zhihu_search=10`、`global_search=10`、`hot_list=2`，所以单日最多约 10 张新鲜卡；
+不足 20 张的部分由 45 天前的已发布卡复用补齐（`CURATOR_RECYCLE_MAX`）。
+
 ## 性能
 
 A/B 口径是「同一台机器、同一 PostgreSQL 版本、同一份种子、两套独立库」，

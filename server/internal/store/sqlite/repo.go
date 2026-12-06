@@ -103,9 +103,16 @@ CREATE TABLE IF NOT EXISTS cards (
   verified_at TEXT NOT NULL,
   grade_rationale TEXT,
   source_count INTEGER NOT NULL DEFAULT 0,
-  published_at TEXT
+  published_at TEXT,
+  origin TEXT NOT NULL DEFAULT 'manual',
+  priority INTEGER NOT NULL DEFAULT 0,
+  run_id INTEGER,
+  content_hash TEXT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uk_cards_card_no ON cards(card_no);
+CREATE INDEX IF NOT EXISTS idx_cards_priority_status ON cards(priority, status);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_cards_content_hash ON cards(content_hash) WHERE content_hash IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_cards_published_at ON cards(published_at);
 
 CREATE TABLE IF NOT EXISTS card_blocks (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -148,7 +155,8 @@ CREATE TABLE IF NOT EXISTS daily_pool (
   created_at TEXT NOT NULL,
   PRIMARY KEY (biz_date, seq)
 );
-CREATE UNIQUE INDEX IF NOT EXISTS uk_daily_pool_card ON daily_pool(card_id);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_daily_pool_date_card ON daily_pool(biz_date, card_id);
+CREATE INDEX IF NOT EXISTS idx_daily_pool_card_date ON daily_pool(card_id, biz_date DESC);
 
 CREATE TABLE IF NOT EXISTS user_card_draws (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -218,6 +226,47 @@ CREATE TABLE IF NOT EXISTS idempotency_records (
   response TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+
+-- 内容生产（cmd/curator）
+CREATE TABLE IF NOT EXISTS generation_runs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  biz_date TEXT NOT NULL,
+  status TEXT NOT NULL,
+  stage TEXT NOT NULL,
+  target_count INTEGER NOT NULL DEFAULT 0,
+  produced_count INTEGER NOT NULL DEFAULT 0,
+  passed_count INTEGER NOT NULL DEFAULT 0,
+  pooled_count INTEGER NOT NULL DEFAULT 0,
+  recycled_count INTEGER NOT NULL DEFAULT 0,
+  quota_used INTEGER NOT NULL DEFAULT 0,
+  model TEXT,
+  prompt_version TEXT,
+  started_at TEXT NOT NULL,
+  finished_at TEXT,
+  error TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_generation_runs_date ON generation_runs(biz_date);
+
+CREATE TABLE IF NOT EXISTS evidence_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  run_id INTEGER,
+  provider TEXT NOT NULL,
+  query TEXT,
+  url TEXT NOT NULL,
+  title TEXT,
+  author TEXT,
+  content_text TEXT,
+  content_hash TEXT NOT NULL,
+  fetched_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_evidence_items_hash ON evidence_items(content_hash);
+CREATE INDEX IF NOT EXISTS idx_evidence_items_run ON evidence_items(run_id);
+
+CREATE TABLE IF NOT EXISTS card_evidence (
+  card_id INTEGER NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+  evidence_id INTEGER NOT NULL REFERENCES evidence_items(id) ON DELETE CASCADE,
+  PRIMARY KEY (card_id, evidence_id)
+);
 `
 
 // ---------- 测试辅助（仅在测试中使用）----------
@@ -227,10 +276,10 @@ type SeedCard = store.SeedCard
 
 func (r *Repo) SeedCard(c SeedCard) (int64, error) {
 	res, err := r.db.Exec(`INSERT INTO cards
-		(card_no,status,grade,discipline,title,summary,lead_text,reading_minutes,verifier,verified_at,source_count,published_at)
-		VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+		(card_no,status,grade,discipline,title,summary,lead_text,reading_minutes,verifier,verified_at,source_count,published_at,origin,priority)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		c.CardNo, string(c.Status), string(c.Grade), c.Discipline, c.Title, c.Summary, "导语",
-		c.ReadingMinutes, c.Verifier, "2026-12-02", c.SourceCount, "2026-12-02T00:00:00Z")
+		c.ReadingMinutes, c.Verifier, "2026-12-02", c.SourceCount, "2026-12-02T00:00:00Z", "seed", 0)
 	if err != nil {
 		return 0, err
 	}

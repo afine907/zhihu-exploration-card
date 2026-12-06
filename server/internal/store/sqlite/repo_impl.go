@@ -133,7 +133,7 @@ func (r *Repo) PublishPool(ctx context.Context, bizDate string) (int, error) {
 // DailyPool 只返回池内「已发布」的卡（撤稿自动跳过，见技术方案 5.4）。
 func (r *Repo) DailyPool(ctx context.Context, bizDate string) ([]domain.PoolEntry, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT p.biz_date, p.seq, p.card_id
+		SELECT p.biz_date, p.seq, p.card_id, c.priority
 		  FROM daily_pool p
 		  JOIN cards c ON c.id = p.card_id AND c.status = ?
 		 WHERE p.biz_date = (SELECT MAX(biz_date) FROM daily_pool WHERE biz_date <= ?)
@@ -145,7 +145,7 @@ func (r *Repo) DailyPool(ctx context.Context, bizDate string) ([]domain.PoolEntr
 	var out []domain.PoolEntry
 	for rows.Next() {
 		var e domain.PoolEntry
-		if err := rows.Scan(&e.BizDate, &e.Seq, &e.CardID); err != nil {
+		if err := rows.Scan(&e.BizDate, &e.Seq, &e.CardID, &e.Priority); err != nil {
 			return nil, err
 		}
 		out = append(out, e)
@@ -305,8 +305,8 @@ func (r *Repo) CardSources(ctx context.Context, cardID int64) ([]domain.Source, 
 }
 
 func (r *Repo) PublishedCards(ctx context.Context, grades []domain.Grade, afterCardNo int32, limit int) ([]domain.Card, error) {
-	q := `SELECT ` + cardCols + ` FROM cards WHERE status=? AND card_no<?`
-	args := []any{string(domain.CardPublished), orMax(afterCardNo)}
+	q := `SELECT ` + cardCols + ` FROM cards WHERE status=? AND (published_at IS NULL OR published_at<=?) AND card_no<?`
+	args := []any{string(domain.CardPublished), time.Now().UTC().Format(tsLayout), orMax(afterCardNo)}
 	if len(grades) > 0 {
 		q += ` AND grade IN (`
 		for i, g := range grades {
@@ -345,8 +345,9 @@ func orMax(n int32) int32 {
 }
 
 func (r *Repo) GradeFacets(ctx context.Context) (map[domain.Grade]int, error) {
-	rows, err := r.db.QueryContext(ctx, `SELECT grade, COUNT(*) FROM cards WHERE status=? GROUP BY grade`,
-		string(domain.CardPublished))
+	rows, err := r.db.QueryContext(ctx, `SELECT grade, COUNT(*) FROM cards
+		WHERE status=? AND (published_at IS NULL OR published_at<=?) GROUP BY grade`,
+		string(domain.CardPublished), time.Now().UTC().Format(tsLayout))
 	if err != nil {
 		return nil, err
 	}
