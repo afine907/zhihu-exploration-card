@@ -182,20 +182,21 @@
      内容超出时允许整页滚动而不是裁切。 */
   @media (max-width: 1023px) {
     .today-viewport {
-      /* 今日页的顶栏在手机端收成 0 高（标题与右上角控件同一行），不再占 56px */
-      --app-header-h: 0px;
-      height: calc(100vh - var(--app-header-h) - var(--app-tabbar-reserve));
-      height: calc(100dvh - var(--app-header-h) - var(--app-tabbar-reserve));
+      /* 恢复今日页原有的纵向布局，底部导航仍占自己的实际高度。 */
+      --today-layout-reserve: calc(88px + env(safe-area-inset-bottom, 0px));
+
+      height: calc(100vh - var(--app-header-h) - var(--today-layout-reserve));
+      height: calc(100dvh - var(--app-header-h) - var(--today-layout-reserve));
       min-height: 420px;
       /* 牌堆的错位卡片会转出卡台几个像素：只裁横向溢出，不产生滚动条，
          也不影响 fixed 的冲击层/星尘（它们的包含块是视口）。 */
       overflow-x: clip;
     }
 
-    /* 卡面尺寸：高度同时受「卡台剩余高度 / 460 上限 / 可用宽度换算出的高度」三者约束，
+    /* 卡面尺寸：高度同时受「卡台剩余高度 / 368 上限 / 可用宽度换算出的高度」三者约束，
        宽高比始终 16:23。只写 max-height 会让窄屏把卡压扁（宽被 max-width 夹住、高不变）。 */
     .today-card-box {
-      height: min(100%, 460px, calc((min(100vw, 375px) - 48px) * 23 / 16));
+      height: min(100%, 368px, calc((min(100vw, 375px) - 48px) * 23 / 16));
     }
   }
 }
