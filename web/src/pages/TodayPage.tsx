@@ -288,16 +288,16 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
   const finishedDaily = view.drawnCount >= limit || view.reason === 'daily_limit'
 
   return (
-    <div className="today-layout today-viewport mx-auto flex w-full max-w-[375px] flex-col px-space-24 pb-space-8 pt-space-8 lg:mx-auto lg:h-auto lg:max-w-[1040px] lg:px-space-32 lg:pb-0 lg:pt-[40px]">
+    <div className="today-layout today-viewport mx-auto flex w-full max-w-[375px] flex-col px-space-24 pb-space-16 pt-space-16 lg:mx-auto lg:h-auto lg:max-w-[1040px] lg:px-space-32 lg:pb-0 lg:pt-[40px]">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* ---------- 卡台 ---------- */}
         <div className="flex min-h-0 flex-1 flex-col">
           {/* 标题。动效跟随系统设置，不提供应用内跳过入口。 */}
-          <header className="flex h-11 shrink-0 items-center">
+          <header className="shrink-0">
             <h1 className="today-editorial-title">{t('今日探索卡')}</h1>
           </header>
 
-          <div className="today-card-stage relative flex min-h-[200px] flex-1 items-center justify-center py-0 lg:mx-auto lg:mt-[28px] lg:h-[588px] lg:w-[460px] lg:flex-none lg:py-0">
+          <div className="today-card-stage relative flex min-h-[200px] flex-1 items-center justify-center py-space-8 lg:mx-auto lg:mt-[28px] lg:h-[588px] lg:w-[460px] lg:flex-none lg:py-0">
             <div
               ref={cardRef}
               onPointerMove={onCardPointerMove}
@@ -375,12 +375,12 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
                 type="button"
                 onClick={() => void handleDraw(true)}
                 whileTap={reduced ? undefined : { scale: 0.98 }}
-                className="draw-glass-button mx-auto min-h-[48px] w-full max-w-[300px]">
+                className="draw-glass-button mx-auto min-h-[52px] w-full max-w-[325px]">
                 {t('重试抽卡')}
               </motion.button>
             ) : exhausted ? (
               <button type="button" disabled aria-disabled="true"
-                className="mx-auto min-h-[48px] w-full max-w-[300px] cursor-not-allowed rounded-md border border-outline bg-surface px-space-24 font-label text-label-md text-grade-legend">
+                className="mx-auto min-h-[48px] w-full max-w-[325px] cursor-not-allowed rounded-md border border-outline bg-surface px-space-24 font-label text-label-md text-grade-legend">
                 {t(finishedDaily ? '今日已抽满 10 张，明天再来吧～' : '预设卡片已探索完啦')}
               </button>
             ) : (
@@ -391,7 +391,7 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
                 aria-busy={flipping}
                 whileTap={reduced || !ritual.canDraw ? undefined : { scale: 0.98 }}
                 whileHover={reduced || !ritual.canDraw ? undefined : { y: -1 }}
-                className="draw-glass-button mx-auto min-h-[48px] w-full max-w-[300px]">
+                className="draw-glass-button mx-auto min-h-[52px] w-full max-w-[325px]">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.span
                     key={view.drawnCount === 0 ? 'first' : `next-${view.drawnCount}`}
@@ -412,6 +412,7 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
           </div>
         </div>
 
+        <div aria-hidden="true" className="h-6 shrink-0 lg:hidden" />
       </div>
 
       {/* 冲击层：fixed 定位，不参与布局，因此不影响「手机端一屏」的高度约束 */}
