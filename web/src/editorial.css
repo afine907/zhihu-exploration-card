@@ -208,7 +208,7 @@ body, .font-body, .font-label, .font-caption, .font-headline { font-family: Kans
 }
 @media (max-width: 600px) {
   .editorial-toolbar { padding: 0 16px; height: 56px; }
-  .editorial-toolbar > button { padding-left: 0; font-size: 13px; }
+  .editorial-toolbar > button { padding-left: 0; font-size: 12px; }
   .editorial-toolbar-number { font-size: 10px; }
   .editorial-article { padding: 0 20px 32px; }
   .editorial-masthead { padding-top: 24px; font-size: 11px; }
@@ -291,7 +291,8 @@ body, .font-body, .font-label, .font-caption, .font-headline { font-family: Kans
 @media (max-width: 600px) {
   .editorial-toolbar { padding: 0 12px; }
   .editorial-top-actions { gap: 0; }
-  .editorial-top-actions button { width: 42px; min-width: 42px; }
+  .editorial-top-actions button { width: 36px; min-width: 36px; }
+  .editorial-top-actions button svg { width: 19px; height: 19px; }
 }
 .editorial-reader .editorial-comic-track:focus-visible { outline: none; }
 .editorial-comic-track:focus-visible ~ .editorial-comic-progress { color: #056de8; }
@@ -354,7 +355,7 @@ html[lang=en] .today-editorial-title { font-family: KanshanDisplay, Georgia, ser
 @media (max-width: 360px) {
   .editorial-toolbar { padding: 0 8px; }
   .editorial-brand img { width: 28px; height: 28px; }
-  .editorial-top-actions button { width: 40px; min-width: 40px; }
+  .editorial-top-actions button { width: 34px; min-width: 34px; }
   .today-editorial-title { font-size: 29px; }
 }
 .reading-scroll { height: calc(100dvh - 66px - env(safe-area-inset-bottom,0px)); overflow-y: auto; overscroll-behavior: contain; }
