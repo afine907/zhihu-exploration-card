@@ -12,12 +12,12 @@ export interface GradeMeta {
 }
 /** 设计系统硬约束：颜色不得单独表意，必须 icon + 文本 + 色三件套。 */
 export const GRADE_META: Record<Grade, GradeMeta> = {
-  verified: { label: '实证', color: '#1F7A5A' },
-  consensus: { label: '共识', color: '#2F6BFF' },
-  contested: { label: '争议', color: '#C77A00' },
-  speculative: { label: '推测', color: '#7A5AF8' },
-  legend: { label: '传说', color: '#8A8F99' },
-  fiction: { label: '虚构', color: '#D94F8A' },
+  verified: { label: '实证', color: '#3478DB' },
+  consensus: { label: '共识', color: '#2DA76F' },
+  contested: { label: '争议', color: '#8657D2' },
+  speculative: { label: '推测', color: '#FFD04F' },
+  legend: { label: '传说', color: '#F87937' },
+  fiction: { label: '虚构', color: '#F15A70' },
 }
 
 export interface DrawnCard {
