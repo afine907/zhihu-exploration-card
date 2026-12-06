@@ -36,11 +36,12 @@ async function sample(page){
    const mask = front.querySelector('.card-spin-cover')
    if (!motion.plannedTurns && mask) {
     const keyframes = front.getAnimations().find(a => a.animationName === 'cardDrawFlip')?.effect?.getKeyframes()
-    if (keyframes?.length === 3) {
+    if (keyframes?.length > 2) {
      const angle = frame => Number(frame.transform.match(/rotateY\((\d+)deg\)/)?.[1])
-     motion.plannedTurns = (angle(keyframes[1]) - angle(keyframes[0])) / 360
+     motion.plannedTurns = (angle(keyframes[keyframes.length - 1]) - angle(keyframes[0])) / 360
     }
    }
+   if (front.classList.contains('is-drawing')) motion.flipStart ??= now
    const maskOpacity = mask && getComputedStyle(mask).opacity
    const nowFacing = maskOpacity === '1' && matrix.m11 > 0
    if (nowFacing && !maskFacing) motion.maskedTurns++
@@ -65,8 +66,9 @@ async function sample(page){
 }
 function assertReveal(motion, label) {
  assert.ok(motion.flipped && motion.fanned, `${label}: stack fans behind the 3D flip`)
- assert.equal(motion.plannedTurns,3,`${label}: card turns three times with its cover hidden`)
- assert.ok(motion.maskedTurns >= 2,`${label}: the spinning card shows its back through multiple rotations`)
+ assert.equal(motion.plannedTurns,3.5,`${label}: card turns 3.5 times with its cover hidden`)
+ assert.ok(motion.maskedTurns >= 1,`${label}: the spinning card shows its back during the fast phase`)
+ assert.ok(motion.frontAt - motion.flipStart > 380, `${label}: front only appears after the fast half (ease-out)`)
  assert.ok(motion.originalY - motion.minY < 24, `${label}: front card flips in place`)
  assert.ok(motion.frontAtBurst > 0, `${label}: stardust starts as the front comes into view`)
  assert.ok(motion.burstAt >= motion.frontAt && motion.burstAt - motion.frontAt <= 50, `${label}: reveal has no additional beat`)

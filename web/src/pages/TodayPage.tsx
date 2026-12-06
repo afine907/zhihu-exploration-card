@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { api, ApiError } from '../api/client'
 import type { TodayView } from '../api/types'
 import { DrawFx, type DrawFxStage, type FxAnchor } from '../components/DrawFx'
 import { Card3DScene, CardBack, CardFace, CardStackLayers } from '../components/ExplorationCard'
+import { HoloOverlay } from '../components/HoloOverlay'
+import { IdleFeed } from '../components/IdleFeed'
 import { prepareStardustSprites, StardustCelebration } from '../components/StardustCelebration'
 import { Skeleton } from '../components/Skeleton'
 import { useI18n } from '../lib/i18n'
@@ -126,6 +128,9 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
   const [anchor, setAnchor] = useState<FxAnchor | null>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   const [celebrating, setCelebrating] = useState(false)
+  /** 翻面整段结束（780ms）后才点亮全息层：此时卡容器已切回 2D，混合模式才安全 */
+  const [holoOn, setHoloOn] = useState(false)
+  const revealHolo = useCallback(() => setHoloOn(true), [])
   const revealFace = useCallback(() => {
     setFxStage('impact')
     setCelebrating(true)
@@ -133,13 +138,56 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
   const finishCelebration = useCallback(() => setCelebrating(false), [])
   const previousCardNo = useRef<number>()
   const drawing = useRef(false)
-  useEffect(() => { if (reduced || phase === 'error') setCelebrating(false) }, [reduced, phase])
+  useEffect(() => { if (reduced || phase === 'error') { setCelebrating(false); setHoloOn(false) } }, [reduced, phase])
 
   const captureAnchor = useCallback(() => {
     const el = cardRef.current
     if (!el) return
     const r = el.getBoundingClientRect()
     setAnchor({ x: r.x, y: r.y, w: r.width, h: r.height })
+  }, [])
+
+  // ---------- 指针跟随：只写 CSS 变量，一次 React 重渲染都不触发 ----------
+  const tiltRaf = useRef(0)
+  const tiltRect = useRef<DOMRect | null>(null)
+  const tiltNext = useRef({ tx: 0, ty: 0, px: 50, py: 50 })
+
+  const paintTilt = useCallback(() => {
+    tiltRaf.current = 0
+    const el = cardRef.current
+    if (!el) return
+    const { tx, ty, px, py } = tiltNext.current
+    el.style.setProperty('--tx', tx.toFixed(3))
+    el.style.setProperty('--ty', ty.toFixed(3))
+    el.style.setProperty('--px', px.toFixed(2))
+    el.style.setProperty('--py', py.toFixed(2))
+  }, [])
+
+  const onCardPointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    // 触屏与减弱动态下不跟手，避免和滚动、翻面抢同一个合成层
+    if (reduced || event.pointerType !== 'mouse') return
+    const el = cardRef.current
+    if (!el) return
+    const rect = (tiltRect.current ??= el.getBoundingClientRect())
+    const nx = (event.clientX - rect.left) / rect.width
+    const ny = (event.clientY - rect.top) / rect.height
+    const clamp = (v: number) => Math.max(-1, Math.min(1, v))
+    tiltNext.current = { tx: clamp(nx * 2 - 1), ty: clamp(ny * 2 - 1), px: nx * 100, py: ny * 100 }
+    if (!tiltRaf.current) tiltRaf.current = requestAnimationFrame(paintTilt)
+  }, [paintTilt, reduced])
+
+  const onCardPointerLeave = useCallback(() => {
+    tiltNext.current = { tx: 0, ty: 0, px: 50, py: 50 }
+    if (!tiltRaf.current) tiltRaf.current = requestAnimationFrame(paintTilt)
+  }, [paintTilt])
+
+  useEffect(() => {
+    const forgetRect = () => { tiltRect.current = null }
+    window.addEventListener('resize', forgetRect)
+    return () => {
+      window.removeEventListener('resize', forgetRect)
+      cancelAnimationFrame(tiltRaf.current)
+    }
   }, [])
 
   useEffect(() => {
@@ -163,6 +211,7 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
     drawing.current = true
     previousCardNo.current = focusedCardNo
     setCelebrating(false)
+    setHoloOn(false)
     setFxStage('idle')
     setBurst((count) => count + 1)
     if (!reduced) captureAnchor()
@@ -201,6 +250,8 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
           <div className="today-card-stage relative flex min-h-[200px] flex-1 items-center justify-center py-space-8 lg:mx-auto lg:mt-[28px] lg:h-[588px] lg:w-[460px] lg:flex-none lg:py-0">
             <div
               ref={cardRef}
+              onPointerMove={onCardPointerMove}
+              onPointerLeave={onCardPointerLeave}
               className="relative flex aspect-[16/23] h-full max-h-[368px] w-auto max-w-full shrink-0 items-center justify-center lg:aspect-auto lg:h-[588px] lg:max-h-none lg:w-[420px]"
             >
               <AnimatePresence>
@@ -215,11 +266,17 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
                 )}
               </AnimatePresence>
 
+              {/* 抽卡前：牌堆一张一张往外递，等待期也不冷场 */}
+              {!focused && !flipping && !reduced && <IdleFeed />}
+
               <div className="relative z-10 h-full w-full">
+                <div className="card-tilt h-full w-full">
                   <Card3DScene
                     flipping={revealing}
+                    revealed={holoOn}
                     showBack={!focused || (flipping && !reduced)}
                     onFaceReveal={revealFace}
+                    onFlipEnd={revealHolo}
                     className="h-full w-full"
                   >
                     {focused ? (
@@ -235,6 +292,7 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
                             }
                           }}
                           className={`h-full w-full editorial-face-glass${celebrating && !reduced ? ' is-stardust-reveal' : ''}`}
+                          extra={holoOn && !reduced ? <HoloOverlay /> : null}
                         />
                     ) : (
                       /* 未抽卡：正面占位（不可见，由 backface 控制），背面展示牌堆 */
@@ -251,6 +309,7 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
                     )}
                     {revealing && <CardBack cardNoLabel={view.cardBack.cardNoLabel} brandMark="ZHIHU" spinCover />}
                   </Card3DScene>
+                </div>
               </div>
             </div>
           </div>

@@ -29,10 +29,12 @@ interface FaceProps {
   className?: string
   /** 是否已揭晓，用于启动展开阅读提示。 */
   reveal?: boolean
+  /** 卡面之上的附加图层（抽卡页用来挂全息层，阅读/轨迹页不传）。 */
+  extra?: ReactNode
 }
 
 /** 整幅竖图铺在卡片正面，文字和操作悬浮在图上。 */
-export function CardFace({ card, onOpen, className = '', reveal = true, decorative = false }: FaceProps) {
+export function CardFace({ card, onOpen, className = '', reveal = true, decorative = false, extra }: FaceProps) {
   const { t } = useI18n()
   const reduced = useReducedMotion()
   const [opening, setOpening] = useState(false)
@@ -104,6 +106,7 @@ export function CardFace({ card, onOpen, className = '', reveal = true, decorati
         </svg><span className="editorial-face-open-text">{t('轻触展开阅读')}</span>
       </span>
     </button>
+    {extra}
   </article>
 }
 
@@ -198,12 +201,18 @@ export function CardStackLayers({ count, flipping = false, dropping = false }: {
 export function Card3DScene({
   flipping,
   showBack,
+  revealed = false,
   onFaceReveal,
+  onFlipEnd,
   children,
   className = '',
 }: {
   flipping: boolean
   onFaceReveal?: () => void
+  /** 翻面动画整段结束（780ms）后回调：此时才允许切 2D、挂全息层 */
+  onFlipEnd?: () => void
+  /** 已揭晓且翻面结束：容器切回 2D，给全息层腾出混合模式的安全区 */
+  revealed?: boolean
   /** true = 当前应展示卡背（未抽卡）。父层需带 is-flipped，否则背面朝外被 backface 隐藏 */
   showBack: boolean
   children: ReactNode
@@ -212,11 +221,12 @@ export function Card3DScene({
   // 交互稿的状态机：未抽卡时容器带 is-flipped（rotateY(180deg)），
   // 使 .card-face-back 转正面向用户；抽卡时 is-drawing 动画把它转回 0deg 露出正面。
   // 漏掉 is-flipped 会导致卡背 DOM 存在但被 backface-visibility 隐藏 —— 表现为空白卡面。
-  const stateClass = flipping ? 'is-drawing' : showBack ? 'is-flipped' : ''
+  // is-revealed 优先级最高：1440° ≡ 0°，去掉动画不会产生视觉跳变。
+  const stateClass = revealed ? 'is-revealed' : flipping ? 'is-drawing' : showBack ? 'is-flipped' : ''
   const pivot = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const element = pivot.current
-    if (!flipping || !element || !onFaceReveal) return
+    if (!flipping || !element) return
 
     let frame = 0
     let announced = false
@@ -225,10 +235,12 @@ export function Card3DScene({
       announced = true
       cancelAnimationFrame(frame)
       // 粒子和后牌在正面刚露出的这一帧提交。
-      flushSync(onFaceReveal)
+      if (onFaceReveal) flushSync(onFaceReveal)
     }
     const finish = (event: AnimationEvent) => {
-      if (event.target === element && event.animationName === 'cardDrawFlip') notify()
+      if (event.target !== element || event.animationName !== 'cardDrawFlip') return
+      notify()
+      onFlipEnd?.()
     }
     const trackFace = () => {
       const spinCover = element.querySelector('.card-spin-cover')
@@ -246,7 +258,7 @@ export function Card3DScene({
       cancelAnimationFrame(frame)
       element.removeEventListener('animationend', finish)
     }
-  }, [flipping, onFaceReveal])
+  }, [flipping, onFaceReveal, onFlipEnd])
   return (
     <div className={`card-scene relative flex items-center justify-center ${className}`}>
       <div ref={pivot} className={`card-3d relative h-full w-full ${stateClass}`}>
