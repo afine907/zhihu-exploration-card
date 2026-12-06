@@ -293,7 +293,7 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
         {/* ---------- 卡台 ---------- */}
         <div className="flex min-h-0 flex-1 flex-col">
           {/* 标题。动效跟随系统设置，不提供应用内跳过入口。 */}
-          <header className="shrink-0 pb-space-8">
+          <header className="flex h-11 shrink-0 items-center">
             <h1 className="today-editorial-title">{t('今日探索卡')}</h1>
           </header>
 
@@ -306,7 +306,7 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
               onPointerCancel={onCardPointerLeave}
               onPointerLeave={onCardPointerLeave}
               onClickCapture={onCardClickCapture}
-              className="relative flex aspect-[16/23] h-full max-h-[460px] w-auto max-w-full shrink-0 items-center justify-center lg:aspect-auto lg:h-[588px] lg:max-h-none lg:w-[420px]"
+              className="today-card-box relative flex aspect-[16/23] w-auto shrink-0 items-center justify-center lg:aspect-auto lg:h-[588px] lg:max-h-none lg:w-[420px]"
             >
               <AnimatePresence>
                 {/* 牌堆一直留到揭晓瞬间：抽卡过程中卡背还要盖在新卡面上 */}
