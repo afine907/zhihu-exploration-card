@@ -65,7 +65,7 @@
 | A6 | 部署为单集群 Docker/K8s + PostgreSQL 15 + Redis 7，单区域 | 影响 3.6 缓存与队列选型 |
 | A7 | 卡片正文为**结构化区块**（非富文本 HTML），由后端下发 block 数组，前端按 block type 渲染 | 若改富文本，需 XSS 清洗管线与样式映射表 |
 | **A8** | 每日候选池容量 **20 张**（`daily_pool` 每日 20 条，`seq=1..20`；v0.3 从 5 张上调），抽完提示「今日卡组已抽完，明日 00:00 更新」 | 池容量直接决定内容消耗速率：20 张/天 = 月需 600 张，内容供给压力显著上升（见 7.1）。当前实现是 seed 预置 20 张，动态容量仍由池实际张数决定，不改表结构 |
-| **A9** | 抽卡顺序按 `daily_pool.seq` **固定顺序**发牌（非随机），保证同日同池所有用户看到的第 N 张一致 | 若要求随机，需按用户 seed 洗牌（`hash(uid, biz_date)`），可实现但会让客服复现问题变难 |
+| **A9（已修订）** | 抽卡顺序按 `hash(userID, biz_date)` 对当日池做**确定性洗牌**（见 Q8 的 B 方案）：同一用户当天顺序稳定，不同账号看到的顺序不同；唯一性仍由 `uk_draw_user_card` 保证 | 早期担心随机后客服难复现；确定性 seed 兼顾两者——同一 user+date 顺序固定，重试与副本结果一致，不会出现所有游客同一套进度 |
 | **A10** | 「今日页」只展示当日已抽卡组；跨日后昨日卡组移入卡片库，今日页重新从 0 张开始 | 若要求今日页保留连续多日卡组，则 `GET /today` 需改为按 `bizDate` 范围查询 |
 
 ---
@@ -113,7 +113,7 @@
 | 页面结构 / 断点 / 栅格 | ✅ 全权（Tailwind 配置来自设计系统 token） | ❌ 不下发布局 [需-2] |
 | 动效时序（650ms 翻卡 / 420ms 四向展开 / reduced-motion） | ✅ 全权 | ❌ |
 | 今日「已抽哪几张、还能抽几张」 | ❌ 不自行判定、不本地计数 | ✅ `GET /today` 返回 `drawnCards[]` + `remaining` + `poolSize` |
-| 「抽卡」这一动作的事实性与发牌顺序 | 发起请求 + 播动画 | ✅ 按 `daily_pool.seq` 取下一张未抽卡，幂等落库，唯一事实来源 [假设 A9] |
+| 「抽卡」这一动作的事实性与发牌顺序 | 发起请求 + 播动画 | ✅ 按该用户当日洗牌顺序取下一张未抽卡，幂等落库，唯一事实来源 [假设 A9] |
 | 认知分级（实证/共识/争议/推测/传说/虚构）的判定 | 只做 icon+文案+颜色映射 | ✅ 随卡下发 `grade` 枚举 |
 | 日切、时区、跨日不补抽 | 只读后端 `bizDate` 与 `remaining` | ✅ [假设 A2][需-10] |
 | 正文排版 | 按 block type 渲染 | ✅ 下发结构化 block [假设 A7] |
@@ -729,7 +729,7 @@ CREATE TABLE almanac_days (                                      -- [需-5] 只�
 -- 【v0.2 变更】daily_schedule（每日一张）→ daily_pool（每日候选池，可连抽）[需-10][需-11]
 CREATE TABLE daily_pool (
   biz_date   DATE     NOT NULL,
-  seq        SMALLINT NOT NULL CHECK (seq >= 1),                 -- 发牌顺序，固定不随机 [假设 A9]
+  seq        SMALLINT NOT NULL CHECK (seq >= 1),                 -- 池内序号；发牌顺序按用户洗牌 [假设 A9]
   card_id    BIGINT   NOT NULL REFERENCES cards(id),
   score      NUMERIC(6,3),         -- 【二期】anti-fave 打分留痕，一期为 NULL [需-13]
   score_meta JSONB,                -- 【二期】{freshness, diversity, term_match, neg_hit}
@@ -888,7 +888,7 @@ CREATE INDEX idx_events_event_time ON analytics_events(event, created_at DESC);
 **关键规则（连抽下依然成立，且更重要）**
 1. **未抽到的卡绝不下发任何内容字段。** `cardBack` 只含 `cardNo` 与 `bizDate`（交互稿卡背确实只显示这两项 [稿:today_draw_mobile]）。连抽场景下这点容易被破坏：实现时不要为了「卡组条预留占位」而把池内未抽卡的标题一起返回，那等于把整池内容提前泄露给抓包。
 2. **`remaining` 必须服务端算。** `remaining = poolSize - drawnCount`，其中 `drawnCount` 来自 `user_card_draws` 的当日计数，不信任客户端。
-3. **发牌顺序确定性。** 取 `daily_pool` 中 `seq` 最小且该用户未抽过的一张 [假设 A9]，使同日所有用户的第 N 张一致，便于客服复现与内容编排预期。
+3. **发牌顺序确定性。** 先用 `(userID, bizDate)` 做种子对当日池确定性洗牌，再取顺序里第一张该用户未抽过的卡 [假设 A9]。同一用户当天第 N 张固定（便于复现），不同用户顺序不同（抽卡才有相遇感）。
 
 #### 3.3.2 卡片生命周期状态机（内容侧）
 
@@ -1004,9 +1004,10 @@ func (s *TodaySvc) Draw(ctx context.Context, uid int64, idemKey string) (*TodayV
     if len(drawn) >= len(pool) { return nil, domain.ErrPoolExhausted }   // → 40904
 
     // ④ 发牌 + 并发安全：不加锁，靠 uk_draw_user_card。
-    //    多端同时抽时两个请求可能选到同一张 seq，冲突者跳到下一张，最多重试 len(pool) 次。
+    //    顺序由 (uid, bizDate) 洗牌一次；多端同时抽可能撞同一张，冲突者跳到下一张，最多重试 len(pool) 次。
+    order := s.dealOrder(pool, uid, bizDate)           // 同一用户当天顺序稳定
     for attempt := 0; attempt < len(pool); attempt++ {
-        next, ok := s.deal(pool, drawn)                 // seq 最小且未抽 [假设 A9]
+        next, ok := dealSorted(order, drawn)            // 顺序里第一张未抽 [假设 A9]
         if !ok { return nil, domain.ErrPoolExhausted }
 
         err = s.repo.InsertDraw(ctx, uid, bizDate, next.CardID, next.Seq)
@@ -1676,7 +1677,7 @@ cron 每日 02:00
 | 优先级 | 编号 | 问题 | 为什么影响技术方案 | 可选方案 |
 |---|---|---|---|---|
 | P0 | **Q7** | **每日候选池放几张？** 本稿定为 20 张 [假设 A8] | 这是连抽改动后唯一的 P0 未知量，直接决定内容消耗速率与一期能否上线。知乎配额日额度个位~十位 [需-7]，20 张/天 = 月需 600 张，按当前采集能力很可能供不上。数据库与接口不受影响（配置项），受影响的是**内容供给可行性** | A. 20 张/天（本轮产品决定，需确认采集能力能跟上）<br>B. 10 张/天（折中，月需 300 张）<br>C. 不固定容量，池内有多少抽多少（`poolSize` 完全由编排决定，前端已按动态值实现） |
-| P1 | **Q8** | 抽卡顺序是**固定 seq** 还是**按用户随机**？ | 固定顺序下同日所有用户第 N 张一致，客服可复现、内容可做叙事编排；随机需按 `hash(uid, bizDate)` 洗牌，排查问题时难复现 | A. 固定 seq（本稿默认 [假设 A9]）<br>B. 按用户随机洗牌<br>C. 第 1 张固定（当日主推），其余随机 |
+| P1 | **Q8** | 抽卡顺序是**固定 seq** 还是**按用户随机**？ | 固定顺序下同日所有用户第 N 张一致，客服可复现、内容可做叙事编排；随机需按 `hash(uid, bizDate)` 洗牌，排查问题时难复现 | A. 固定 seq（原默认 [A9]）<br>**B. 按用户随机洗牌（已采纳）**<br>C. 第 1 张固定（当日主推），其余随机 |
 | P1 | **Q9** | 今日页跨日后是否保留昨日卡组？ | 决定 `GET /today` 是单日查询还是日期范围查询，以及卡组条的数据量上限 | A. 不保留，次日清零，昨日卡进卡片库（本稿默认 [假设 A10]）<br>B. 保留最近 N 日卡组（需改接口为范围查询）|
 | P2 | **Q10** | 知乎 OAuth 具体参数（client_id、scope 清单、回调域名、是否需要 UnionID） | 登录链路可先用配置占位开发，但联调前必须到位；scope 决定能否拿到头像昵称，影响 `/me` 展示 | 等待你后续单独提供 [需-16] |
 | P2 | **Q11** | 抽空后是否需要「明日提醒」能力？ | 若需要，要加订阅表 + 推送通道（微信模板消息/Web Push），属于新增模块而非改动 | A. 一期不做（本稿默认）<br>B. 一期做站内提醒开关（仅落库，不实际推送）<br>C. 一期接推送通道 |

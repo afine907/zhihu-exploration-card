@@ -107,7 +107,7 @@ CloudBase 侧要点：
 
 - **业务日切是 Asia/Shanghai 自然日 00:00**（`service/today.BizDateAt`），产品明确要求从早期的 04:00 改为 0 点。演示可用 `FIXED_NOW` 冻结时钟。
 - **抽卡幂等**：写接口依赖 `Idempotency-Key`（前端按「一次点击」生成并复用重试）。连抽模型下不能再用「同日已抽即成功」做兜底，否则会把合法连抽误判为重复，或网络重试扣两张卡。
-- **发牌靠唯一约束 + 有界重试**：`uk_draw_user_card (user_id, card_id)`，不引入分布式锁；按 `daily_pool.seq` 升序确定性发牌。
+- **发牌靠唯一约束 + 有界重试**：`uk_draw_user_card (user_id, card_id)`，不引入分布式锁；顺序按 `hash(userID, 业务日)` 对当日池确定性洗牌（`service/today/deal.go` 的 `dealOrder`），同一用户当天稳定、不同账号不同，不能退回「全站按 seq 顺序发牌」。
 - **未抽到的卡绝不能泄露正文或真实卡号**：卡背 `NO. ???`；在池中但未抽到返回 `40302`，防止卡号枚举。
 - **生产环境同源校验**：`APP_ENV=production` 且 `ALLOWED_ORIGINS` 为空时，所有写请求一律拒绝（防止「忘配 = 不校验」）。反代后 Origin 是浏览器地址栏的站点源。
 - **Cookie**：`COOKIE_SECURE` 默认 true；纯 HTTP 部署必须显式设 false，否则浏览器丢弃会话 Cookie。

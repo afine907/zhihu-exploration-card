@@ -193,7 +193,7 @@ export function Welcome({ onAuthed }: { onAuthed: () => void }) {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-[375px] flex-col justify-between border-x border-outline bg-[#E0EDFE] px-space-24 py-space-32">
+    <div className="welcome-screen mx-auto flex min-h-screen-dvh w-full max-w-[560px] flex-col justify-between bg-[#E0EDFE] px-space-24 pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(24px,env(safe-area-inset-top))]">
       <div className="welcome-language"><LanguageSwitch /></div>
       <motion.header
         className="flex flex-col items-center gap-3 pt-3 text-center"
@@ -212,17 +212,17 @@ export function Welcome({ onAuthed }: { onAuthed: () => void }) {
 
       <motion.section
         aria-label="探索卡示例堆叠"
-        className="flex flex-col items-center justify-center py-4"
+        className="welcome-demo flex flex-col items-center justify-center py-4"
         initial={{ opacity: 0, y: 16, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
       >
-        <div className="relative flex h-[330px] w-[240px] items-center justify-center">
-          <div aria-hidden="true" className="poker-card-back stack-layer h-[288px] w-[204px]"
+        <div className="welcome-demo-stack relative flex h-[330px] w-[240px] items-center justify-center">
+          <div aria-hidden="true" className="poker-card-back stack-layer welcome-demo-back h-[288px] w-[204px]"
             style={{ transform: 'translate(-14px, 6px) rotate(-6deg)' }} />
-          <div aria-hidden="true" className="poker-card-back stack-layer h-[288px] w-[204px]"
+          <div aria-hidden="true" className="poker-card-back stack-layer welcome-demo-back h-[288px] w-[204px]"
             style={{ transform: 'translate(14px, 4px) rotate(5deg)' }} />
-          <article className="poker-card-paper relative flex h-[304px] w-[216px] flex-col justify-between rounded-lg border border-outline p-space-24">
+          <article className="poker-card-paper welcome-demo-card relative flex h-[304px] w-[216px] flex-col justify-between rounded-lg border border-outline p-space-24">
             <div className="flex items-center justify-between">
               <span className="font-mono font-caption text-caption tabular-nums text-on-surface-variant">NO. 042</span>
               <span className="rounded-md border border-outline bg-surface px-2 py-1 font-caption text-caption">实证</span>

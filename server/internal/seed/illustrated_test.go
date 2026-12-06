@@ -54,7 +54,9 @@ func TestIllustratedPoolUnlockAndVoting(t *testing.T) {
 	if len(view.DrawnCards) != 1 || view.DrawnCards[0].Editorial == nil {
 		t.Fatal("已抽卡应返回封面")
 	}
-	detail, err := svc.GetCard(ctx, u.ID, 101)
+	// 发牌顺序按用户洗牌，首张不一定是 101，取本次实际抽到的卡
+	drawnNo := view.JustDrawn.CardNo
+	detail, err := svc.GetCard(ctx, u.ID, drawnNo)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +73,7 @@ func TestIllustratedPoolUnlockAndVoting(t *testing.T) {
 	if images != 3 || poll == 0 {
 		t.Fatal("应包含三张连续插图及互动题")
 	}
-	result, err := svc.Vote(ctx, u.ID, 101, poll, "optimal")
+	result, err := svc.Vote(ctx, u.ID, drawnNo, poll, "optimal")
 	if err != nil || !result.IsCorrect || result.Distribution != nil {
 		t.Fatalf("真实投票结果不正确: %+v %v", result, err)
 	}
