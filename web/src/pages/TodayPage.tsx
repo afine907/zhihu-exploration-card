@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouse
 import { useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { api, ApiError } from '../api/client'
-import type { TodayView } from '../api/types'
+import type { DrawnCard, TodayView } from '../api/types'
 import { DrawFx, type DrawFxStage, type FxAnchor } from '../components/DrawFx'
 import { Card3DScene, CardBack, CardFace, CardStackLayers } from '../components/ExplorationCard'
 import { HoloOverlay } from '../components/HoloOverlay'
@@ -53,9 +53,9 @@ export function TodayPage() {
 
   useEffect(() => { void load() }, [load])
 
-  const onExpand = useCallback((cardNo: number, origin?: DOMRect) => {
+  const onExpand = useCallback((cardNo: number, origin?: DOMRect, deckDropping = false) => {
     navigate(`/today/reading/${cardNo}`, {
-      state: { background: location, origin: toOrigin(origin) },
+      state: { background: location, origin: toOrigin(origin), deckDropping },
     })
   }, [navigate, location])
 
@@ -86,7 +86,7 @@ export function TodayPage() {
 interface ContentProps {
   today: TodayView
   reduced: boolean
-  onExpand: (cardNo: number, origin?: DOMRect) => void
+  onExpand: (cardNo: number, origin?: DOMRect, deckDropping?: boolean) => void
   reload: () => Promise<void>
 }
 
@@ -117,7 +117,18 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
   const draw = useCallback(({ idemKey }: { idemKey: string }) => drawWithCover(idemKey, reduced), [reduced])
   const reducedRef = useCallback(() => reduced, [reduced])
 
-  const ritual = useDrawRitual({ today, draw, reduced: reducedRef, animationMs: DRAW_ANIMATION_MS })
+  const finishFlip = useRef<() => void>()
+  const waitForFlipEnd = useCallback(() => new Promise<void>((resolve) => {
+    const complete = () => {
+      clearTimeout(fallback)
+      finishFlip.current = undefined
+      resolve()
+    }
+    // 冷启动时 CSS 可能比这段 JS 晚一帧以上启动，正常以 animationend 为准。
+    const fallback = setTimeout(complete, DRAW_ANIMATION_MS + 300)
+    finishFlip.current = complete
+  }), [])
+  const ritual = useDrawRitual({ today, draw, reduced: reducedRef, waitForFlipEnd })
   const ritualRef = useRef(ritual)
   ritualRef.current = ritual
 
@@ -130,7 +141,10 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
   const [celebrating, setCelebrating] = useState(false)
   /** 翻面整段结束（780ms）后才点亮全息层：此时卡容器已切回 2D，混合模式才安全 */
   const [holoOn, setHoloOn] = useState(false)
-  const revealHolo = useCallback(() => setHoloOn(true), [])
+  const revealHolo = useCallback(() => {
+    setHoloOn(true)
+    finishFlip.current?.()
+  }, [])
   const revealFace = useCallback(() => {
     setFxStage('impact')
     setCelebrating(true)
@@ -138,13 +152,38 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
   const finishCelebration = useCallback(() => setCelebrating(false), [])
   const previousCardNo = useRef<number>()
   const drawing = useRef(false)
+  const deckKey = `exploration.opened-deck.${today.bizDate}`
+  const [deckStage, setDeckStage] = useState<'parked' | 'dropping' | 'gone'>(() => {
+    try {
+      const opened = sessionStorage.getItem(deckKey)
+      if (today.drawnCards.some((card) => `${card.cardNo}:${card.drawnAt}` === opened)) return 'gone'
+    } catch { /* 存储不可用时仍可在本次页面会话中收起牌堆。 */ }
+    return 'parked'
+  })
+  useEffect(() => {
+    if (deckStage !== 'dropping') return
+    const timer = setTimeout(() => setDeckStage('gone'), 500)
+    return () => clearTimeout(timer)
+  }, [deckStage])
+
+  function openReading(card: DrawnCard, origin?: DOMRect) {
+    const dropDeck = deckStage === 'parked' && !reduced
+    if (deckStage === 'parked') {
+      setDeckStage(dropDeck ? 'dropping' : 'gone')
+      try { sessionStorage.setItem(deckKey, `${card.cardNo}:${card.drawnAt}`) } catch { /* 阅读入口照常打开。 */ }
+    }
+    onExpand(card.cardNo, origin, dropDeck)
+  }
   useEffect(() => { if (reduced || phase === 'error') { setCelebrating(false); setHoloOn(false) } }, [reduced, phase])
 
   const captureAnchor = useCallback(() => {
     const el = cardRef.current
     if (!el) return
     const r = el.getBoundingClientRect()
-    setAnchor({ x: r.x, y: r.y, w: r.width, h: r.height })
+    setAnchor((previous) => (
+      previous?.x === r.x && previous.y === r.y && previous.w === r.width && previous.h === r.height
+        ? previous : { x: r.x, y: r.y, w: r.width, h: r.height }
+    ))
   }, [])
 
   // ---------- 指针/手指跟随：只写 CSS 变量与 class，一次 React 重渲染都不触发 ----------
@@ -242,9 +281,12 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
 
   useEffect(() => {
     if (reduced) return
-    const frame = requestAnimationFrame(prepareStardustSprites)
+    const frame = requestAnimationFrame(() => {
+      prepareStardustSprites()
+      captureAnchor()
+    })
     return () => cancelAnimationFrame(frame)
-  }, [reduced])
+  }, [reduced, captureAnchor])
 
   const view = ritual.today
   const focused = view.justDrawn
@@ -308,20 +350,12 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
               onClickCapture={onCardClickCapture}
               className="today-card-box relative flex aspect-[16/23] w-auto shrink-0 items-center justify-center lg:aspect-auto lg:h-[588px] lg:max-h-none lg:w-[420px]"
             >
-              <AnimatePresence>
-                {/* 牌堆一直留到揭晓瞬间：抽卡过程中卡背还要盖在新卡面上 */}
-                {((!exhausted && !focused) || (flipping && !reduced)) && (
-                  <CardStackLayers
-                    key="stack"
-                    count={view.remaining + (flipping ? 1 : 0)}
-                    flipping={flipping && !reduced}
-                    dropping={revealing && fxStage === 'impact'}
-                  />
-                )}
-              </AnimatePresence>
-
-              {/* 抽卡前：牌堆一张一张往外递，等待期也不冷场 */}
-              {!focused && !flipping && !reduced && <IdleFeed />}
+              {deckStage !== 'gone' && (!exhausted || focused) && (
+                <>
+                  <CardStackLayers count={3} dropping={deckStage === 'dropping'} />
+                  {!reduced && <div className={focused || flipping ? 'idle-feed-resting' : undefined}><IdleFeed /></div>}
+                </>
+              )}
 
               <div className="relative z-10 h-full w-full">
                 <div className="card-tilt h-full w-full">
@@ -338,13 +372,7 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
                           key={focused.cardNo}
                           card={focused}
                           reveal={!flipping || fxStage === 'impact'}
-                          onOpen={flipping ? undefined : (origin) => {
-                            if (origin) {
-                              onExpand(focused.cardNo, origin)
-                            } else {
-                              onExpand(focused.cardNo)
-                            }
-                          }}
+                          onOpen={flipping ? undefined : (origin) => openReading(focused, origin)}
                           className={`h-full w-full editorial-face-glass${celebrating && !reduced ? ' is-stardust-reveal' : ''}`}
                           extra={holoOn && !reduced ? <HoloOverlay /> : null}
                         />
@@ -417,7 +445,9 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
 
       {/* 冲击层：fixed 定位，不参与布局，因此不影响「手机端一屏」的高度约束 */}
       <DrawFx stage={revealing ? fxStage : 'idle'} burstId={burst} anchor={anchor} reduced={reduced} ribbons />
-      {celebrating && !reduced && anchor && <StardustCelebration key={burst} anchor={anchor} onComplete={finishCelebration} />}
+      {!reduced && anchor && (
+        <StardustCelebration anchor={anchor} active={celebrating} onComplete={finishCelebration} />
+      )}
     </div>
   )
 }

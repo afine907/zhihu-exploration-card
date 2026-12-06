@@ -172,7 +172,7 @@ export function CardBack({
 /** 牌堆装饰层：背卡接近主卡尺寸，以响应式旋转和错位露出卡角。 */
 export function CardStackLayers({ count, flipping = false, dropping = false }: { count: number; flipping?: boolean; dropping?: boolean }) {
   if (count <= 1) return null
-  const stateClass = dropping ? 'deck-is-fanning deck-is-dropping' : flipping ? 'deck-is-fanning' : ''
+  const stateClass = dropping ? 'deck-is-dropping' : flipping ? 'deck-is-fanning' : ''
   return (
     <>
       <motion.div

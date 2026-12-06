@@ -65,15 +65,14 @@ async function sample(page){
  })
 }
 function assertReveal(motion, label) {
- assert.ok(motion.flipped && motion.fanned, `${label}: stack fans behind the 3D flip`)
+ assert.ok(motion.flipped && !motion.fanned, `${label}: only the selected card flips`)
  assert.equal(motion.plannedTurns,3.5,`${label}: card turns 3.5 times with its cover hidden`)
  assert.ok(motion.maskedTurns >= 1,`${label}: the spinning card shows its back during the fast phase`)
  assert.ok(motion.frontAt - motion.flipStart > 380, `${label}: front only appears after the fast half (ease-out)`)
  assert.ok(motion.originalY - motion.minY < 24, `${label}: front card flips in place`)
  assert.ok(motion.frontAtBurst > 0, `${label}: stardust starts as the front comes into view`)
  assert.ok(motion.burstAt >= motion.frontAt && motion.burstAt - motion.frontAt <= 50, `${label}: reveal has no additional beat`)
- assert.equal(motion.dropAt, motion.burstAt, `${label}: back cards start dropping with the stardust`)
- assert.ok(motion.dropDistance > 35, `${label}: back cards visibly fall before disappearing`)
+ assert.equal(motion.dropAt, undefined, `${label}: opening the card and drawing are independent`)
 }
 try {
  for(const [name,viewport] of [['desktop',{width:1440,height:1024}],['mobile',{width:390,height:844}]]){
@@ -83,7 +82,6 @@ try {
   assert.equal((await data(context,'/api/v1/trajectory')).timeline.length,0)
   await page.waitForTimeout(500);await sample(page)
   await page.getByRole('button',{name:'抽今日卡',exact:true}).evaluate(b=>{b.click();b.click()})
-  await page.locator('.deck-is-fanning').first().waitFor()
   await page.getByTestId('stardust-celebration').waitFor()
   await page.waitForTimeout(320);await page.screenshot({path:path.join(output,`${name}-03-stardust.png`)})
   await page.waitForFunction(() => {
@@ -101,8 +99,11 @@ try {
   assert.equal((await data(context,'/api/v1/today')).drawnCount,1)
   assert.equal((await data(context,'/api/v1/trajectory')).timeline.length,0,'drawing alone cannot create history')
   assert.equal(await page.locator('.trajectory-hint').count(),0,'drawing must not show reading guidance')
+  await page.locator('.deck-layer-left').waitFor()
   await page.getByTestId('card-face').getByRole('button',{name:/轻触展开阅读/}).click()
+  await page.locator('.deck-is-dropping').first().waitFor({state:'attached'})
   await page.locator('#story-title').waitFor();await page.getByRole('dialog',{name:'轨迹提示',exact:true}).waitFor()
+  await page.locator('.deck-layer-left').waitFor({state:'detached'})
   assert.equal((await data(context,'/api/v1/trajectory')).timeline.length,1,'opening reading immediately saves history')
   await page.waitForTimeout(450);await page.screenshot({path:path.join(output,`${name}-05-reading-hint.png`)})
   const bubble=await page.locator('.trajectory-hint').boundingBox()

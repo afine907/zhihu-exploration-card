@@ -21,6 +21,7 @@ interface Options {
   draw: (args: { idemKey: string }) => Promise<TodayView>
   reduced: () => boolean
   animationMs?: number
+  waitForFlipEnd?: () => Promise<void>
 }
 
 export interface DrawRitual {
@@ -39,7 +40,7 @@ function waitAnimation(ms: number): Promise<void> {
   })
 }
 
-export function useDrawRitual({ today: initial, draw, reduced, animationMs = 650 }: Options): DrawRitual {
+export function useDrawRitual({ today: initial, draw, reduced, animationMs = 650, waitForFlipEnd }: Options): DrawRitual {
   const [phase, setPhase] = useState<DrawPhase>(() =>
     initial.drawState === 'exhausted' ? 'exhausted' : 'idle',
   )
@@ -59,7 +60,9 @@ export function useDrawRitual({ today: initial, draw, reduced, animationMs = 650
         // 新卡就位后才开始计算演出时长，慢响应也能播完整的翻面。
         setToday(res)
         pendingKeyRef.current = null
-        await waitAnimation(reduced() ? 0 : animationMs)
+        if (!reduced()) {
+          await (waitForFlipEnd?.() ?? waitAnimation(animationMs))
+        }
         setPhase(res.remaining > 0 ? 'settled' : 'exhausted')
       } catch (e) {
         const code = e instanceof ApiError ? e.code : (e as { code?: number })?.code
@@ -76,7 +79,7 @@ export function useDrawRitual({ today: initial, draw, reduced, animationMs = 650
         setPhase('error')
       }
     },
-    [draw, reduced, animationMs],
+    [draw, reduced, animationMs, waitForFlipEnd],
   )
 
   const onDraw = useCallback(async () => {

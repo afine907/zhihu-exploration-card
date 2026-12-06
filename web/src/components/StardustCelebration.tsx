@@ -5,6 +5,7 @@ import type { FxAnchor } from './DrawFx'
 const DURATION_MS = 2580
 const SPRITE_SIZE = 36
 let preparedSprites: ReturnType<typeof createSprites> | undefined
+let loadedTextures = false
 
 interface Particle {
   x: number
@@ -104,7 +105,20 @@ function makeSprite(kind: Particle['kind'], silver: boolean) {
 }
 
 function createSprites() {
+  const tail = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(64, 4) : document.createElement('canvas')
+  tail.width = 64
+  tail.height = 4
+  const ctx = tail.getContext('2d')
+  if (ctx) {
+    const gradient = ctx.createLinearGradient(0, 0, tail.width, 0)
+    gradient.addColorStop(0, '#79b9ff00')
+    gradient.addColorStop(.8, '#518fe0aa')
+    gradient.addColorStop(1, '#f0faff')
+    ctx.fillStyle = gradient
+    ctx.fillRect(0, 0, tail.width, tail.height)
+  }
   return {
+    tail,
     dust: [makeSprite('dust', false), makeSprite('dust', true)],
     spark: [makeSprite('spark', false), makeSprite('spark', true)],
     star: [makeSprite('star', false), makeSprite('star', true)],
@@ -113,40 +127,65 @@ function createSprites() {
 
 export function prepareStardustSprites() {
   if (typeof OffscreenCanvas === 'function') preparedSprites ??= createSprites()
+  if (loadedTextures) return
+  loadedTextures = true
+  for (const kind of ['aura', 'rays']) {
+    const texture = new Image()
+    texture.src = `/assets/draw/stardust-${kind}.webp`
+    void texture.decode().catch(() => {})
+  }
 }
 
-export function StardustCelebration({ anchor, onComplete }: { anchor: FxAnchor; onComplete: () => void }) {
+export function StardustCelebration({ anchor, active, onComplete }: { anchor: FxAnchor; active: boolean; onComplete: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
+  const prepared = useRef<{
+    ctx: CanvasRenderingContext2D
+    left: number
+    top: number
+    width: number
+    height: number
+    particles: Particle[]
+    sprites: ReturnType<typeof createSprites>
+  }>()
 
+  // 今日页就位后预热画布。尺寸不变时，首抽与再抽复用已分配的绘制表面。
   useLayoutEffect(() => {
     const surface = canvas.current
     const ctx = surface?.getContext('2d')
-    if (!surface || !ctx) {
-      onComplete()
-      return
-    }
+    if (!surface || !ctx) return
 
     const viewportWidth = window.innerWidth
     const left = Math.max(0, Math.floor(anchor.x - 255))
     const top = Math.max(0, Math.floor(anchor.y - 24))
     const width = Math.min(viewportWidth - left, Math.ceil(anchor.x + anchor.w + 255) - left)
     const height = window.innerHeight - top
-    if (width <= 0 || height <= 0) {
-      onComplete()
-      return
-    }
+    if (width <= 0 || height <= 0) return
     const scale = Math.min(window.devicePixelRatio || 1, 1.5)
     Object.assign(surface.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` })
     surface.width = Math.round(width * scale)
     surface.height = Math.round(height * scale)
     ctx.setTransform(scale, 0, 0, scale, -left * scale, -top * scale)
-    const particles = makeParticles(anchor, viewportWidth < 600)
-    const sprites = preparedSprites ??= createSprites()
+    prepared.current = {
+      ctx, left, top, width, height,
+      particles: makeParticles(anchor, viewportWidth < 600),
+      sprites: preparedSprites ??= createSprites(),
+    }
+    ctx.drawImage(prepared.current.sprites.dust[0], left, top, 1, 1)
+    ctx.clearRect(left, top, width, height)
+    return () => { prepared.current = undefined }
+  }, [anchor])
+
+  useLayoutEffect(() => {
+    if (!active) return
+    if (!prepared.current) {
+      onComplete()
+      return
+    }
+    const { ctx, left, top, width, height, particles, sprites } = prepared.current
     const start = performance.now()
     let frame = 0
 
     function render(now: number) {
-      if (!ctx) return
       const elapsed = now - start
       ctx.clearRect(left, top, width, height)
       for (const particle of particles) {
@@ -165,27 +204,25 @@ export function StardustCelebration({ anchor, onComplete }: { anchor: FxAnchor; 
         const opacity = fade * particle.brightness * titleFade
         const size = particle.size * (.8 + shimmer * .45)
 
-        // 快速爆发时才带短尾。进入慢坠阶段后只留下闪动的光点。
+        const heading = particle.phase + particle.turn * time
+        ctx.save()
+        ctx.translate(x, y)
+        // 用预绘渐变短尾，减少爆发时每一帧重复创建画布渐变和路径。
         if (particle.kind !== 'dust' && time < .36) {
           const dx = particle.velocityX * drag * .048
           const dy = (particle.velocityY + particle.gravity * time * .84) * .048
+          const length = Math.hypot(dx, dy)
+          const thickness = particle.kind === 'star' ? 2.1 : 1.45
+          const direction = Math.atan2(dy, dx)
           ctx.globalAlpha = opacity * (1 - time / .36)
-          const tail = ctx.createLinearGradient(x - dx, y - dy, x, y)
-          tail.addColorStop(0, '#79b9ff00')
-          tail.addColorStop(.8, '#518fe0aa')
-          tail.addColorStop(1, '#f0faff')
-          ctx.strokeStyle = tail
-          ctx.lineWidth = particle.kind === 'star' ? 2.1 : 1.45
-          ctx.beginPath()
-          ctx.moveTo(x - dx, y - dy)
-          ctx.lineTo(x, y)
-          ctx.stroke()
+          ctx.rotate(direction)
+          ctx.drawImage(sprites.tail, -length, -thickness / 2, length, thickness)
+          ctx.rotate(heading - direction)
+        } else {
+          ctx.rotate(heading)
         }
 
-        ctx.save()
         ctx.globalAlpha = opacity * (.55 + shimmer * .45)
-        ctx.translate(x, y)
-        ctx.rotate(particle.phase + particle.turn * time)
         const diameter = size * (particle.kind === 'star' ? 1.28 : 2.1)
         ctx.drawImage(sprites[particle.kind][particle.silver ? 1 : 0], -diameter / 2, -diameter / 2, diameter, diameter)
         ctx.restore()
@@ -203,14 +240,14 @@ export function StardustCelebration({ anchor, onComplete }: { anchor: FxAnchor; 
       window.removeEventListener('exploration:reading-open', onComplete)
       window.removeEventListener('resize', onComplete)
     }
-  }, [anchor, onComplete])
+  }, [active, anchor, onComplete])
 
   const centre = { left: anchor.x + anchor.w / 2, top: anchor.y + anchor.h / 2 }
   return createPortal(
-    <div className="stardust-celebration" data-testid="stardust-celebration" aria-hidden="true">
+    <div className="stardust-celebration" data-active={active} data-testid={active ? 'stardust-celebration' : undefined} aria-hidden="true">
       <div className="stardust-aura" style={{ ...centre, width: anchor.w * 2.65, height: anchor.h * 1.6 }} />
       <div className="stardust-rays" style={{ ...centre, width: anchor.h * 2.1, height: anchor.h * 2.1 }} />
-      <canvas className="stardust-canvas" ref={canvas} />
+      <canvas className={active ? 'stardust-canvas' : 'stardust-canvas-idle'} ref={canvas} />
     </div>,
     document.body,
   )

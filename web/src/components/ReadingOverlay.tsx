@@ -72,16 +72,16 @@ export function ReadingOverlay({ location, page }: Props) {
       role="dialog"
       aria-modal="true"
       aria-label="卡片正文"
-      className="reading-dialog fixed inset-0 z-40 bg-surface"
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .12 }}
+      className="reading-dialog fixed inset-0 z-40 bg-white"
+      initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: .12, delay: location.state?.deckDropping && !reduced ? .08 : 0 } }} exit={{ opacity: 0 }} transition={{ duration: .12 }}
     >
-      <LayoutGroup id="reader-nav"><div className="reading-side-nav"><SideRail /></div><motion.div data-reading-scroll className="reading-scroll"
+      <LayoutGroup id="reader-nav"><div className="reading-side-nav"><SideRail reading /></div><motion.div data-reading-scroll className="reading-scroll"
         initial={reduced ? { opacity: 0 } : { opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={reduced ? { duration: .12 } : { duration: .2, ease: [0.22, 1, 0.36, 1] }}><Routes location={location}>
         <Route path="/today/reading/:cardNo" element={page} />
         <Route path="/cards/:cardNo" element={page} />
-      </Routes></motion.div><BottomTabBar /></LayoutGroup>
+      </Routes></motion.div><BottomTabBar reading /></LayoutGroup>
     </motion.div>
   )
 }
