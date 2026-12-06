@@ -61,7 +61,11 @@ cmd_up() {
 
 cmd_reset() {
   for db in "$DB_A" "$DB_B"; do
-    psql_exec -d "$db" -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;" >/dev/null
+    # 先踢掉残留连接：上一次 A/B 被 Ctrl-C / kill 掉时，服务端可能还挂着
+    # 未提交的事务，DROP SCHEMA 会一直等锁，表现为脚本「卡住不动」。
+    psql_exec -d "$db" -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+      WHERE datname = current_database() AND pid <> pg_backend_pid()" >/dev/null 2>&1 || true
+    psql_exec -d "$db" -c "SET statement_timeout = '20s'; DROP SCHEMA public CASCADE; CREATE SCHEMA public;" >/dev/null
     echo "perf_env: 已重置 ${db}"
   done
 }

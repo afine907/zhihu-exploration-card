@@ -28,13 +28,13 @@ QUALITY = 82
 METHOD = 6
 
 
-def sources() -> list[Path]:
-    """只取真正的源图，避免把生成物再当输入。
+# 卡背单独一档：它在今天页是 LCP 候选元素，源图 96 KB 太重。
+# 显示宽度约 264 CSS px（DPR2 → 528 设备像素），640w 足够且只有 ~15 KB。
+CARD_BACK_WIDTHS = (640,)
 
-    card-back 不生成响应式档：它的两个使用位置（CSS 背景与 <img>）共用
-    `/illustrations/card-back.webp` 这一个 URL 才能命中缓存，换成 480/960
-    会变成另一个 URL，反而多下载一张。
-    """
+
+def sources() -> list[Path]:
+    """只取真正的源图，避免把生成物再当输入。"""
     return sorted(ILLUSTRATIONS.glob("*/cover.webp"))
 
 
@@ -66,6 +66,13 @@ def main() -> int:
     total_before = 0
     total_after = 0
     upscaled: list[str] = []
+
+    card_back = ILLUSTRATIONS / "card-back.webp"
+    if card_back.exists():
+        for width in CARD_BACK_WIDTHS:
+            dst, out_w, out_h, size = render(card_back, width)
+            total_after += size
+            rows.append((human(dst), f"{out_w}×{out_h}", size, card_back.stat().st_size))
 
     for src in items:
         before = src.stat().st_size
