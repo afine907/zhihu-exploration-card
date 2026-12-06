@@ -295,6 +295,77 @@ func (r *Repo) SetCardStatus(ctx context.Context, cardID int64, s domain.CardSta
 	return err
 }
 
+// PruneLegacyPreset 与 postgres 适配器同一组删除语义：先删所有引用旧卡且无级联的外键行，
+// 再删卡片本身（blocks / sources / comments 随之级联）。用户与会话保留。
+func (r *Repo) PruneLegacyPreset(ctx context.Context, minNo, maxNo int32) (res store.PruneResult, err error) {
+	if minNo > maxNo {
+		return res, fmt.Errorf("区间非法: %d..%d", minNo, maxNo)
+	}
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return res, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	if err := tx.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM cards WHERE card_no BETWEEN ? AND ?`, minNo, maxNo).Scan(&res.Cards); err != nil {
+		return res, err
+	}
+	if res.Cards == 0 {
+		return res, nil
+	}
+
+	steps := []struct {
+		name string
+		sql  string
+		dst  *int64
+	}{
+		{"draw_requests", `DELETE FROM draw_requests WHERE draw_id IN (
+			SELECT d.id FROM user_card_draws d JOIN cards c ON c.id = d.card_id
+			 WHERE c.card_no BETWEEN ? AND ?)`, nil},
+		{"draws", `DELETE FROM user_card_draws WHERE card_id IN (
+			SELECT id FROM cards WHERE card_no BETWEEN ? AND ?)`, &res.Draws},
+		{"reads", `DELETE FROM user_card_reads WHERE card_id IN (
+			SELECT id FROM cards WHERE card_no BETWEEN ? AND ?)`, &res.Reads},
+		{"polls", `DELETE FROM user_card_polls WHERE card_id IN (
+			SELECT id FROM cards WHERE card_no BETWEEN ? AND ?)`, &res.Polls},
+		{"progress", `DELETE FROM reading_progress WHERE card_id IN (
+			SELECT id FROM cards WHERE card_no BETWEEN ? AND ?)`, &res.Progress},
+		{"collections", `DELETE FROM user_card_collections WHERE card_id IN (
+			SELECT id FROM cards WHERE card_no BETWEEN ? AND ?)`, &res.Collections},
+		{"poll_counters", `DELETE FROM poll_option_counters WHERE block_id IN (
+			SELECT b.id FROM card_blocks b JOIN cards c ON c.id = b.card_id
+			 WHERE c.card_no BETWEEN ? AND ?)`, nil},
+		{"pool", `DELETE FROM daily_pool WHERE card_id IN (
+			SELECT id FROM cards WHERE card_no BETWEEN ? AND ?)`, nil},
+		{"idem", `DELETE FROM idempotency_records`, nil},
+	}
+	for _, step := range steps {
+		var out sql.Result
+		if step.name == "idem" {
+			out, err = tx.ExecContext(ctx, step.sql)
+		} else {
+			out, err = tx.ExecContext(ctx, step.sql, minNo, maxNo)
+		}
+		if err != nil {
+			return res, fmt.Errorf("prune %s: %w", step.name, err)
+		}
+		if step.dst != nil {
+			n, _ := out.RowsAffected()
+			*step.dst = n
+		}
+	}
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM card_comments WHERE card_id IN (
+		SELECT id FROM cards WHERE card_no BETWEEN ? AND ?)`, minNo, maxNo).Scan(&res.Comments); err != nil {
+		return res, err
+	}
+	if _, err := tx.ExecContext(ctx,
+		`DELETE FROM cards WHERE card_no BETWEEN ? AND ?`, minNo, maxNo); err != nil {
+		return res, fmt.Errorf("prune cards: %w", err)
+	}
+	return res, tx.Commit()
+}
+
 func isUniqueErr(err error) bool {
 	if err == nil {
 		return false

@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"log"
 
 	"github.com/afine907/zhihu-exploration-card/server/internal/domain"
 	"github.com/afine907/zhihu-exploration-card/server/internal/store"
@@ -12,6 +13,15 @@ import (
 
 //go:embed illustrated.json
 var illustratedJSON []byte
+
+const (
+	// presetCardCount 默认预置内容固定 15 张插画卡（NO.101–115）。
+	presetCardCount = 15
+	// legacyPresetMinNo/MaxNo 旧版默认内容卡号区间：
+	// NO.039–041 历史卡 + NO.042–061 每日池。只清这一段，绝不碰 101–115 与编排生成的卡。
+	legacyPresetMinNo int32 = 39
+	legacyPresetMaxNo int32 = 61
+)
 
 type storySpec struct {
 	Reflection struct {
@@ -21,6 +31,7 @@ type storySpec struct {
 		Explanation string   `json:"explanation"`
 	} `json:"reflection"`
 	CardNo    int32            `json:"cardNo"`
+	Grade     domain.Grade     `json:"grade"`
 	Title     string           `json:"title"`
 	Summary   string           `json:"summary"`
 	Category  string           `json:"category"`
@@ -39,27 +50,39 @@ type storySpec struct {
 	} `json:"sources"`
 }
 
-// LoadIllustrated 用独立卡号装载 15 张插画专题 + 5 张原演示卡，保持每日 20 张。
-// 已有日期的编排不会被覆盖；必须由开发者明确启用 illustrated 内容集。
-func LoadIllustrated(ctx context.Context, repo store.Seeder, bizDate string) error {
+// Load 装载默认预置内容：15 张插画卡（NO.101–115）。
+//
+// 启动时先下线旧版预置卡（NO.039–061）及其抽卡/阅读/收藏/投票/评论记录；
+// 用户、登录会话与知乎绑定保留。随后逐卡幂等补齐 15 张卡、写入当日池并发布。
+// 已存在的卡不会覆盖正文（避免误改人工校对过的内容），只补池条目。
+func Load(ctx context.Context, repo store.Seeder, bizDate string) error {
 	var stories []storySpec
 	if err := json.Unmarshal(illustratedJSON, &stories); err != nil {
 		return err
 	}
-	if len(stories) != 15 {
-		return fmt.Errorf("插画专题应为 15 张")
+	if len(stories) != presetCardCount {
+		return fmt.Errorf("预置内容应为 %d 张，实际 %d 张", presetCardCount, len(stories))
 	}
-	expected := make([]int32, 0, 20)
+
+	pruned, err := repo.PruneLegacyPreset(ctx, legacyPresetMinNo, legacyPresetMaxNo)
+	if err != nil {
+		return fmt.Errorf("prune legacy preset: %w", err)
+	}
+	if pruned.Cards > 0 {
+		log.Printf("seed: 已下线旧版预置内容 cards=%d draws=%d reads=%d collections=%d polls=%d comments=%d",
+			pruned.Cards, pruned.Draws, pruned.Reads, pruned.Collections, pruned.Polls, pruned.Comments)
+	}
+
+	expected := make([]int32, 0, presetCardCount)
 	for _, spec := range stories {
 		expected = append(expected, spec.CardNo)
-	}
-	for _, spec := range todayPool[:5] {
-		expected = append(expected, spec.No)
 	}
 	pool, err := repo.DailyPool(ctx, bizDate)
 	if err != nil {
 		return err
 	}
+	// 只校验已有编排与期望一致的前缀，不要求池已满：
+	// seed 中断后重启可以补齐剩余条目，而顺序被改过的池仍然拒绝覆盖。
 	for i, entry := range pool {
 		card, err := repo.GetCardByID(ctx, entry.CardID)
 		if err != nil {
@@ -95,28 +118,13 @@ func LoadIllustrated(ctx context.Context, repo store.Seeder, bizDate string) err
 			}
 		}
 	}
-	for i, spec := range todayPool[:5] {
-		id, err := ensureCard(ctx, repo, spec, domain.CardApproved)
-		if err != nil {
-			return err
-		}
-		pooled, err := repo.IsCardPooled(ctx, id)
-		if err != nil {
-			return err
-		}
-		if !pooled {
-			if err := repo.PutPoolEntry(ctx, bizDate, int16(i+16), id, 1); err != nil {
-				return err
-			}
-		}
-	}
 	_, err = repo.PublishPool(ctx, bizDate)
 	return err
 }
 
 func insertStory(repo store.Seeder, spec storySpec) (int64, error) {
 	id, err := repo.SeedCard(store.SeedCard{CardNo: spec.CardNo, Status: domain.CardApproved,
-		Grade: domain.GradeConsensus, Title: spec.Title, Summary: spec.Summary, Discipline: spec.Category,
+		Grade: spec.Grade, Title: spec.Title, Summary: spec.Summary, Discipline: spec.Category,
 		ReadingMinutes: 2, Verifier: "内容稿整理", SourceCount: int16(len(spec.Sources))})
 	if err != nil {
 		return 0, err

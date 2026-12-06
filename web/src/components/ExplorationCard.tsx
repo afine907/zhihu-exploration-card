@@ -1,12 +1,15 @@
 import { motion } from 'motion/react'
 import { flushSync } from 'react-dom'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import type { DrawnCard } from '../api/types'
 import { GradeBadge } from './GradeBadge'
 import { coverSrcSet, illustrationPath } from '../lib/editorial'
 import { CARD_FACE_COVER_SIZES } from '../lib/cover'
+import { getEditorialCoverGrade } from '../lib/editorialEvidence'
 import { useI18n } from '../lib/i18n'
 import { useReducedMotion } from '../features/today/useReducedMotion'
+
+const DECK_ART = '/illustrations/card-back-640.webp'
 
 /**
  * 探索卡卡面与卡背（设计系统 Elevation & Depth / Shapes）。
@@ -24,25 +27,24 @@ interface FaceProps {
   /** 点击卡面进入阅读页；回传卡面矩形，供阅读页 Overlay 从卡片位置展开。 */
   onOpen?: (origin?: DOMRect) => void
   className?: string
-  /** 科技玻璃卡框（描边光弧 + 网格 + 光扫）；关闭后回到纯纸质卡面 */
-  glass?: boolean
-  /** 是否已揭晓：true 时三段文字错峰浮起并触发一次光扫 */
+  /** 是否已揭晓，用于启动展开阅读提示。 */
   reveal?: boolean
 }
 
-/** 卡面：科技玻璃卡框 + 纸质微颗粒 + 内高光 + 柔和环境投影 */
+/** 整幅竖图铺在卡片正面，文字和操作悬浮在图上。 */
 export function CardFace({ card, onOpen, className = '', reveal = true, decorative = false }: FaceProps) {
   const { t } = useI18n()
   const reduced = useReducedMotion()
   const [opening, setOpening] = useState(false)
   const indicator = useRef<SVGSVGElement>(null)
+  const arrowGlass = useId()
   const animateHint = Boolean(onOpen) && reveal && !opening && !reduced
   // 轻提示使用浏览器合成层循环，刷新、抽卡与关闭阅读后遵守同一生命周期。
   useEffect(() => {
     if (!animateHint || !indicator.current?.animate) return
     const animation = indicator.current.animate([
-      { transform: 'translateY(-3px)', opacity: .45, offset: 0 },
-      { transform: 'translateY(5px)', opacity: 1, offset: .68 },
+      { transform: 'translateY(-3px)', opacity: .36, offset: 0 },
+      { transform: 'translateY(5px)', opacity: .8, offset: .68 },
       { transform: 'translateY(5px)', opacity: 0, offset: .88 },
       { transform: 'translateY(-3px)', opacity: 0, offset: 1 },
     ], { duration: 3050, iterations: Infinity, easing: 'ease-in-out' })
@@ -54,17 +56,44 @@ export function CardFace({ card, onOpen, className = '', reveal = true, decorati
     return () => window.removeEventListener('exploration:reading-close', resume)
   }, [])
   const cover = illustrationPath(card.editorial?.cover)
-  return <article data-testid={decorative ? undefined : 'card-face'} className={`editorial-face card-face ${cover ? '' : 'editorial-face-plain'} ${className}`}>
-    <div className="editorial-face-meta"><span>{card.cardNoLabel}</span><GradeBadge grade={card.grade} /></div>
+  return <article
+    data-testid={decorative ? undefined : 'card-face'}
+    data-cover-issue={cover ? card.editorial?.issue : undefined}
+    className={`editorial-face card-face ${cover ? '' : 'editorial-face-deck-art'} ${className}`}
+  >
+    <div className="editorial-face-image">
+      <img
+        src={cover ?? DECK_ART}
+        srcSet={coverSrcSet(cover)}
+        sizes={cover ? CARD_FACE_COVER_SIZES : undefined}
+        decoding="async"
+        alt={cover ? card.editorial?.coverAlt ?? '' : ''}
+        width={cover ? 941 : 1070}
+        height={cover ? 1672 : 1470}
+      />
+    </div>
+    <div className="editorial-face-meta">
+      <div className="editorial-face-byline">
+        <span className="editorial-face-number">{card.cardNoLabel}</span><span className="editorial-face-discipline">{card.discipline}</span>
+      </div>
+      <GradeBadge grade={getEditorialCoverGrade(cover ? card.editorial?.issue : undefined, card.grade)} />
+    </div>
     <button type="button" className="editorial-face-open" disabled={!onOpen} aria-label={`${card.cardNoLabel} ${card.title}，${t('轻触展开阅读')}`}
       onClick={(event) => { setOpening(true); onOpen?.(event.currentTarget.closest('article')?.getBoundingClientRect() ?? event.currentTarget.getBoundingClientRect()) }}>
-      {cover && <div className="editorial-face-image"><img src={cover} srcSet={coverSrcSet(cover)} sizes={CARD_FACE_COVER_SIZES} decoding="async" alt={card.editorial?.coverAlt ?? ''} width="941" height="1672" /></div>}
-      <div className="editorial-face-title"><p>{card.discipline}</p><h2>{card.title}</h2><span className="editorial-face-open-hint">
-        <svg ref={indicator} data-expand-indicator viewBox="0 0 48 44" width="40" height="36" fill="currentColor" aria-hidden="true">
+      <div className="editorial-face-title"><h2>{card.title}</h2></div>
+      <span className="editorial-face-open-hint">
+        <svg ref={indicator} data-expand-indicator viewBox="0 0 48 44" width="25" height="23" fill="currentColor" aria-hidden="true">
+          <defs>
+            <linearGradient id={arrowGlass} x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stopColor="#fff" stopOpacity=".97" />
+              <stop offset="1" stopColor="#d8edf9" stopOpacity=".53" />
+            </linearGradient>
+          </defs>
           <circle cx="24" cy="3.5" r="1.2" opacity=".25" /><circle cx="24" cy="11.5" r="1.8" opacity=".5" /><circle cx="24" cy="20.5" r="2.7" opacity=".85" />
-          <path d="M5 26Q4 24.7 6.5 25.6L24 33.2 41.5 25.6Q44 24.7 43 26L25.8 39Q24 40.5 22.2 39Z" />
-        </svg><span>{t('轻触展开阅读')}</span>
-      </span></div>
+          <path d="M5 26Q4 24.7 6.5 25.6L24 33.2 41.5 25.6Q44 24.7 43 26L25.8 39Q24 40.5 22.2 39Z"
+            fill={`url(#${arrowGlass})`} stroke="#fff" strokeOpacity=".6" strokeWidth=".65" strokeLinejoin="round" />
+        </svg><span className="editorial-face-open-text">{t('轻触展开阅读')}</span>
+      </span>
     </button>
   </article>
 }
@@ -116,7 +145,7 @@ export function CardBack({
           与 .poker-card-back 的 CSS 背景共用同一个 URL，只下载一次。 */}
       <img
         className="editorial-back-image"
-        src="/illustrations/card-back-640.webp"
+        src={DECK_ART}
         alt=""
         width="1070"
         height="1470"

@@ -107,16 +107,36 @@ docker compose -f compose.yaml up -d --no-build --force-recreate
 回滚：重新传输上一版镜像后执行同样的 `up -d --no-build --force-recreate`。
 `docker compose down` 不会删除数据卷，`down -v` 才会清空数据。
 
-## 6. 固定演示时钟
+## 6. 种子与固定演示时钟
 
-种子为「种子日期」生成 20 张今日卡 + 3 张历史卡，`seed.Load` 逐卡幂等补齐：
-已有 5 张的旧库重启后会自动补进其余 15 张并把当日池扩到 20 张，不会重复插入。
+种子是 15 张插画预置卡（`NO.101–115`），`seed.Load` 逐卡幂等补齐；首次部署本版时，
+启动过程会先清理旧版演示卡（`NO.039–061`）及其抽卡/阅读/收藏/投票/评论记录，
+用户与会话保留。清理只认卡号区间，不会动区间外的卡。
 但 `daily_pool` 对 `card_id` 有唯一索引，同一张卡不能再次入新一天的池；
-若使用真实时钟，过了下一个 00:00 日切后 `/today` 会变成「未就绪」且重启无法恢复。
+若使用真实时钟，过了下一个 00:00 日切后不会生成新池，`/today` 回落到最近一期已发布的
+预置池（仍可抽，但卡组不轮换）。
 
 因此当前用 `FIXED_NOW=2026-12-04T10:00:00+08:00` 冻结业务日期，保证抽卡与阅读长期可用。
 代价是连续天数、轨迹日期都停在 2026-12-04。要做真实每日轮换，需要改造种子/编排逻辑，
 并同时调整 `uk_daily_pool_card` 与 `uk_draw_user_card` 约束（同一天可重抽的语义变化）。
+
+### 刷表（替换预置内容）
+
+旧卡清理不可逆，先备份再重建容器：
+
+```bash
+cd /opt/zhihu-exploration-card
+mkdir -p /root/backup
+docker compose -f compose.yaml exec -T db \
+  pg_dump -U ec exploration | gzip > /root/backup/exploration-$(date +%F-%H%M).sql.gz
+
+# 预检（可选）
+docker compose -f compose.yaml exec -T db \
+  psql -U ec -d exploration -c "SELECT card_no,status FROM cards ORDER BY card_no;"
+```
+
+然后按第 5 节传新镜像并执行 `up -d --no-build --force-recreate`；api 启动时自动清理旧卡
+并种入 15 张插画卡。**api 与 web 必须一起重建**。回滚时灌回备份并重启上一版镜像。
 
 ## 7. 验证
 

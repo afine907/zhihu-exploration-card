@@ -125,6 +125,7 @@ tcb cloudrun logs process  --env-id "$TCB_ENV_ID" --run-id <RunId>  # 编排日�
 | 换数据库 | 只改 `deploy/.env.cloudbase` 的 `DATABASE_URL` |
 | 调整实例规格/副本 | 控制台「服务设置」，或改 `--min-num/--max-num` |
 | 回滚 | `tcb cloudrun traffic rollback -e <env> -s <svc>`，或重新部署旧构建 |
+| 刷表（换默认预置内容） | 见第 11 节：先备份，再重跑第 4 节；启动时自动清理旧卡并种 15 张插画卡 |
 | 看某次构建镜像 | `tcb cloudrun record list` 取 BuildId/RunId |
 
 **部署不会丢数据**：数据在 Neon，容器是无状态的。可以随时重发。
@@ -191,3 +192,62 @@ TZ=Asia/Shanghai
 3. 服务端口只对公网开放 HTTPS 的 443（平台默认域名）；数据库走 Neon 公网 TLS，
    不在腾讯云 VPC 内，因此**不要**在库里存放敏感信息。
 4. 仓库根 `cloudbaserc.json` 固定了 envId 与服务名，可以提交；`.neon`、`.env.local` 不要提交。
+
+## 11. 刷表：把默认预置内容换成 15 张插画卡
+
+从本版起默认预置内容就是 `NO.101–115` 的 15 张插画卡；**首次部署本版时，启动过程会自动清理旧版演示卡
+（`NO.039–061`）及其抽卡、阅读、收藏、投票、评论记录**（用户、登录会话、知乎绑定保留）。这是一次性、
+不可逆的内容替换，部署前务必先备份。
+
+### 11.1 部署前：备份 + 预检
+
+```bash
+# 1) Neon 控制台 → 项目 → Restores/Branches，先建还原点或分支（最快，回滚直接切分支）
+#    或用本地 Docker 跑一次 pg_dump（DSN 只从环境变量读，不要写进命令文本）：
+set -a; . deploy/.env.cloudbase; set +a
+docker run --rm -e PGPASSWORD -e PGSSLMODE="${PGSSLMODE:-require}" postgres:16-alpine \
+  pg_dump "$DATABASE_URL" > "backup-neon-$(date +%F-%H%M).sql"
+
+# 2) 预检：确认旧卡范围、是否已经存在 101–115
+docker run --rm -e PGPASSWORD -e PGSSLMODE="${PGSSLMODE:-require}" postgres:16-alpine \
+  psql "$DATABASE_URL" -c "SELECT card_no,status FROM cards ORDER BY card_no;" \
+                       -c "SELECT biz_date,count(*) FROM daily_pool GROUP BY 1 ORDER BY 1 DESC LIMIT 5;" \
+                       -c "SELECT count(*) AS draws FROM user_card_draws;"
+```
+
+判断标准：`cards` 里应只有 39–61 一类的旧卡（第一次切到插画内容时）。若已经存在 101–115，本次不会重写正文。
+
+### 11.2 部署（触发清理 + 重种）
+
+```bash
+bash scripts/deploy_cloudbase.sh --yes      # 见第 4 节；--env-params 不含 CONTENT_SET，新默认值生效
+```
+
+- 新容器启动时执行 `seed.Load`：先清理旧卡，再写入 15 张预置卡与当日池。
+- **发布完成前不要重启旧版本实例**：旧代码会把 `NO.042–061` 重新种回来。
+- 清理是单事务；事务提交到新池写完之间，`/today` 可能短暂 `not_ready`，避开高峰期发布。
+
+### 11.3 验收
+
+```bash
+D=https://zhihu-exploration-card-360818-10-1550628308.sh.run.tcloudbase.com
+curl -s -o /dev/null -w "readyz=%{http_code}\n" "$D/readyz"
+bash scripts/e2e_smoke.sh "$D"
+```
+
+```sql
+SELECT count(*) FROM cards;                                                     -- 15
+SELECT card_no,status FROM cards ORDER BY card_no;                              -- 101..115 published
+SELECT count(*) FROM cards WHERE card_no BETWEEN 39 AND 61;                     -- 0
+SELECT count(*) FROM daily_pool;                                                -- 15（当日）
+SELECT count(*) FROM user_card_draws d JOIN cards c ON c.id=d.card_id
+ WHERE c.card_no BETWEEN 39 AND 61;                                             -- 0
+```
+
+页面上：`/today` 显示 15 张池（`remaining=10`），抽一张后能打开阅读页（3 图 + 2 题），封面图片 200。
+
+### 11.4 回滚
+
+- Neon 控制台切回 11.1 建的还原点/分支；
+- 控制台把服务流量回滚到上一版镜像（`tcb cloudrun traffic rollback`）；
+- 旧内容删除不可逆，没有备份时无法恢复旧卡正文。

@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { GradeBadge } from '../GradeBadge'
+import { getEditorialCoverGrade } from '../../lib/editorialEvidence'
+import type { Grade } from '../../api/types'
 
 describe('GradeBadge', () => {
   it('卡面只显示可操作色块，点开后呈现六种证据含义与当前分级', async () => {
@@ -21,6 +23,25 @@ describe('GradeBadge', () => {
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(button).toHaveFocus()
+  })
+
+  const guide: Array<[Grade, string]> = [
+    ['verified', '#3478DB'], ['consensus', '#2DA76F'], ['contested', '#8657D2'],
+    ['speculative', '#FFD04F'], ['legend', '#F87937'], ['fiction', '#F15A70'],
+  ]
+  it.each(guide)('证据等级 %s 只显示一个对应色块', (grade, color) => {
+    const { container } = render(<GradeBadge grade={grade} />)
+    const squares = container.querySelectorAll('button svg rect')
+    expect(squares).toHaveLength(1)
+    expect(squares[0]).toHaveAttribute('fill', grade === 'fiction' ? 'none' : color)
+    if (grade === 'fiction') expect(squares[0]).toHaveAttribute('stroke', color)
+  })
+
+  it('混合证据的插画卡依主结论显示实证，兼容历史共识值', () => {
+    expect(getEditorialCoverGrade('06', 'consensus')).toBe('verified')
+    expect(getEditorialCoverGrade('09', 'consensus')).toBe('speculative')
+    expect(getEditorialCoverGrade('12', 'verified')).toBe('legend')
+    expect(getEditorialCoverGrade(undefined, 'consensus')).toBe('consensus')
   })
 })
 

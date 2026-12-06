@@ -33,7 +33,12 @@ export function GradeBadge({ grade, size = 'sm' }: { grade: Grade; size?: 'sm' |
   }, [open])
   return <span className="grade-dot-wrap" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => { if (open || event.key === 'Enter' || event.key === ' ') event.stopPropagation() }}>
     <button ref={trigger} type="button" className={`grade-dot grade-dot-${size}`} data-grade={grade} aria-expanded={open} aria-label={t('查看认知色块说明')} title={t('查看认知色块说明')} onClick={(event) => { event.preventDefault(); event.stopPropagation(); setOpen((value) => !value) }}>
-      <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" rx="1.5" fill={GRADE_META[grade].color} /></svg>
+      <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
+        <rect x="1" y="1" width="10" height="10" rx="1.5"
+          fill={grade === 'fiction' ? 'none' : GRADE_META[grade].color}
+          stroke={grade === 'fiction' ? GRADE_META.fiction.color : undefined}
+          strokeWidth={grade === 'fiction' ? 1.6 : undefined} />
+      </svg>
     </button>
     {open && createPortal(<div ref={panel} role="dialog" aria-label={t('认知色块说明')} className="grade-popover" style={position} onClick={(event) => { event.preventDefault(); event.stopPropagation() }} onKeyDown={(event) => {
       event.stopPropagation()
@@ -41,7 +46,7 @@ export function GradeBadge({ grade, size = 'sm' }: { grade: Grade; size?: 'sm' |
       if (event.key === 'Tab') { event.preventDefault(); closeButton.current?.focus() }
     }}>
       <header><h2>{t('色块说明')}</h2><button ref={closeButton} type="button" onClick={close} aria-label={t('关闭色块说明')}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" /></svg></button></header>
-      <ul>{(Object.keys(DETAILS) as Grade[]).map((key) => <li key={key} className={key === grade ? 'is-current' : ''}><span className="grade-legend-square" style={{ backgroundColor: GRADE_META[key].color }} /><div><strong>{t(GRADE_META[key].label)}</strong>{key === grade && <small>{t('当前')}</small>}<p>{t(DETAILS[key])}</p></div></li>)}</ul>
+      <ul>{(Object.keys(DETAILS) as Grade[]).map((key) => <li key={key} className={key === grade ? 'is-current' : ''}><span className="grade-legend-square" data-grade={key} style={key === 'fiction' ? { borderColor: GRADE_META[key].color } : { backgroundColor: GRADE_META[key].color }} /><div><strong>{t(GRADE_META[key].label)}</strong>{key === grade && <small>{t('当前')}</small>}<p>{t(DETAILS[key])}</p></div></li>)}</ul>
       <p className="grade-popover-note">{t('色块标识证据性质，也请留意正文的适用边界。')}</p>
     </div>, document.body)}
   </span>
