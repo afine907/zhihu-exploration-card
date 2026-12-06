@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { useI18n } from '../lib/i18n'
 
@@ -47,13 +47,21 @@ const ITEMS: Item[] = [
 /** 移动端：固定底栏 */
 export function BottomTabBar() {
   const { t } = useI18n()
+  // 今日页整屏是浅蓝底：底栏跟着用同一块底色 + 极轻的模糊，不再用白底把它和上面切开。
+  // 其他页面是浅色内容区，保持原来的白底 + 分隔线。
+  const isToday = useLocation().pathname.startsWith('/today')
   return (
     // BUG-6：原来写死 max-w-[375px]。当页面出现竖向滚动条时视口可用宽变成 360px，
     // 固定 375 的底栏被截断，右侧留下约 15px 死区，最右的「我的」tab 命中区被切掉近 1/6，
     // 手指略偏右就点不到。改为跟随视口宽度（left/right-0 + w-full），不再固定像素。
     <nav
       aria-label={t('主导航')}
-      className="tab-bar-safe fixed bottom-0 left-0 right-0 z-20 flex w-full border-t border-outline/70 bg-surface-card lg:hidden"
+      className={[
+        'tab-bar-safe fixed bottom-0 left-0 right-0 z-20 flex w-full lg:hidden',
+        isToday
+          ? 'bg-[#E0EDFE]/95 backdrop-blur-sm'
+          : 'border-t border-outline/70 bg-surface-card',
+      ].join(' ')}
     >
       {ITEMS.map((it) => (
         <NavLink
