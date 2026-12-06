@@ -73,7 +73,7 @@ export function BottomTabBar({ reading = false }: { reading?: boolean }) {
             [
               'relative flex min-h-[44px] flex-1 flex-col items-center justify-center gap-[3px] py-[6px]',
               'font-caption text-caption transition-colors duration-state-change active:scale-[0.97]',
-              isActive ? 'text-[#174b80]' : 'text-[#687281]',
+              isActive ? 'text-[#1772F6]' : 'text-[#707a88]',
             ].join(' ')
           }
         >
@@ -98,12 +98,10 @@ export function SideRail({ reading = false }: { reading?: boolean }) {
       className={`hidden w-[240px] shrink-0 flex-col border-r border-outline px-space-16 py-space-24 lg:flex ${reading ? 'bg-white' : 'bg-surface-card'}`}
     >
       <div className="mb-space-32 flex items-center gap-space-12 px-space-8">
-        <div className="flex h-9 w-9 items-center justify-center rounded-md bg-zhihu-blue font-headline text-title-sm text-on-primary">
-          知
-        </div>
+        <img className="side-rail-brand-icon h-9 w-9 shrink-0" src="/assets/cast/cast-logo.svg" alt="" width="36" height="36" />
         <div>
-          <p className="font-headline text-title-sm text-on-surface">{t('探索卡')}</p>
-          <p className="font-caption text-caption text-on-surface-variant">{t('知乎每日知识卡片')}</p>
+          <p className="flex items-baseline gap-1 text-[#17365a]"><span className="font-text-display text-[24px] leading-none tracking-[-.05em]" lang="en">Cast</span>{locale === 'zh' && <span className="font-text-serif text-[15px] font-medium">卡思</span>}</p>
+          <p className="mt-1 font-caption text-caption text-on-surface-variant">{t('你的每日知乎探索卡片')}</p>
         </div>
       </div>
 
@@ -119,8 +117,8 @@ export function SideRail({ reading = false }: { reading?: boolean }) {
                 'relative flex min-h-[44px] items-center gap-space-12 rounded-md px-space-12',
                 'font-label text-label-md transition-colors duration-state-change active:scale-[0.99]',
                 isActive
-                  ? 'text-[#174b80]'
-                  : 'text-[#687281] hover:bg-surface',
+                  ? 'text-[#1772F6]'
+                  : 'text-[#707a88] hover:bg-surface',
               ].join(' ')
             }
           >

@@ -19,6 +19,7 @@ const en: Record<string, string> = {
   '已取消收藏，阅读记录仍保留。': 'Unsaved. Your reading history is still here.',
 
   '今日': 'Today', '我的轨迹': 'My trail', '探索卡': 'Explore', '知乎每日知识卡片': 'A daily discovery from Zhihu',
+  '你的每日知乎探索卡片': 'Your daily Zhihu discovery card',
   '主导航': 'Main navigation', '我的知乎主页': 'My Zhihu profile', '今日探索卡': "Today's discovery",
   '抽今日卡': 'Draw a card', '再抽一张（剩 {remaining}）': 'Draw again · {remaining} left',
   '重试抽卡': 'Try drawing again', '今日 {count}/{count} 已抽完': 'All {count} cards explored',

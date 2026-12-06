@@ -12,16 +12,17 @@
 .font-text-display { font-family: KanshanDisplay, Georgia, serif; }
 /* 操作层沿用知乎的白底、黑体、蓝色状态；刊物层只在标题和引文使用宋体。 */
 body, .font-body, .font-label, .font-caption, .font-headline { font-family: KanshanSans, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif; }
-.editorial-reader { --ink: #121212; --muted: #8590a6; --blue: #056de8; --rule: #ebebeb; --serif: KanshanSerif, 'Noto Serif SC', serif; color: var(--ink); background: #fff; min-height: 100%; font-family: KanshanSans, sans-serif; }
+.editorial-reader { --ink: #121212; --muted: #8590a6; --blue: #056de8; --rule: #ebebeb; --serif: KanshanSerif, 'Noto Serif SC', serif; --article-width: 1360px; --article-inset: 48px; color: var(--ink); background: #fff; min-height: 100%; font-family: KanshanSans, sans-serif; }
 .editorial-reader *, .poster-dialog * { box-sizing: border-box; }
 .editorial-reader figure, .editorial-reader p, .editorial-reader h1, .editorial-reader h2 { margin: 0; }
 .editorial-toolbar { position: sticky; top: 0; z-index: 12; height: 60px; display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 0 max(24px, calc((100vw - 1120px) / 2)); background: #fffffffa; border-bottom: 1px solid #ebebeb; }
 .editorial-toolbar > button { min-height: 44px; justify-self: start; color: #8590a6; font-size: 14px; padding: 0 12px; }
-.editorial-brand { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 4px; color: #17365a; font: 400 27px/1 KanshanDisplay, Georgia, serif; letter-spacing: -.05em; }
+.editorial-brand { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
 .editorial-brand img { display: block; width: 30px; height: 30px; }
 .editorial-toolbar-number { justify-self: end; font-size: 12px; color: #8590a6; font-variant-numeric: tabular-nums; }
 .editorial-progress { position: absolute; bottom: -1px; left: 0; height: 2px; background: #056de8; max-width: 100%; }
-.editorial-article { max-width: 1360px; padding: 0 48px 56px; margin: auto; }
+.editorial-article { max-width: var(--article-width, 1360px); padding: 0 var(--article-inset, 48px) 56px; margin: auto; }
+.side-rail-brand-icon { filter: drop-shadow(0 2px 3px #25476a38); }
 .editorial-masthead { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 24px 0 12px; border-bottom: 1px solid #121212; color: #646464; font-size: 12px; }
 .editorial-masthead-meta { display: flex; align-items: center; gap: 12px; white-space: nowrap; margin-right: -13px; }
 .editorial-hero { display: flex; flex-direction: column; padding: 32px 0 40px; }
@@ -199,7 +200,6 @@ body, .font-body, .font-label, .font-caption, .font-headline { font-family: Kans
 @media (max-width: 600px) {
   .editorial-toolbar { padding: 0 16px; height: 56px; }
   .editorial-toolbar > button { padding-left: 0; font-size: 13px; }
-  .editorial-brand { font-size: 25px; }
   .editorial-toolbar-number { font-size: 10px; }
   .editorial-article { padding: 0 20px 32px; }
   .editorial-masthead { padding-top: 24px; font-size: 11px; }
@@ -324,6 +324,11 @@ body, .font-body, .font-label, .font-caption, .font-headline { font-family: Kans
 .trajectory-hint > button { float: right; padding: 7px 12px; min-height: 38px; border-radius: 10px; background: #edf4ff; color: #056de8; font-size: 13px; font-weight: 600; }
 @media (min-width: 1024px) { .today-editorial-title { font-size: 42px; } }
 @media (min-width: 1024px) {
+  .editorial-toolbar {
+    --toolbar-inset: max(var(--article-inset), calc((100% - var(--article-width)) / 2 + var(--article-inset)));
+    padding-inline: var(--toolbar-inset) calc(var(--toolbar-inset) - 12px);
+  }
+  .editorial-toolbar > button { padding-inline-start: 0; }
   .today-layout { --desktop-card-height: clamp(420px, calc(100dvh - 347px), 588px); --desktop-card-lift: clamp(12px, calc((100dvh - 820px) / 6), 32px); min-height: 100dvh; padding-bottom: 0; }
   .today-card-stage { height: var(--desktop-card-height); margin-top: auto; top: calc(-1 * var(--desktop-card-lift)); }
   .today-card-stage > div { height: var(--desktop-card-height); width: calc(var(--desktop-card-height) * 5 / 7); }
@@ -339,7 +344,6 @@ body, .font-body, .font-label, .font-caption, .font-headline { font-family: Kans
 html[lang=en] .today-editorial-title { font-family: KanshanDisplay, Georgia, serif; font-weight: 400; letter-spacing: -.02em; }
 @media (max-width: 360px) {
   .editorial-toolbar { padding: 0 8px; }
-  .editorial-brand { gap: 3px; font-size: 23px; }
   .editorial-brand img { width: 26px; height: 26px; }
   .editorial-top-actions button { width: 40px; min-width: 40px; }
   .today-editorial-title { font-size: 29px; }

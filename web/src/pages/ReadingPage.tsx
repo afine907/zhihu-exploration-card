@@ -145,7 +145,7 @@ const EditorialArticle = memo(function EditorialArticle({ card, close }: { card:
   return <>
     <header className="editorial-toolbar">
       <button type="button" data-reading-close onClick={close} aria-label={t('收起返回今日探索卡')}>{t('← 收起')}</button>
-      <span className="editorial-brand" lang="en"><img src="/assets/cast/cast-logo.svg" width="30" height="30" alt="" />Cast</span>
+      <span className="editorial-brand"><img src="/assets/cast/cast-logo.svg" width="30" height="30" alt="Cast" /></span>
       <div className="editorial-top-actions"><LanguageSwitch />
         <button type="button" className={collected ? 'is-collected' : ''} disabled={pending} aria-pressed={collected} onClick={() => void collect()} aria-label={t(collected ? '取消收藏' : '收藏')} title={t(collected ? '取消收藏' : '收藏')}><StarIcon filled={collected} /></button>
         <button type="button" onClick={() => setPoster(true)} aria-label={t('分享或保存')} title={t('分享或保存')}><ShareIcon /></button>
