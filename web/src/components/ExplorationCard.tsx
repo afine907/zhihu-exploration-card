@@ -1,30 +1,11 @@
 import { motion } from 'motion/react'
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { DrawnCard } from '../api/types'
 import { GradeBadge } from './GradeBadge'
 import { coverSrcSet, illustrationPath } from '../lib/editorial'
 import { CARD_FACE_COVER_SIZES } from '../lib/cover'
 import { useI18n } from '../lib/i18n'
 import { useReducedMotion } from '../features/today/useReducedMotion'
-
-// 原图里故事主体所在的纵向区间。卡片变窄时优先保留这个取景范围。
-const coverFrames: Record<string, readonly [top: number, bottom: number, matte: string]> = {
-  '01': [29, 75, '#192c3a'],
-  '02': [50, 76, '#c1cedd'],
-  '03': [43, 79, '#656342'],
-  '04': [4, 70, '#7d7161'],
-  '05': [32, 91, '#827463'],
-  '06': [0, 100, '#8d7462'],
-  '07': [5, 89, '#554d47'],
-  '08': [8, 89, '#505440'],
-  '09': [2, 97, '#b0a0a0'],
-  '10': [7, 86, '#a97660'],
-  '11': [17, 82, '#50301f'],
-  '12': [18, 75, '#747065'],
-  '13': [29, 68, '#3d3652'],
-  '14': [9, 64, '#436c62'],
-  '15': [22, 100, '#c6b792'],
-}
 
 /**
  * 探索卡卡面与卡背（设计系统 Elevation & Depth / Shapes）。
@@ -72,17 +53,11 @@ export function CardFace({ card, onOpen, className = '', reveal = true, decorati
     return () => window.removeEventListener('exploration:reading-close', resume)
   }, [])
   const cover = illustrationPath(card.editorial?.cover)
-  const frame = coverFrames[card.editorial?.issue ?? '']
-  const frameStyle = frame ? {
-    '--cover-ratio': 94100 / (1672 * (frame[1] - frame[0])),
-    '--cover-position': frame[1] - frame[0] === 100 ? '50%' : `${100 * frame[0] / (100 - frame[1] + frame[0])}%`,
-    '--cover-matte': frame[2],
-  } as CSSProperties : undefined
   return <article data-testid={decorative ? undefined : 'card-face'} className={`editorial-face card-face ${cover ? '' : 'editorial-face-plain'} ${className}`}>
     <div className="editorial-face-meta"><span>{card.cardNoLabel}</span><GradeBadge grade={card.grade} /></div>
     <button type="button" className="editorial-face-open" disabled={!onOpen} aria-label={`${card.cardNoLabel} ${card.title}，${t('轻触展开阅读')}`}
       onClick={(event) => { setOpening(true); onOpen?.(event.currentTarget.closest('article')?.getBoundingClientRect() ?? event.currentTarget.getBoundingClientRect()) }}>
-      {cover && <div className="editorial-face-image" style={frameStyle}><img src={cover} srcSet={coverSrcSet(cover)} sizes={CARD_FACE_COVER_SIZES} decoding="async" alt={card.editorial?.coverAlt ?? ''} width="941" height="1672" /></div>}
+      {cover && <div className="editorial-face-image"><img src={cover} srcSet={coverSrcSet(cover)} sizes={CARD_FACE_COVER_SIZES} decoding="async" alt={card.editorial?.coverAlt ?? ''} width="941" height="1672" /></div>}
       <div className="editorial-face-title"><p>{card.discipline}</p><h2>{card.title}</h2><span className="editorial-face-open-hint">
         <svg ref={indicator} data-expand-indicator viewBox="0 0 48 44" width="40" height="36" fill="currentColor" aria-hidden="true">
           <circle cx="24" cy="3.5" r="1.2" opacity=".25" /><circle cx="24" cy="11.5" r="1.8" opacity=".5" /><circle cx="24" cy="20.5" r="2.7" opacity=".85" />

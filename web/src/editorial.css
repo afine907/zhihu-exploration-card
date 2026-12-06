@@ -112,8 +112,8 @@ body, .font-body, .font-label, .font-caption, .font-headline { font-family: Kans
 .editorial-face-open { display: flex; flex: 1; flex-direction: column; min-height: 0; width: 100%; text-align: left; padding: 0; border: 0; background: transparent; color: inherit; }
 .editorial-face-open:disabled { cursor: default; }
 .editorial-face-plain .editorial-face-open { justify-content: center; }
-.editorial-face-image { flex: 1; width: 100%; min-height: 0; overflow: hidden; display: grid; place-items: center; container-type: size; background: var(--cover-matte, #f6f6f6); }
-.editorial-face-image img { width: 100%; width: min(100cqw, calc(100cqh * var(--cover-ratio, 2))); height: 100%; height: 100cqh; display: block; object-fit: cover; object-position: 50% var(--cover-position, 58%); }
+.editorial-face-image { flex: 1; min-height: 0; overflow: hidden; background: #f6f6f6; }
+.editorial-face-image img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 50% 58%; }
 .editorial-face-title { flex: none; padding: 12px 18px 12px; }
 .editorial-face-title > p { margin: 0 0 7px; font-size: 10px; color: #056de8; }
 .editorial-face-title h2 { font-family: KanshanSerif, serif; font-size: clamp(20px, 1.9vw, 26px); font-weight: 500; text-wrap: balance; line-height: 1.4; letter-spacing: -.03em; margin: 13px 0 0; }
