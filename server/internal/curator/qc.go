@@ -22,7 +22,7 @@ var gradeRank = map[string]int{
 	string(domain.GradeVerified):    5,
 }
 
-var absoluteWords = []string{"一定", "必然", "绝对", "完全", "所有", "全部", "永远"}
+var absoluteWords = []string{"一定", "必然", "绝对", "所有", "全部", "永远"}
 
 var boundaryWords = []string{"并非", "但", "仍", "边界", "不确定", "取决于", "至少", "可能"}
 
@@ -194,13 +194,13 @@ func validateV2(d *cardDraft, nonZhihu, external int) []string {
 				issues = append(issues, "stage 标题重复")
 			}
 			seenTitle[title] = true
-			if n := runeLen(text); n < 45 || n > 100 {
-				issues = append(issues, fmt.Sprintf("stage[%d] 正文长度 %d 不在 45–100", i, n))
+			if n := runeLen(text); n < 45 || n > 120 {
+				issues = append(issues, fmt.Sprintf("stage[%d] 正文长度 %d 不在 45–120", i, n))
 			}
 			total += runeLen(text)
 		}
-		if total < 150 || total > 300 {
-			issues = append(issues, fmt.Sprintf("stages 总长 %d 不在 150–300", total))
+		if total < 150 || total > 360 {
+			issues = append(issues, fmt.Sprintf("stages 总长 %d 不在 150–360", total))
 		}
 		last := d.Stages[len(d.Stages)-1].Text
 		if !containsAny(last, boundaryWords) {
