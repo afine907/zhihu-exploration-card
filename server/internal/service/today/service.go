@@ -308,12 +308,13 @@ func (s *Svc) Draw(ctx context.Context, userID int64, idemKey string) (*View, er
 	}
 
 	// 有界重试：并发请求可能抢走同一张卡，冲突后换下一张（技术方案 3.4）。
-	// 重试上限为池容量，冲突后小幅抖动退避。
-	for attempt := 0; attempt < len(pool); attempt++ {
+	// 重试上限为池容量。顺序按用户和日期洗牌，在请求内只计算一次。
+	order := dealOrder(pool, userID, bizDate)
+	for attempt := 0; attempt < len(order); attempt++ {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		next, ok := deal(pool, drawn)
+		next, ok := dealSorted(order, drawn)
 		if !ok {
 			next = pool[0]
 		}

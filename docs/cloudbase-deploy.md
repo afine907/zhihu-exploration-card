@@ -1,7 +1,7 @@
-# 部署到腾讯云开发 CloudBase（已停用）
+# 部署到腾讯云开发 CloudBase（历史方案与踩坑记录）
 
-> **自 2026-12 起本项目只部署到阿里云 104 服务器**，见 [aliyun-deploy.md](aliyun-deploy.md)。
-> 本文与 `scripts/deploy_cloudbase.sh` 仅保留作历史参考，不再维护。
+> **当前标准流程见 [cloudbase-runbook.md](cloudbase-runbook.md)**，本文只保留历史演进与实测结论。
+> 阿里云 104 的部署见 [aliyun-deploy.md](aliyun-deploy.md)。
 
 本项目是「Go API + React 静态产物」的一体化应用，部署形态：**云托管（CloudBase Run）单容器 + 环境自带的托管 PostgreSQL**。
 
@@ -12,6 +12,25 @@
   `deploy/compose.yaml` 里的 `db` 服务**只用于本机开发**，不要搬到云上。
 
 > 云托管**仅支持上海地域**、**仅支持 amd64 镜像**、按量计费。代码部署时平台把镜像构建并推送到账号下 TCR 个人版。
+
+> ⚠️ **2026-12-06 实测结论（务必先读）**：
+> **微型规格（共享 CPU/内存）的托管 PostgreSQL 无法被云托管容器直连。**
+> 该规格既不提供外网 IPv4（需升标准规格），控制台也不展示任何内网地址；容器内实测
+> `10.1.43.147:6543`（Supavisor 连接池）、`30.106.77.8:50880`（直连端口）全部 TCP 超时，
+> 主机名也无法解析。它只对 CloudBase 自己的网关开放，供 SDK / HTTP API 使用。
+> 标准规格约 160 元/月起，演示场景不划算。
+>
+> **当前采用的外部库方案（已上线）**：Neon 免费版（`ap-southeast-1` 新加坡），
+> 通过环境变量 `DATABASE_URL` 直连（用 **unpooled** 端点，避免 PgBouncer 事务模式
+> 破坏 pgx 的预处理语句缓存）。连接串保存在 `deploy/.env.cloudbase`（已 gitignore），
+> 用 `neon env pull` 拉取到 `.env.local`。
+>
+> **跨境库必须放宽请求超时**：默认 `REQUEST_TIMEOUT=3s`，而首查（含 TLS + 冷启动）
+> 实测要 2~3 秒，会被直接掐断并返回 500。线上配置为：
+> `REQUEST_TIMEOUT=10s`、`PG_MAX_OPEN=8`、`PG_MAX_IDLE=2`、`PG_CONN_MAX_LIFE=5m`。
+>
+> 另外：**云托管默认拿不到容器 stdout**，排查启动失败时应临时开启 `STARTUP_DIAG=1`
+> 把错误经 HTTP 暴露出来，否则只能看到 `connection refused` 的探针信息。
 
 ---
 

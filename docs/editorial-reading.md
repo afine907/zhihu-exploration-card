@@ -28,7 +28,7 @@ go run ./cmd/api -storage sqlite -content-set illustrated -web ../web/dist -addr
 
 纯 HTTP 本机预览需设置 `COOKIE_SECURE=false`，Windows PowerShell 用 `$env:COOKIE_SECURE='false'`。打开 `http://127.0.0.1:8788`，选访客体验后抽卡。访客可以投票和评论；收藏沿用原项目的权限，需绑定知乎账号。OAuth 的配置方式仍见原项目文档。
 
-`CONTENT_SET=illustrated` 等价于 `-content-set illustrated`。默认内容集为 `legacy`。插画候选池收录 `NO.101–115` 和原演示卡 `NO.042–046`。发牌时从该用户可抽的卡片中等概率抽取，每个账号一天最多抽 10 张，上海时间 00:00 恢复额度。
+`CONTENT_SET=illustrated` 等价于 `-content-set illustrated`。默认内容集为 `legacy`。插画候选池收录 `NO.101–115` 和原演示卡 `NO.042–046`。发牌按用户和日期洗牌，跳过已抽或已读的卡。每个账号一天最多抽 10 张，上海时间 00:00 恢复额度。
 
 **已有日期的候选池不会被替换。** 开发验收使用新的内存测试库。后续日期未排新池时继续使用最近一组已发布的预设卡，未读卡可在以后再次抽到。自动生成卡片和内容待定。
 

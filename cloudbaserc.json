@@ -1,0 +1,7 @@
+{
+  "envId": "flying-locust-d6gfrebk282e111e0",
+  "$schema": "https://static.cloudbase.net/cli/cloudbaserc.schema.json",
+  "cloudrun": {
+    "name": "zhihu-exploration-card"
+  }
+}
