@@ -611,23 +611,18 @@
    全息层只在 .is-revealed（已切 2D）之后挂载，避开 preserve-3d 的回读问题。
    ========================================================================== */
 
-/* ---------- 1. 卡片随指针倾斜 ---------- */
+/* ---------- 1. 卡片随指针 / 手指移动 ---------- */
 /* 变量由 TodayPage 的 pointermove 直接写在卡台元素上（rAF 合并，不走 useState）。
-   静止时 --tx/--ty 为 0 → transform 为单位矩阵，不改变任何几何测量。 */
+   静止时 --tx/--ty 为 0 → transform 为单位矩阵，不改变任何几何测量。
+   触屏同样生效：按住拖动，横move 归我们、纵向仍可滚动（pan-y）。 */
 .card-tilt {
   transform: perspective(900px)
+    translate3d(calc(var(--tx, 0) * 10px), calc(var(--ty, 0) * 8px), 0)
     rotateX(calc(var(--ty, 0) * -7deg))
     rotateY(calc(var(--tx, 0) * 9deg));
   transition: transform 120ms ease-out;
   will-change: transform;
-}
-
-/* 触屏没有 hover，别让合成的倾斜跟手指打架 */
-@media (hover: none) {
-  .card-tilt {
-    transform: none;
-    transition: none;
-  }
+  touch-action: pan-y;
 }
 
 /* ---------- 2. 待机：牌堆一张一张往外递 ---------- */
@@ -683,18 +678,21 @@
   z-index: 1;
   border-radius: inherit;
   pointer-events: none;
-  animation: holo-in 340ms ease-out both;
+  /* 默认不亮：镭射是「灯光」，只有卡片跟着手/鼠标动的时候才有反射 */
+  opacity: 0;
+  transition: opacity 520ms ease-out;
+}
+
+/* 跟手期间瞬间点亮；停手 0.46s 后由 TodayPage 摘掉 is-lit，慢慢暗下去 */
+.is-lit .holo {
+  opacity: 1;
+  transition-duration: 90ms;
 }
 
 .holo > span {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-}
-
-@keyframes holo-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
 }
 
 /* 彩虹衍射带：细密的斜向条纹（10px 一个循环），靠 background-position
@@ -704,10 +702,13 @@
     #ff2d55 0 1.4px, #ff9f0a 1.4px 2.8px, #ffd60a 2.8px 4.2px,
     #34c759 4.2px 5.6px, #32ade6 5.6px 7px, #5e5ce6 7px 8.4px,
     #bf5af2 8.4px 9.8px, #ff2d55 9.8px 11.2px);
-  background-position: calc(var(--px) * -0.42px) calc(var(--py) * -0.42px);
+  background-position: calc(var(--px) * -0.85px) calc(var(--py) * -0.85px);
   mix-blend-mode: color-dodge;
-  opacity: .13;
+  opacity: .16;
   filter: saturate(1.25);
+  /* 只有指针附近才起彩虹：像一束光打在薄膜上，而不是给整张卡套滤镜 */
+  -webkit-mask-image: radial-gradient(68% 56% at calc(var(--px) * 1%) calc(var(--py) * 1%), #000 0%, transparent 74%);
+  mask-image: radial-gradient(68% 56% at calc(var(--px) * 1%) calc(var(--py) * 1%), #000 0%, transparent 74%);
 }
 
 /* 镜面高光：跟着指针走的径向光 */

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { api, ApiError } from '../api/client'
@@ -147,10 +147,15 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
     setAnchor({ x: r.x, y: r.y, w: r.width, h: r.height })
   }, [])
 
-  // ---------- 指针跟随：只写 CSS 变量，一次 React 重渲染都不触发 ----------
+  // ---------- 指针/手指跟随：只写 CSS 变量与 class，一次 React 重渲染都不触发 ----------
   const tiltRaf = useRef(0)
   const tiltRect = useRef<DOMRect | null>(null)
   const tiltNext = useRef({ tx: 0, ty: 0, px: 50, py: 50 })
+  // 「灯光」只在卡片被拖动时点亮：最后一次移动 0.46s 后自动熄灭
+  const lastMoveAt = useRef(0)
+  const litFrame = useRef(0)
+  const pressAt = useRef<{ x: number; y: number } | null>(null)
+  const draggedFar = useRef(false)
 
   const paintTilt = useCallback(() => {
     tiltRaf.current = 0
@@ -163,23 +168,67 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
     el.style.setProperty('--py', py.toFixed(2))
   }, [])
 
-  const onCardPointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
-    // 触屏与减弱动态下不跟手，避免和滚动、翻面抢同一个合成层
-    if (reduced || event.pointerType !== 'mouse') return
+  // 和 CSS 的 520ms 熄灭过渡配合：停手后逐帧检查，够静了就摘掉 is-lit
+  const fadeLight = useCallback(function loop() {
+    litFrame.current = 0
     const el = cardRef.current
     if (!el) return
+    if (performance.now() - lastMoveAt.current < 460) {
+      litFrame.current = requestAnimationFrame(loop)
+      return
+    }
+    el.classList.remove('is-lit')
+  }, [])
+
+  const markLit = useCallback(() => {
+    lastMoveAt.current = performance.now()
+    const el = cardRef.current
+    if (!el) return
+    el.classList.add('is-lit')
+    if (!litFrame.current) litFrame.current = requestAnimationFrame(fadeLight)
+  }, [fadeLight])
+
+  const onCardPointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    if (reduced) return
+    const el = cardRef.current
+    if (!el) return
+    if (pressAt.current) {
+      const dx = event.clientX - pressAt.current.x
+      const dy = event.clientY - pressAt.current.y
+      if (dx * dx + dy * dy > 196) draggedFar.current = true
+    }
     const rect = (tiltRect.current ??= el.getBoundingClientRect())
     const nx = (event.clientX - rect.left) / rect.width
     const ny = (event.clientY - rect.top) / rect.height
     const clamp = (v: number) => Math.max(-1, Math.min(1, v))
     tiltNext.current = { tx: clamp(nx * 2 - 1), ty: clamp(ny * 2 - 1), px: nx * 100, py: ny * 100 }
     if (!tiltRaf.current) tiltRaf.current = requestAnimationFrame(paintTilt)
-  }, [paintTilt, reduced])
+    markLit()
+  }, [markLit, paintTilt, reduced])
+
+  const onCardPointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    pressAt.current = { x: event.clientX, y: event.clientY }
+    draggedFar.current = false
+    if (event.pointerType === 'mouse' || reduced) return
+    // 触屏没有 hover：按下就先给一次灯，之后的方向靠 pointermove
+    tiltRect.current = cardRef.current?.getBoundingClientRect() ?? null
+    markLit()
+  }, [markLit, reduced])
 
   const onCardPointerLeave = useCallback(() => {
+    pressAt.current = null
     tiltNext.current = { tx: 0, ty: 0, px: 50, py: 50 }
     if (!tiltRaf.current) tiltRaf.current = requestAnimationFrame(paintTilt)
   }, [paintTilt])
+
+  // 拖动超过 14px 就不当成「轻触展开阅读」，避免看灯光时误进阅读页
+  const onCardClickCapture = useCallback((event: ReactMouseEvent<HTMLDivElement>) => {
+    if (!draggedFar.current) return
+    draggedFar.current = false
+    pressAt.current = null
+    event.preventDefault()
+    event.stopPropagation()
+  }, [])
 
   useEffect(() => {
     const forgetRect = () => { tiltRect.current = null }
@@ -187,6 +236,7 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
     return () => {
       window.removeEventListener('resize', forgetRect)
       cancelAnimationFrame(tiltRaf.current)
+      cancelAnimationFrame(litFrame.current)
     }
   }, [])
 
@@ -251,7 +301,11 @@ function TodayContent({ today, reduced, onExpand, reload }: ContentProps) {
             <div
               ref={cardRef}
               onPointerMove={onCardPointerMove}
+              onPointerDown={onCardPointerDown}
+              onPointerUp={onCardPointerLeave}
+              onPointerCancel={onCardPointerLeave}
               onPointerLeave={onCardPointerLeave}
+              onClickCapture={onCardClickCapture}
               className="relative flex aspect-[16/23] h-full max-h-[368px] w-auto max-w-full shrink-0 items-center justify-center lg:aspect-auto lg:h-[588px] lg:max-h-none lg:w-[420px]"
             >
               <AnimatePresence>

@@ -21,7 +21,12 @@ const ok = (message) => { results.push(`✓ ${message}`) }
 const bad = (message) => { results.push(`✗ ${message}`); process.exitCode = 1 }
 
 async function open(viewport, reducedMotion = 'no-preference') {
-  const context = await browser.newContext({ viewport, reducedMotion, baseURL: BASE })
+  const context = await browser.newContext({
+    viewport,
+    reducedMotion,
+    baseURL: BASE,
+    hasTouch: viewport.width < 600,
+  })
   await context.request.post('/api/v1/auth/guest', { data: { deviceId: `cinematic-${Date.now()}-${viewport.width}` } })
   const page = await context.newPage()
   const errors = []
@@ -131,22 +136,81 @@ try {
         opacity: style?.opacity ?? null,
         layers,
         flat: card ? getComputedStyle(card).transformStyle : null,
-        transform: card ? getComputedStyle(card).transform : null,
       }
     })
-    holo.opacity === '1' ? ok('全息层点亮') : bad(`全息层 opacity=${holo.opacity}`)
+    holo.opacity === '0' ? ok('揭晓后默认熄灯：静止时没有镭射') : bad(`静止态镭射 opacity=${holo.opacity}`)
     holo.layers.includes('color-dodge') ? ok(`全息层混合模式：${holo.layers.join(' / ')}`) : bad('全息层没有 color-dodge')
     holo.flat === 'flat' ? ok('揭晓后卡片切回 2D（transform-style: flat）') : bad(`transform-style=${holo.flat}`)
 
-    await page.mouse.move(180, 420)
-    await page.mouse.move(240, 520, { steps: 5 })
-    const px = await page.evaluate(() => document.querySelector('.today-card-stage')?.firstElementChild?.style.getPropertyValue('--px'))
-    px && px !== '50.00' ? ok(`全息高光跟随指针（--px=${px}）`) : bad(`全息高光没有跟随：--px=${px}`)
+    const box2 = await cardBox(page)
+    await page.mouse.move(box2.x + box2.width * 0.2, box2.y + box2.height * 0.25)
+    await page.mouse.move(box2.x + box2.width * 0.8, box2.y + box2.height * 0.75, { steps: 5 })
+    await page.waitForTimeout(160)
+    const lit = await page.evaluate(() => ({
+      on: document.querySelector('.today-card-stage')?.firstElementChild?.classList.contains('is-lit') ?? false,
+      opacity: getComputedStyle(document.querySelector('[data-testid="holo-overlay"]')).opacity,
+      px: document.querySelector('.today-card-stage')?.firstElementChild?.style.getPropertyValue('--px'),
+    }))
+    lit.on && lit.opacity === '1' ? ok('卡片跟手移动时镭射点亮') : bad(`跟手时未点亮：is-lit=${lit.on}, opacity=${lit.opacity}`)
+    lit.px && lit.px !== '50.00' ? ok(`镭射高光跟随指针（--px=${lit.px}）`) : bad(`镭射高光没有跟随：--px=${lit.px}`)
+    await page.screenshot({ path: path.join(output, '02-holo-on-move.png') })
+
+    await page.mouse.move(box2.x - 60, box2.y - 60)
+    await page.waitForTimeout(1100)
+    const dark = await page.evaluate(() => ({
+      on: document.querySelector('.today-card-stage')?.firstElementChild?.classList.contains('is-lit') ?? false,
+      opacity: getComputedStyle(document.querySelector('[data-testid="holo-overlay"]')).opacity,
+    }))
+    !dark.on && dark.opacity === '0' ? ok('停手约 0.5s 后镭射自动熄灭') : bad(`停手后仍亮：is-lit=${dark.on}, opacity=${dark.opacity}`)
     assert.deepEqual(errors, [])
     await context.close()
   }
 
-  // ---------- 4. 减弱动态：没有待机循环、没有全息 ----------
+  // ---------- 4. 手机：手指拖动卡片，同样有跟随与灯光 ----------
+  {
+    const { context, page, errors } = await open({ width: 390, height: 844 })
+    await page.getByRole('button', { name: /抽今日卡/ }).click()
+    await page.locator('[data-testid="holo-overlay"]').waitFor({ timeout: 4000 })
+    await page.waitForTimeout(500)
+
+    const box = await cardBox(page)
+    const client = await context.newCDPSession(page)
+    const cx = Math.round(box.x + box.width / 2)
+    const cy = Math.round(box.y + box.height / 2)
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy, id: 1 }] })
+    for (let i = 1; i <= 6; i++) {
+      await client.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: cx + i * 11, y: cy + i * 8, id: 1 }],
+      })
+      await page.waitForTimeout(16)
+    }
+    await page.waitForTimeout(160)
+
+    const touch = await page.evaluate(() => {
+      const stage = document.querySelector('.today-card-stage')?.firstElementChild
+      const tilt = document.querySelector('.card-tilt')
+      return {
+        tx: stage?.style.getPropertyValue('--tx') ?? '',
+        on: stage?.classList.contains('is-lit') ?? false,
+        transform: tilt ? getComputedStyle(tilt).transform : 'none',
+        opacity: getComputedStyle(document.querySelector('[data-testid="holo-overlay"]')).opacity,
+      }
+    })
+    touch.transform !== 'none' && touch.tx !== '0.000'
+      ? ok(`手指拖动卡片跟随（--tx=${touch.tx}）`)
+      : bad(`触屏没有跟随：--tx=${touch.tx}, transform=${touch.transform}`)
+    touch.on && touch.opacity === '1' ? ok('手指按在卡上时镭射点亮') : bad(`触屏灯光未点亮：is-lit=${touch.on}, opacity=${touch.opacity}`)
+    await page.screenshot({ path: path.join(output, '03-touch-holo.png') })
+
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await page.waitForTimeout(500)
+    new URL(page.url()).pathname === '/today' ? ok('拖动卡片不会误触进阅读页') : bad(`拖动后跳到了 ${new URL(page.url()).pathname}`)
+    assert.deepEqual(errors, [])
+    await context.close()
+  }
+
+  // ---------- 5. 减弱动态：没有待机循环、没有全息 ----------
   {
     const { context, page, errors } = await open({ width: 390, height: 844 }, 'reduce')
     const reduced = await page.evaluate(() => ({
