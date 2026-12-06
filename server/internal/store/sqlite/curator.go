@@ -148,12 +148,15 @@ func (r *Repo) InsertGeneratedCard(ctx context.Context, c store.GenCard) (int64,
 		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(card_no),0)+1 FROM cards`).Scan(&cardNo); err != nil {
 			return 0, err
 		}
+		if cardNo < store.MinGeneratedCardNo {
+			cardNo = store.MinGeneratedCardNo
+		}
 	}
 	res, err := tx.ExecContext(ctx, `
 		INSERT INTO cards (card_no, status, grade, discipline, sub_topic, title, summary, lead_text,
 		                   reading_minutes, verifier, verified_at, grade_rationale, source_count,
-		                   published_at, origin, run_id, content_hash)
-		VALUES (?,?,?,?,NULLIF(?,''),?,?,?,?,?,?,NULLIF(?,''),?,NULL,NULLIF(?,'manual'),NULLIF(?,0),NULLIF(?,''))`,
+		                   published_at, origin, priority, run_id, content_hash)
+		VALUES (?,?,?,?,NULLIF(?,''),?,?,?,?,?,?,NULLIF(?,''),?,NULL,NULLIF(?,'manual'),1,NULLIF(?,0),NULLIF(?,''))`,
 		cardNo, string(c.Status), string(c.Grade), c.Discipline, c.SubTopic, c.Title, c.Summary, c.Lead,
 		c.ReadingMinutes, c.Verifier, c.VerifiedAt.Format("2006-01-02"), c.Rationale, c.SourceCount,
 		c.Origin, c.RunID, c.ContentHash)
@@ -273,6 +276,33 @@ func (r *Repo) PublishPoolAt(ctx context.Context, bizDate string, at time.Time) 
 
 func (r *Repo) PoolCardIDs(ctx context.Context, bizDate string) ([]int64, error) {
 	rows, err := r.db.QueryContext(ctx, `SELECT card_id FROM daily_pool WHERE biz_date=? ORDER BY seq`, bizDate)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}
+
+func (r *Repo) PresetCandidateIDs(ctx context.Context, limit int) ([]int64, error) {
+	if limit <= 0 {
+		return nil, nil
+	}
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT c.id
+		  FROM cards c
+		  LEFT JOIN (SELECT card_id, MAX(biz_date) AS last_date FROM daily_pool GROUP BY card_id) p
+		    ON p.card_id = c.id
+		 WHERE c.priority = 0 AND c.status = ?
+		 ORDER BY COALESCE(p.last_date, '1970-01-01') ASC, c.card_no
+		 LIMIT ?`, string(domain.CardPublished), limit)
 	if err != nil {
 		return nil, err
 	}

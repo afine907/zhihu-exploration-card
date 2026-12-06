@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -189,11 +190,24 @@ func (r *Runner) Run(ctx context.Context) (*Result, error) {
 	}
 
 	res.Stage = "pool"
-	fresh := cardIDs
-	if len(fresh) > r.Cfg.PoolTarget {
-		fresh = fresh[:r.Cfg.PoolTarget]
+	// 预置卡（priority=0）先进池，其余名额交给本次 Agent 新鲜卡。
+	presets, perr := r.Store.PresetCandidateIDs(ctx, r.Cfg.PresetLimit)
+	if perr != nil {
+		r.logf("preset candidates: %v", perr)
 	}
-	poolIDs := append([]int64(nil), fresh...)
+	if len(presets) > r.Cfg.PoolTarget {
+		presets = presets[:r.Cfg.PoolTarget]
+	}
+	freshSlots := r.Cfg.PoolTarget - len(presets)
+	if freshSlots < 0 {
+		freshSlots = 0
+	}
+	fresh := cardIDs
+	if len(fresh) > freshSlots {
+		fresh = fresh[:freshSlots]
+	}
+	poolIDs := append([]int64(nil), presets...)
+	poolIDs = append(poolIDs, fresh...)
 	recycled := 0
 	if len(poolIDs) < r.Cfg.PoolTarget && r.Cfg.RecycleMax > 0 {
 		need := r.Cfg.PoolTarget - len(poolIDs)
@@ -291,7 +305,8 @@ func (r *Runner) writeOne(ctx context.Context, t topic) drafted {
 			d.issues = []string{err.Error()}
 			return d
 		}
-		draft, err := r.Gen.Generate(ctx, GenerateRequest{Topic: t.Query, Evidence: t.Evidence})
+		issue := strings.ReplaceAll(r.Cfg.TargetDate, "-", ".")
+		draft, err := r.Gen.Generate(ctx, GenerateRequest{Topic: t.Query, Issue: issue, Evidence: t.Evidence})
 		if err != nil {
 			lastIssues = []string{err.Error()}
 			continue

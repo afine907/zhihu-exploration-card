@@ -15,6 +15,7 @@ type Config struct {
 	Storage      string
 	PoolTarget   int
 	PoolMin      int
+	PresetLimit  int
 	Generate     int
 	Writers      int
 	CooldownDays int
@@ -47,11 +48,12 @@ func DefaultConfig() Config {
 		Storage:      envStr("CURATOR_STORAGE", envStr("STORAGE", "postgres")),
 		PoolTarget:   envInt("CURATOR_TARGET", 20),
 		PoolMin:      envInt("CURATOR_MIN", 8),
+		PresetLimit:  envInt("CURATOR_PRESET_LIMIT", 5),
 		Generate:     envInt("CURATOR_GENERATE", 25),
 		Writers:      envInt("CURATOR_WRITERS", 3),
 		CooldownDays: envInt("CURATOR_COOLDOWN_DAYS", 45),
 		RecycleMax:   envInt("CURATOR_RECYCLE_MAX", 6),
-		Global:       envBool("CURATOR_GLOBAL", false),
+		Global:       envBool("CURATOR_GLOBAL", true),
 		Sample:       envFloat("CURATOR_SAMPLE", 0.2),
 		Deadline:     envStr("CURATOR_DEADLINE", "23:30"),
 		DataDir:      envStr("CURATOR_DATA_DIR", "data/runs"),

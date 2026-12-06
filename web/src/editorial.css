@@ -397,3 +397,96 @@ html[lang=en] .today-editorial-title { font-family: KanshanDisplay, Georgia, ser
 }
 @media (min-width: 1024px) { .stardust-celebration { clip-path: inset(0 0 0 240px); } }
 @media (prefers-reduced-motion: reduce) { .stardust-celebration, .editorial-face-glass.is-stardust-reveal::after, .card-3d.is-drawing .card-face-back::after, .card-3d.is-drawing .card-spin-cover::after { display: none; } }
+
+/* ---- 文字版知识小刊：无封面时的杂志式卡面与三幕正文 ---- */
+.editorial-face-text {
+  background:
+    radial-gradient(120% 80% at 82% 0%, #2c5f8f66 0%, transparent 58%),
+    linear-gradient(158deg, #0d1f35 0%, #173753 52%, #0a1728 100%);
+}
+.editorial-face-text .editorial-face-image { display: none; }
+.editorial-face-text-cover {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 9px;
+  padding: 10px 20px 2px;
+}
+.editorial-face-kicker {
+  margin: 0;
+  font-size: 9px;
+  letter-spacing: .14em;
+  color: #9fc4e6;
+  text-transform: uppercase;
+}
+.editorial-face-text-cover h2 {
+  margin: 0;
+  font-family: KanshanSerif, serif;
+  font-weight: 500;
+  font-size: clamp(22px, 2.2vw, 31px);
+  line-height: 1.42;
+  letter-spacing: -.02em;
+  white-space: pre-line;
+  text-wrap: balance;
+  color: #f7fbff;
+  text-shadow: 0 2px 14px #050d1a;
+}
+.editorial-face-hook {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.75;
+  color: #c9dceecc;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.editorial-face-issue {
+  position: absolute;
+  right: 16px;
+  bottom: 8px;
+  font-size: 9px;
+  letter-spacing: .12em;
+  color: #ffffff52;
+}
+.editorial-stage {
+  max-width: 720px;
+  margin: 40px auto !important;
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+.editorial-stage-index {
+  font-size: 11px;
+  letter-spacing: .12em;
+  color: #056de8;
+  padding-top: 8px;
+  border-top: 1px solid #121212;
+}
+.editorial-stage h3 {
+  margin: 0 0 12px;
+  font-family: var(--serif);
+  font-size: clamp(22px, 2.4vw, 28px);
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: -.02em;
+}
+.editorial-stage p {
+  margin: 0;
+  font-size: 18px;
+  line-height: 2;
+  color: #444;
+}
+@media (max-width: 1024px) {
+  .editorial-face-text-cover { padding: 6px 16px 0; gap: 7px; }
+  .editorial-face-text-cover h2 { font-size: clamp(20px, 5.8vw, 26px); }
+  .editorial-face-hook { font-size: 9px; -webkit-line-clamp: 2; }
+  .editorial-stage { grid-template-columns: 34px 1fr; gap: 10px; margin: 28px auto !important; }
+  .editorial-stage h3 { font-size: 21px; }
+  .editorial-stage p { font-size: 16px; }
+}

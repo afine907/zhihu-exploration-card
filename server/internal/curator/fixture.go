@@ -60,6 +60,15 @@ func (f fixtureSource) SearchGlobal(ctx context.Context, query string, count int
 	}}, nil
 }
 
+func (f fixtureSource) QuestionAnswers(ctx context.Context, questionURL string, limit int) ([]zhihucli.Item, error) {
+	return []zhihucli.Item{{
+		Title:       "回答摘要",
+		URL:         questionURL + "/answer/fixture",
+		Author:      "答主丙",
+		ContentText: "补充一份回答摘要，用于 fixture 验证问答检索路径。",
+	}}, nil
+}
+
 func (fixtureSource) Quota(ctx context.Context) ([]zhihucli.Quota, error) {
 	return []zhihucli.Quota{{APIID: "zhihu_search", Remaining: 1000}}, nil
 }
@@ -75,26 +84,41 @@ func (fixtureGenerator) Generate(ctx context.Context, req GenerateRequest) (card
 	if runeLen(title) < 6 {
 		title = title + "：一个待解释的现象"
 	}
+	issue := req.Issue
+	if issue == "" {
+		issue = "2026.12.09"
+	}
 	var d cardDraft
 	d.Title = title
-	d.ShortTitle = clip(req.Topic, 12)
+	d.ShortTitle = "先把问题\n放进场景"
+	d.Eyebrow = "卡思知识小刊 · " + issue
+	d.Issue = issue
+	d.Hook = clip("同样一个现象，换一个条件就会得到不同的结果。先别急着记结论，把场景拆开看。", 58)
 	d.Discipline = "认知科学"
 	d.SubTopic = "机制与证据"
 	d.Grade = "consensus"
 	d.GradeRationale = "多份社区来源方向一致，但缺少独立实验复核，因此标为共识而非实证。"
-	d.Summary = clip("围绕「"+req.Topic+"」的多份回答指向同一机制，但适用边界仍需谨慎。", 100)
-	d.ReadingMinutes = 3
-	d.Lead = clip("这个问题在知乎上被反复讨论，但多数回答停在结论，没有解释机制。本文把几份高赞回答里的证据拆开来看。", 120)
-	d.Mechanism.Title = "核心机制：证据如何支持结论"
-	d.Mechanism.Body = "回答中的实验与观察来自不同场景，方向一致但样本有限；把机制拆成可检验的步骤后，结论的适用范围就清楚了。"
-	d.Conclusions = []conclusionDraft{
-		{Grade: "consensus", Text: "多份独立来源指向同一机制。"},
-		{Grade: "contested", Text: "机制在不同场景下的强度仍有分歧。"},
+	d.Summary = clip("围绕「"+req.Topic+"」的多份讨论指向同一机制，但适用边界仍需谨慎。", 48)
+	d.ReadingMinutes = 2
+	d.Stages = []stageDraft{
+		{Title: "先把问题放进场景", Text: "先把这个现象放回具体场景：同样的问题在不同条件下会得到不同结果，单看结论很容易忽略前提，也容易把偶然当成规律。"},
+		{Title: "机制发生在哪一步", Text: "机制通常发生在两三个环节之间：输入条件改变，中间过程随之变化，最后才表现为我们看到的差异，而不是单一原因直接决定结果。"},
+		{Title: "边界比结论更重要", Text: "但这套解释仍有边界：样本、测量方式与适用场景都会影响结论，换成另一个群体时结果可能不同，需要重新复核。"},
 	}
-	d.Poll.Question = "读前先猜：这类结论最需要补充什么证据？"
-	d.Poll.Options = []string{"更大样本的重复实验", "更多个人经验", "更长的论证"}
-	d.Poll.CorrectIndex = 0
-	d.Poll.ResultBody = "重复实验与可检验的机制，比更多的个人叙述更能推进结论。"
+	d.Takeaway = "真正值得记住的不是结论本身，而是它成立的条件。"
+	d.PrePoll = reflectionDraft{
+		Question:     title,
+		Options:      []string{"更大样本的重复实验", "更多个人经验", "更长的论证"},
+		CorrectIndex: 0,
+		ResultBody:   "重复实验与可检验的机制，比更多的个人叙述更能推进结论。",
+	}
+	d.PostPoll = reflectionDraft{
+		Question:     "换一个群体后，最该先检查什么？",
+		Options:      []string{"结论是否仍然成立", "作者是否更有名", "文字是否更长"},
+		CorrectIndex: 0,
+		Explanation:  "适用边界变了，先复核结论是否仍然成立，再谈推广。",
+	}
+	d.ImageNote = "本文为文字版，无插图；机制为文字演绎，具体边界见正文。"
 	d.SourceIDs = []int64{req.Evidence[0].ID, req.Evidence[1].ID}
 	return d, nil
 }

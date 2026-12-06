@@ -13,12 +13,14 @@ type Source interface {
 	Hot(ctx context.Context, limit int) ([]zhihucli.Item, error)
 	SearchZhihu(ctx context.Context, query string, count int) ([]zhihucli.Item, error)
 	SearchGlobal(ctx context.Context, query string, count int) ([]zhihucli.Item, error)
+	QuestionAnswers(ctx context.Context, questionURL string, limit int) ([]zhihucli.Item, error)
 	Quota(ctx context.Context) ([]zhihucli.Quota, error)
 }
 
 // GenerateRequest 一次写作请求。证据已由采集阶段固定，Writer 只选不搜。
 type GenerateRequest struct {
 	Topic    string
+	Issue    string
 	Evidence []store.Evidence
 }
 
@@ -41,6 +43,21 @@ type pollDraft struct {
 	ResultBody   string   `json:"resultBody"`
 }
 
+// stageDraft 三幕之一：标题 + 45–100 字正文。
+type stageDraft struct {
+	Title string `json:"title"`
+	Text  string `json:"text"`
+}
+
+// reflectionDraft v2 的两道三选一；pre 用 resultBody，post 用 explanation。
+type reflectionDraft struct {
+	Question     string   `json:"question"`
+	Options      []string `json:"options"`
+	CorrectIndex int      `json:"correctIndex"`
+	ResultBody   string   `json:"resultBody,omitempty"`
+	Explanation  string   `json:"explanation,omitempty"`
+}
+
 // cardDraft 是 Agent 输出的语义字段；block 与引用由服务端生成。
 type cardDraft struct {
 	Title          string `json:"title"`
@@ -60,6 +77,16 @@ type cardDraft struct {
 	Poll        pollDraft         `json:"poll"`
 	SourceIDs   []int64           `json:"sourceIds"`
 	SourceURLs  []string          `json:"sourceUrls,omitempty"`
+
+	// v2：文字版三幕小刊
+	Eyebrow   string          `json:"eyebrow,omitempty"`
+	Issue     string          `json:"issue,omitempty"`
+	Hook      string          `json:"hook,omitempty"`
+	Stages    []stageDraft    `json:"stages,omitempty"`
+	Takeaway  string          `json:"takeaway,omitempty"`
+	PrePoll   reflectionDraft `json:"prePoll,omitempty"`
+	PostPoll  reflectionDraft `json:"postPoll,omitempty"`
+	ImageNote string          `json:"imageNote,omitempty"`
 }
 
 // topic 一个候选议题及其证据。

@@ -105,10 +105,12 @@ CREATE TABLE IF NOT EXISTS cards (
   source_count INTEGER NOT NULL DEFAULT 0,
   published_at TEXT,
   origin TEXT NOT NULL DEFAULT 'manual',
+  priority INTEGER NOT NULL DEFAULT 0,
   run_id INTEGER,
   content_hash TEXT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uk_cards_card_no ON cards(card_no);
+CREATE INDEX IF NOT EXISTS idx_cards_priority_status ON cards(priority, status);
 CREATE UNIQUE INDEX IF NOT EXISTS uk_cards_content_hash ON cards(content_hash) WHERE content_hash IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_cards_published_at ON cards(published_at);
 
@@ -274,10 +276,10 @@ type SeedCard = store.SeedCard
 
 func (r *Repo) SeedCard(c SeedCard) (int64, error) {
 	res, err := r.db.Exec(`INSERT INTO cards
-		(card_no,status,grade,discipline,title,summary,lead_text,reading_minutes,verifier,verified_at,source_count,published_at)
-		VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+		(card_no,status,grade,discipline,title,summary,lead_text,reading_minutes,verifier,verified_at,source_count,published_at,origin,priority)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		c.CardNo, string(c.Status), string(c.Grade), c.Discipline, c.Title, c.Summary, "导语",
-		c.ReadingMinutes, c.Verifier, "2026-12-02", c.SourceCount, "2026-12-02T00:00:00Z")
+		c.ReadingMinutes, c.Verifier, "2026-12-02", c.SourceCount, "2026-12-02T00:00:00Z", "seed", 0)
 	if err != nil {
 		return 0, err
 	}

@@ -7,6 +7,9 @@ import (
 	"github.com/afine907/zhihu-exploration-card/server/internal/domain"
 )
 
+// MinGeneratedCardNo 生成卡号下限：避开 #10 的旧预置卡清理区间（39–61）。
+const MinGeneratedCardNo int32 = 116
+
 // CuratorStore 是内容生产流水线（cmd/curator）的写入端口。
 //
 // 刻意与面向 API 的 Repo 分开：生产服务只依赖这组方法，
@@ -37,6 +40,8 @@ type CuratorStore interface {
 	ReplaceDailyPool(ctx context.Context, bizDate string, freshIDs, cardIDs []int64, force bool) (int, error)
 	PublishPoolAt(ctx context.Context, bizDate string, at time.Time) (int, error)
 	PoolCardIDs(ctx context.Context, bizDate string) ([]int64, error)
+	// PresetCandidateIDs 返回 priority=0 的预置卡，按「最久未入池」轮转。
+	PresetCandidateIDs(ctx context.Context, limit int) ([]int64, error)
 	RecycleCandidateIDs(ctx context.Context, targetDate time.Time, cooldownDays, limit int) ([]int64, error)
 }
 

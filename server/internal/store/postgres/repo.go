@@ -251,6 +251,12 @@ CREATE INDEX IF NOT EXISTS idx_cards_published_at ON cards(published_at);
 DROP INDEX IF EXISTS uk_daily_pool_card;
 CREATE UNIQUE INDEX IF NOT EXISTS uk_daily_pool_date_card ON daily_pool(biz_date, card_id);
 CREATE INDEX IF NOT EXISTS idx_daily_pool_card_date ON daily_pool(card_id, biz_date DESC);
+`}, {version: "20261207_priority", sql: `
+-- 预置卡 priority=0 先发，Agent 卡 priority=1 后发。
+ALTER TABLE cards ADD COLUMN IF NOT EXISTS priority SMALLINT NOT NULL DEFAULT 0;
+UPDATE cards SET priority=1 WHERE origin='agent';
+UPDATE cards SET origin='seed' WHERE card_no BETWEEN 101 AND 115 AND origin='manual';
+CREATE INDEX IF NOT EXISTS idx_cards_priority_status ON cards(priority, status);
 `}}
 
 // schema 与 SQLite DDL 同构，只做方言替换：
@@ -313,11 +319,13 @@ CREATE TABLE IF NOT EXISTS cards (
   source_count     SMALLINT NOT NULL DEFAULT 0,
   published_at     TIMESTAMPTZ,
   origin           TEXT NOT NULL DEFAULT 'manual',
+  priority         SMALLINT NOT NULL DEFAULT 0,
   run_id           BIGINT,
   content_hash     TEXT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uk_cards_card_no ON cards(card_no);
 CREATE INDEX IF NOT EXISTS idx_cards_status_grade ON cards(status, grade);
+CREATE INDEX IF NOT EXISTS idx_cards_priority_status ON cards(priority, status);
 CREATE UNIQUE INDEX IF NOT EXISTS uk_cards_content_hash ON cards(content_hash) WHERE content_hash IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_cards_published_at ON cards(published_at);
 

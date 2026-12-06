@@ -140,9 +140,10 @@ type Draw struct {
 
 // PoolEntry 当日候选池的一项。
 type PoolEntry struct {
-	BizDate string
-	Seq     int16
-	CardID  int64
+	BizDate  string
+	Seq      int16
+	CardID   int64
+	Priority int16
 }
 
 // Poll 投票记录，每人每题一次。

@@ -133,7 +133,7 @@ func (r *Repo) PublishPool(ctx context.Context, bizDate string) (int, error) {
 // DailyPool 只返回池内「已发布」的卡（撤稿自动跳过，见技术方案 5.4）。
 func (r *Repo) DailyPool(ctx context.Context, bizDate string) ([]domain.PoolEntry, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT p.biz_date, p.seq, p.card_id
+		SELECT p.biz_date, p.seq, p.card_id, c.priority
 		  FROM daily_pool p
 		  JOIN cards c ON c.id = p.card_id AND c.status = ?
 		 WHERE p.biz_date = (SELECT MAX(biz_date) FROM daily_pool WHERE biz_date <= ?)
@@ -145,7 +145,7 @@ func (r *Repo) DailyPool(ctx context.Context, bizDate string) ([]domain.PoolEntr
 	var out []domain.PoolEntry
 	for rows.Next() {
 		var e domain.PoolEntry
-		if err := rows.Scan(&e.BizDate, &e.Seq, &e.CardID); err != nil {
+		if err := rows.Scan(&e.BizDate, &e.Seq, &e.CardID, &e.Priority); err != nil {
 			return nil, err
 		}
 		out = append(out, e)

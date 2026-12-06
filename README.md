@@ -173,10 +173,11 @@ CURATOR_MIN=1 go run ./cmd/curator run \
 |---|---|---|
 | `CURATOR_STORAGE` / `STORAGE` | `postgres` | 存储后端 |
 | `CURATOR_TARGET` | `20` | 目标池容量 |
+| `CURATOR_PRESET_LIMIT` | `5` | 每日池内预置卡（priority=0）上限，其余给 Agent 卡 |
 | `CURATOR_MIN` | `8` | 低于此值不写池，沿用上一期 |
 | `CURATOR_GENERATE` | `25` | 生成候选数（吸收 QC 失败） |
 | `CURATOR_WRITERS` | `3` | 并发生成数 |
-| `CURATOR_GLOBAL` | `off` | 是否为每个议题额外检索全网来源 |
+| `CURATOR_GLOBAL` | `on` | 是否为每个议题额外检索全网来源 |
 | `CURATOR_SAMPLE` | `0.2` | 发布后抽检比例，写 `data/runs/<date>/review.json` |
 | `CURATOR_COOLDOWN_DAYS` / `CURATOR_RECYCLE_MAX` | `45` / `6` | 复用卡冷却与上限 |
 | `ZHIHU_CLI_BIN` | `zhihu-cli` | 知乎官方 CLI 绝对路径 |
@@ -184,6 +185,9 @@ CURATOR_MIN=1 go run ./cmd/curator run \
 | `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` | OpenAI 兼容 / 空 / `gpt-4o-mini` | 模型网关 |
 
 定时任务样例见 `deploy/curator.cron`，环境变量样例见 `deploy/curator.env.example`。
+
+**发牌顺序**：预置卡 `priority=0` 整组先于 Agent 卡 `priority=1`；同优先级内仍按
+`(userID, bizDate)` 确定性洗牌。池默认 5 张预置 + 15 张 Agent，读完预置卡自然进入 Agent 卡。
 
 **配额自适应**：采集前会调用 `zhihu quota`，按 `zhihu_search` 当日剩余额度收缩议题数。
 实测该账号额度为 `zhihu_search=10`、`global_search=10`、`hot_list=2`，所以单日最多约 10 张新鲜卡；

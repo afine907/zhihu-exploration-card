@@ -65,6 +65,11 @@ func (c *Client) SearchGlobal(ctx context.Context, query string, count int) ([]I
 	return c.items(ctx, "search", "global", "--query", query, "--count", strconv.Itoa(count))
 }
 
+// QuestionAnswers 返回问题下的回答摘要。
+func (c *Client) QuestionAnswers(ctx context.Context, questionURL string, limit int) ([]Item, error) {
+	return c.items(ctx, "question", "answers", "--question-url", questionURL, "--limit", strconv.Itoa(limit))
+}
+
 // Quota 返回各 API 的剩余额度；只关心调用成功与否时可直接忽略 map。
 func (c *Client) Quota(ctx context.Context) ([]Quota, error) {
 	raw, err := c.run(ctx, "quota")

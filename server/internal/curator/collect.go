@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/afine907/zhihu-exploration-card/server/internal/store"
+	"github.com/afine907/zhihu-exploration-card/server/internal/zhihucli"
 )
 
 var errNoQuota = errors.New("zhihu search quota exhausted")
@@ -28,7 +29,7 @@ var fallbackQueries = []string{
 // gather 只采集、不写库：读取额度 → 热榜 → 每个议题检索。
 // 供 run 的在线模式与 collect 导出模式共用。
 func (r *Runner) gather(ctx context.Context) ([]topic, int, error) {
-	zhihuLeft, globalLeft := -1, -1
+	zhihuLeft, globalLeft, questionLeft := -1, -1, -1
 	if quota, err := r.Source.Quota(ctx); err == nil {
 		for _, q := range quota {
 			switch q.APIID {
@@ -36,6 +37,8 @@ func (r *Runner) gather(ctx context.Context) ([]topic, int, error) {
 				zhihuLeft = int(q.Remaining)
 			case "global_search":
 				globalLeft = int(q.Remaining)
+			case "question_discovery":
+				questionLeft = int(q.Remaining)
 			}
 		}
 	} else {
@@ -94,6 +97,19 @@ func (r *Runner) gather(ctx context.Context) ([]topic, int, error) {
 		if err != nil {
 			r.logf("collect: search zhihu %q failed: %v", q, err)
 			continue
+		}
+		if questionLeft != 0 {
+			if qurl := firstQuestionURL(items); qurl != "" {
+				if answers, aerr := r.Source.QuestionAnswers(ctx, qurl, 5); aerr == nil {
+					items = append(items, answers...)
+					quotaCalls++
+					if questionLeft > 0 {
+						questionLeft--
+					}
+				} else {
+					r.logf("collect: question answers %q failed: %v", qurl, aerr)
+				}
+			}
 		}
 		if r.Cfg.Global && globalLeft != 0 {
 			if global, gerr := r.Source.SearchGlobal(ctx, q, 5); gerr == nil {
@@ -185,6 +201,15 @@ func (r *Runner) persistEvidence(ctx context.Context, runID int64, topics []topi
 		}
 	}
 	return nil
+}
+
+func firstQuestionURL(items []zhihucli.Item) string {
+	for _, it := range items {
+		if strings.Contains(it.URL, "/question/") {
+			return it.URL
+		}
+	}
+	return ""
 }
 
 func urlHash(u string) string {

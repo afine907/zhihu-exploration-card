@@ -48,7 +48,6 @@ func TestValidateDraftRules(t *testing.T) {
 	t.Run("grade capped without external source", func(t *testing.T) {
 		d := validDraft(t)
 		d.Grade = "verified"
-		d.Conclusions = []conclusionDraft{{Grade: "consensus", Text: "多份来源支持这一结论"}, {Grade: "consensus", Text: "机制在多数场景成立"}}
 		issues := validateDraft(&d, ev)
 		if len(issues) != 0 {
 			t.Fatalf("unexpected issues: %v", issues)
@@ -66,18 +65,19 @@ func TestValidateDraftRules(t *testing.T) {
 		}
 	})
 
-	t.Run("conclusion stronger than card", func(t *testing.T) {
+	t.Run("stage boundary missing", func(t *testing.T) {
 		d := validDraft(t)
-		d.Grade = "contested"
-		d.Conclusions = []conclusionDraft{{Grade: "verified", Text: "多份来源支持强结论"}, {Grade: "verified", Text: "机制在多数场景成立"}}
+		d.Stages[2].Text = "这一段的长度需要在四十五到一百字之间，但这里故意不写任何表示边界或者不确定性的词语，看看规则会不会把它拦下来，同时保证长度足够触发检查而不是只触发长度规则。"
+		// 去掉边界词后再检查
+		d.Stages[2].Text = strings.NewReplacer("但", "", "仍", "", "可能", "", "边界", "", "不确定", "", "取决于", "", "至少", "", "并非", "").Replace(d.Stages[2].Text)
 		if issues := validateDraft(&d, ev); len(issues) == 0 {
-			t.Fatal("want grade consistency issue")
+			t.Fatal("want boundary issue")
 		}
 	})
 
 	t.Run("html rejected", func(t *testing.T) {
 		d := validDraft(t)
-		d.Lead = "正常的导语" + strings.Repeat("这是填充", 8) + "<script>alert(1)</script>"
+		d.Stages[0].Text = d.Stages[0].Text + "<script>alert(1)</script>"
 		if issues := validateDraft(&d, ev); len(issues) == 0 {
 			t.Fatal("want html issue")
 		}
@@ -85,7 +85,7 @@ func TestValidateDraftRules(t *testing.T) {
 
 	t.Run("poll options", func(t *testing.T) {
 		d := validDraft(t)
-		d.Poll.Options = []string{"A", "A", "B"}
+		d.PrePoll.Options = []string{"A", "A", "B"}
 		if issues := validateDraft(&d, ev); len(issues) == 0 {
 			t.Fatal("want poll issue")
 		}

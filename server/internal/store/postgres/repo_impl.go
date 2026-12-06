@@ -126,7 +126,7 @@ func (r *Repo) PublishPool(ctx context.Context, bizDate string) (int, error) {
 
 func (r *Repo) DailyPool(ctx context.Context, bizDate string) ([]domain.PoolEntry, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT p.biz_date::text, p.seq, p.card_id
+		SELECT p.biz_date::text, p.seq, p.card_id, c.priority
 		  FROM daily_pool p
 		  JOIN cards c ON c.id = p.card_id AND c.status = $1
 		 WHERE p.biz_date = (SELECT MAX(biz_date) FROM daily_pool WHERE biz_date <= $2::date)
@@ -138,7 +138,7 @@ func (r *Repo) DailyPool(ctx context.Context, bizDate string) ([]domain.PoolEntr
 	var out []domain.PoolEntry
 	for rows.Next() {
 		var e domain.PoolEntry
-		if err := rows.Scan(&e.BizDate, &e.Seq, &e.CardID); err != nil {
+		if err := rows.Scan(&e.BizDate, &e.Seq, &e.CardID, &e.Priority); err != nil {
 			return nil, err
 		}
 		out = append(out, e)

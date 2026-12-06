@@ -3,9 +3,11 @@ package curator
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/afine907/zhihu-exploration-card/server/internal/domain"
 	"github.com/afine907/zhihu-exploration-card/server/internal/store"
 	sqlitestore "github.com/afine907/zhihu-exploration-card/server/internal/store/sqlite"
 )
@@ -172,5 +174,83 @@ func TestInsertGeneratedCardDeduplicatesContent(t *testing.T) {
 	}
 	if _, err := repo.InsertGeneratedCard(ctx, card); !errors.Is(err, store.ErrDuplicateContent) {
 		t.Fatalf("second insert err=%v want ErrDuplicateContent", err)
+	}
+}
+
+func TestToGenCardV2BlockSequence(t *testing.T) {
+	d := validDraft(t)
+	ev := evidenceMap([]store.Evidence{
+		{ID: 1, Title: "回答一", URL: "https://www.zhihu.com/question/1/answer/1", Author: "甲"},
+		{ID: 2, Title: "论文", URL: "https://example.org/paper/1", Author: "乙"},
+	})
+	if issues := validateDraft(&d, ev); len(issues) != 0 {
+		t.Fatalf("fixture draft invalid: %v", issues)
+	}
+	card := toGenCard(&d, ev, 1, time.Date(2026, 12, 9, 0, 0, 0, 0, shanghai()))
+	want := []string{"editorial", "inline_poll", "story_stage", "story_stage", "story_stage", "conclusion", "inline_poll"}
+	if len(card.Blocks) != len(want) {
+		t.Fatalf("blocks=%d want %d: %+v", len(card.Blocks), len(want), card.Blocks)
+	}
+	for i, b := range card.Blocks {
+		if b.Type != want[i] {
+			t.Fatalf("block[%d]=%s want %s", i, b.Type, want[i])
+		}
+	}
+	if card.Verifier != "卡思" || card.SourceCount != 2 {
+		t.Fatalf("verifier=%s sourceCount=%d", card.Verifier, card.SourceCount)
+	}
+	if !strings.Contains(string(card.Blocks[0].Payload), "shortTitle") {
+		t.Fatalf("editorial payload missing shortTitle: %s", card.Blocks[0].Payload)
+	}
+}
+
+func TestRunPoolsPresetsFirst(t *testing.T) {
+	ctx := context.Background()
+	repo, err := sqlitestore.NewInMemory()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+
+	for i := 0; i < 5; i++ {
+		if _, err := repo.SeedCard(store.SeedCard{
+			CardNo: int32(101 + i), Status: domain.CardPublished, Grade: domain.GradeVerified,
+			Discipline: "测试", Title: "预置卡", Summary: "预置卡摘要", ReadingMinutes: 2,
+			Verifier: "seed", SourceCount: 2,
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cfg := testConfig(t)
+	cfg.PresetLimit = 5
+	res, err := testRunner(t, repo, cfg).Run(ctx)
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if res.Pooled != 20 {
+		t.Fatalf("pooled=%d want 20", res.Pooled)
+	}
+	pool, err := repo.DailyPool(ctx, cfg.TargetDate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pool) != 20 {
+		t.Fatalf("pool=%d want 20", len(pool))
+	}
+	for i, e := range pool {
+		want := int16(0)
+		if i >= 5 {
+			want = 1
+		}
+		if e.Priority != want {
+			t.Fatalf("pool[%d] priority=%d want %d", i, e.Priority, want)
+		}
+	}
+	var minNo int32
+	if err := repo.DB().QueryRowContext(ctx, `SELECT MIN(card_no) FROM cards WHERE priority=1`).Scan(&minNo); err != nil {
+		t.Fatal(err)
+	}
+	if minNo < store.MinGeneratedCardNo {
+		t.Fatalf("agent card_no=%d below floor %d", minNo, store.MinGeneratedCardNo)
 	}
 }

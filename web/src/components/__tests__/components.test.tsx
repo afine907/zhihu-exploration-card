@@ -95,3 +95,46 @@ describe('Card3DScene 翻转状态', () => {
     expect(screen.getByText('轻触或点击下方按钮翻开')).toBeInTheDocument()
   })
 })
+
+import { CardFace } from '../ExplorationCard'
+import type { DrawnCard } from '../../api/types'
+
+describe('CardFace 文字封面', () => {
+  const card: DrawnCard = {
+    cardNo: 116,
+    cardNoLabel: 'NO. 116',
+    drawSeq: 1,
+    drawnAt: '2026-12-09T00:00:00+08:00',
+    grade: 'consensus',
+    gradeLabel: '共识',
+    discipline: '生存物理',
+    title: '深海鱼为什么不会被水压压扁？',
+    summary: '关键是压力差，而不只是外界压力的绝对值。',
+    readingMinutes: 2,
+    verifier: '卡思',
+    verifiedAt: '2026-12-09',
+    sourceCount: 2,
+    isCollected: false,
+    isWithdrawn: false,
+    progressMaxPct: 0,
+    completed: false,
+    editorial: {
+      shortTitle: '深海之下，\n柔软的生存术',
+      eyebrow: '卡思知识小刊 · 2026.12.09',
+      cover: '',
+      coverAlt: '',
+      issue: '2026.12.09',
+      imageNote: '本文为文字版，无插图。',
+      hook: '三千米深处，连瓶子都被压瘪了。',
+    },
+  }
+
+  it('无封面时渲染文字封面而不是卡背图', () => {
+    const { container } = render(<CardFace card={card} />)
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('[data-cover-kind="text"]')).toBeTruthy()
+    expect(screen.getByText('卡思知识小刊 · 2026.12.09')).toBeInTheDocument()
+    expect(screen.getByText(/深海之下/)).toBeInTheDocument()
+    expect(screen.getByText(/三千米深处/)).toBeInTheDocument()
+  })
+})

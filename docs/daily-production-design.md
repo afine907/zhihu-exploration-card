@@ -18,6 +18,8 @@
 - `internal/curator`：采集 → 写作 → 12 项确定性 QC → 入库 → 新鲜/复用编排 → 预发布 → 抽样复核；`-fixture` / `-dry-run` 可离线验证。
 - `cmd/curator`：`doctor` / `run` / `status` / `collect`；`deploy/curator.cron` + `deploy/curator.env.example`。
 - 离线通道：`collect -out evidence.json` 导出真实证据 → agent 写 `drafts.json`（用 `sourceUrls` 引用证据）→ `run -evidence -drafts` 回放，复用同一套 QC/入库/编排/发布，不依赖外部 LLM。
+- v0.5 优先级：`cards.priority`（预置 0 / Agent 1）；`dealOrder` 按优先级分组，预置卡整组先发；池默认 5 预置 + 15 Agent。
+- v0.5 文字版：Agent 卡改三幕 `story_stage` + 双投票 + `editorial`（无封面），卡面走文字封面，不再回退卡背图。
 
 与设计稿的差异（先跑起来，后续补）：
 

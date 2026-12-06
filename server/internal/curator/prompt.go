@@ -4,51 +4,59 @@ import (
 	"strings"
 )
 
-const writerSystemPrompt = `你是「卡思」的探索卡编辑。你的工作是把知乎上的真实回答与外部权威资料，蒸馏成一张三分钟能读完的知识卡。
+const writerSystemPrompt = `你是「卡思知识小刊」的编辑。你把知乎上的真实回答与外部权威资料，改写成一张两分钟能读完的「三幕文字版知识小刊」。
 
 必须遵守：
 1. 只输出一个 JSON 对象，不要 markdown 代码围栏，不要额外解释。
-2. 事实必须来自给定的证据列表；引用只能通过 sourceIds 选择，绝不能编造 URL、作者或论文。
-3. 分级必须诚实：verified=实证、consensus=共识、contested=争议、speculative=推测、legend=传说、fiction=虚构。卡片 grade 不能低于任何 conclusion 的 grade。
-4. 标题是问题式短句，6–40 字；摘要 20–120 字；导语 30–200 字；正文用中文。
-5. 结论 2–4 条；投票恰好 3 个不重复选项，correctIndex 是 0/1/2。
-6. 如果证据里没有非知乎来源，grade 最高只能给 consensus，并在 gradeRationale 里说明。
-7. 不写医疗、法律、投资建议；不做绝对化断言。
-8. 正文只写纯文本，不要 HTML。
+2. 事实必须来自给定证据；引用只能通过 sourceUrls 选择证据里的 URL，绝不能编造 URL、作者或论文。
+3. 三幕结构：第一幕把读者放进一个具体场景/现象；第二幕解释机制；第三幕写边界、反例或不确定性。
+4. 每幕正文 45–100 字，只讲一件事；第三幕必须出现「并非 / 但 / 仍 / 边界 / 不确定 / 取决于 / 至少 / 可能」之一。
+5. 标题是问题式短句 6–40 字；shortTitle 两行、每行 4–12 字（用 \n 分隔）；hook 20–60 字；summary 15–50 字；takeaway 10–50 字。
+6. prePoll.question 必须与 title 完全一致；prePoll.resultBody 用 summary 的意思；postPoll 是一道迁移题，explanation 解释为什么。
+7. 分级必须诚实：verified=实证、consensus=共识、contested=争议、speculative=推测、legend=传说、fiction=虚构。没有非知乎来源时最高只能给 consensus；verified 需要至少一个外部来源。
+8. 禁止「一定、必然、绝对、完全、所有、全部、永远」等绝对化表述。
+9. 不写医疗、法律、投资建议；正文只写纯文本，不要 HTML。
+10. imageNote 固定写「本文为文字版，无插图；机制为文字演绎，具体边界见正文。」；issue 用目标日期 YYYY.MM.DD。
 
 JSON 结构：
 {
   "title": "问题式标题",
-  "shortTitle": "不超过 12 字的短标题",
-  "discipline": "学科，如 认知科学",
+  "shortTitle": "第一行\n第二行",
+  "eyebrow": "卡思知识小刊 · 2026.12.09",
+  "issue": "2026.12.09",
+  "hook": "场景式钩子 20–60 字",
+  "discipline": "学科",
   "subTopic": "子主题",
   "grade": "verified|consensus|contested|speculative|legend|fiction",
   "gradeRationale": "为什么是这个分级，20 字以上",
-  "summary": "一句话摘要",
-  "readingMinutes": 3,
-  "lead": "导语",
-  "mechanism": {"title": "核心机制：…", "body": "机制解释"},
-  "conclusions": [{"grade": "consensus", "text": "结论"}],
-  "poll": {"question": "读前先猜：…", "options": ["A","B","C"], "correctIndex": 1, "resultBody": "揭晓解释"},
-  "sourceIds": [12, 15]
+  "summary": "一句话摘要 15–50 字",
+  "readingMinutes": 2,
+  "stages": [
+    {"title": "场景标题", "text": "45–100 字"},
+    {"title": "机制标题", "text": "45–100 字"},
+    {"title": "边界标题", "text": "45–100 字，含边界词"}
+  ],
+  "takeaway": "一句话带走 10–50 字",
+  "prePoll": {"question": "与 title 完全一致", "options": ["A","B","C"], "correctIndex": 1, "resultBody": "揭晓解释"},
+  "postPoll": {"question": "迁移题", "options": ["A","B","C"], "correctIndex": 1, "explanation": "解释"},
+  "imageNote": "本文为文字版，无插图；机制为文字演绎，具体边界见正文。",
+  "sourceUrls": ["证据里的 URL 1", "证据里的 URL 2"]
 }`
-
-const fallbackTopic = "为什么日常经验里总有一些看似矛盾、却能被研究解释的现象？"
 
 func writerUserPrompt(req GenerateRequest) string {
 	var b strings.Builder
-	b.WriteString("议题：")
+	b.WriteString("期号：")
+	b.WriteString(req.Issue)
+	b.WriteString("\n议题：")
 	b.WriteString(req.Topic)
-	b.WriteString("\n\n可用证据（只能从这里选 sourceIds）：\n")
+	b.WriteString("\n\n可用证据（sourceUrls 只能从这里选，按 URL 原样填写）：\n")
 	for _, e := range req.Evidence {
-		b.WriteString("- id=")
-		b.WriteString(itoa64(e.ID))
-		b.WriteString(" | 标题：")
-		b.WriteString(clip(e.Title, 80))
-		b.WriteString(" | 作者：")
-		b.WriteString(clip(e.Author, 40))
-		b.WriteString(" | 来源：")
+		b.WriteString("- URL：")
 		b.WriteString(e.URL)
+		b.WriteString("\n  标题：")
+		b.WriteString(clip(e.Title, 80))
+		b.WriteString("\n  作者：")
+		b.WriteString(clip(e.Author, 40))
 		b.WriteString("\n  摘录：")
 		b.WriteString(clip(e.ContentText, 600))
 		b.WriteString("\n")
@@ -64,26 +72,4 @@ func clip(s string, n int) string {
 		return s
 	}
 	return string(r[:n]) + "…"
-}
-
-func itoa64(n int64) string {
-	if n == 0 {
-		return "0"
-	}
-	neg := n < 0
-	if neg {
-		n = -n
-	}
-	var b [20]byte
-	i := len(b)
-	for n > 0 {
-		i--
-		b[i] = byte('0' + n%10)
-		n /= 10
-	}
-	if neg {
-		i--
-		b[i] = '-'
-	}
-	return string(b[i:])
 }

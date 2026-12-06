@@ -166,7 +166,7 @@ const EditorialArticle = memo(function EditorialArticle({ card, close }: { card:
         {body.filter((b) => b.type !== 'illustration').map((block) => <BlockView key={block.id} block={block} />)}
       </div>
       {polls.slice(1).map((poll) => <InlinePoll key={poll.id} block={poll} cardNo={card.cardNo} />)}
-      {editorial?.imageNote && <p className="editorial-image-note"><SourceEvidenceTag kind="fiction" /> {editorial.imageNote}</p>}
+      {cover && editorial?.imageNote && <p className="editorial-image-note"><SourceEvidenceTag kind="fiction" /> {editorial.imageNote}</p>}
       <section className="editorial-sources" aria-labelledby="source-heading">
         <div><p className="editorial-kicker">{t('继续追问')}</p><h2 id="source-heading">{t('每个发现，都有来处。')}</h2><p>{card.sources.summary}</p></div>
         <ol>{card.sources.items.map((s) => <li key={s.seq}><span className="editorial-source-index">{String(s.seq).padStart(2, '0')}</span><div>
@@ -240,6 +240,13 @@ function BlockView({ block, chapter, evidenceNote }: { block: Block; chapter?: n
         <h2>{String(p.title ?? '')}</h2><p>{String(p.text ?? '')}</p>
         {evidenceNote && <aside className="editorial-chapter-evidence"><SourceEvidenceTag kind={evidenceNote.kind} /> {evidenceNote.detail}</aside>}
       </div>
+    </section>
+  }
+  if (block.type === 'story_stage') {
+    const index = Math.max(1, block.seq - 2)
+    return <section className="editorial-stage">
+      <span className="editorial-stage-index">{String(index).padStart(2, '0')}</span>
+      <div><h3>{String(p.title ?? '')}</h3><p>{String(p.text ?? '')}</p></div>
     </section>
   }
   if (block.type === 'conclusion') return <aside className="editorial-takeaway"><p className="editorial-kicker">{t('带走一个新发现')}</p><p>{String(p.text ?? '')}</p></aside>
