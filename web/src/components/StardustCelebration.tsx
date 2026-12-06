@@ -132,7 +132,7 @@ export function prepareStardustSprites() {
   for (const kind of ['aura', 'rays']) {
     const texture = new Image()
     texture.src = `/assets/draw/stardust-${kind}.webp`
-    void texture.decode().catch(() => {})
+    void texture.decode?.().catch(() => {})
   }
 }
 
