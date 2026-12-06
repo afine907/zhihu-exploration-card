@@ -23,15 +23,14 @@ async function sample(page){
   const start = performance.now()
   const card = document.querySelector('.card-scene')
   const originalY = card.getBoundingClientRect().y
-  const motion = window.__drawMotion = { originalY, minY: originalY, flipped: false, fanned: false, stars: 0, frontAtBurst: 0 }
+  const motion = window.__drawMotion = { originalY, minY: originalY, flipped: false, fanned: false, frontAtBurst: 0 }
   function frame() {
    const front = card.querySelector('.card-3d')
    motion.minY = Math.min(motion.minY, card.getBoundingClientRect().y)
    motion.flipped ||= front.classList.contains('is-drawing')
    motion.fanned ||= Boolean(document.querySelector('.deck-is-fanning'))
    const dust = document.querySelector('[data-testid="stardust-celebration"]')
-   if (dust && !motion.stars) {
-    motion.stars = dust.querySelectorAll('.stardust-star').length
+   if (dust && !motion.frontAtBurst) {
     motion.frontAtBurst = new DOMMatrixReadOnly(getComputedStyle(front).transform).m11
    }
    if (performance.now() - start < 2600) requestAnimationFrame(frame)
@@ -42,7 +41,7 @@ async function sample(page){
 function assertReveal(motion, label) {
  assert.ok(motion.flipped && motion.fanned, `${label}: stack fans behind the 3D flip`)
  assert.ok(motion.originalY - motion.minY < 24, `${label}: front card flips in place`)
- assert.ok(motion.stars >= 8 && motion.frontAtBurst > .995, `${label}: stardust starts after the front turns forward`)
+ assert.ok(motion.frontAtBurst > .995, `${label}: stardust starts after the front turns forward`)
 }
 try {
  for(const [name,viewport] of [['desktop',{width:1440,height:1024}],['mobile',{width:390,height:844}]]){
@@ -56,6 +55,14 @@ try {
   await page.screenshot({path:path.join(output,`${name}-02-flip.png`)})
   await page.getByTestId('stardust-celebration').waitFor()
   await page.waitForTimeout(320);await page.screenshot({path:path.join(output,`${name}-03-stardust.png`)})
+  await page.waitForFunction(() => {
+   const canvas = document.querySelector('.stardust-canvas')
+   if (!canvas) return false
+   const rgba = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+   let brightPixels = 0
+   for (let i = 3; i < rgba.length; i += 4) if (rgba[i] > 100 && ++brightPixels > 300) return true
+   return false
+  }, undefined, { polling: 100, timeout: 1800 })
   await page.getByRole('button',{name:/再抽一张/}).waitFor();await page.waitForFunction(()=>!document.querySelector('.draw-glass-button')?.disabled)
   await page.screenshot({path:path.join(output,`${name}-04-revealed.png`)})
   assertReveal(await page.evaluate(()=>window.__drawMotion),name)

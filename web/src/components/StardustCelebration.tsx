@@ -2,73 +2,195 @@ import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { FxAnchor } from './DrawFx'
 
-const DUST = 48
-const BURST_MS = 190
+const DURATION_MS = 2580
+const SPRITE_SIZE = 36
+
+interface Particle {
+  x: number
+  y: number
+  velocityX: number
+  velocityY: number
+  resistance: number
+  drift: number
+  gravity: number
+  size: number
+  starts: number
+  life: number
+  twinkle: number
+  phase: number
+  brightness: number
+  turn: number
+  silver: boolean
+  kind: 'dust' | 'spark' | 'star'
+}
+
+function fraction(index: number, channel: number) {
+  const value = Math.sin(index * 127.1 + channel * 74.7) * 43758.5453
+  return value - Math.floor(value)
+}
+
+function makeParticles(anchor: FxAnchor, narrow: boolean): Particle[] {
+  return Array.from({ length: narrow ? 108 : 142 }, (_, index) => {
+    const angle = index * 2.39996
+    const cos = Math.cos(angle)
+    const sin = Math.sin(angle)
+    const speed = 270 + fraction(index, 1) * (narrow ? 500 : 710)
+    const kind = index % 11 === 0 ? 'star' : index % 4 === 0 ? 'spark' : 'dust'
+    return {
+      x: anchor.x + anchor.w * (.50 + cos * (.38 + fraction(index, 2) * .11)),
+      y: anchor.y + anchor.h * (.46 + sin * (.26 + fraction(index, 3) * .14)),
+      velocityX: cos * speed,
+      velocityY: sin * speed * .56 - 96,
+      resistance: 4.6 + fraction(index, 11) * 4.2,
+      drift: (fraction(index, 4) - .5) * 39,
+      gravity: 42 + fraction(index, 5) * 125,
+      size: kind === 'star' ? 9 + fraction(index, 6) * 5 : kind === 'spark' ? 4.1 + fraction(index, 6) * 2.8 : 2.1 + fraction(index, 6) * 2.1,
+      starts: fraction(index, 7) * (kind === 'dust' ? 185 : 77),
+      life: 1460 + fraction(index, 8) * 940,
+      twinkle: 2.3 + fraction(index, 9) * 3.4,
+      phase: fraction(index, 10) * Math.PI * 2,
+      brightness: kind === 'star' ? .84 + fraction(index, 12) * .16 : .34 + fraction(index, 12) * .66,
+      turn: (fraction(index, 13) - .5) * Math.PI * 2.1,
+      silver: fraction(index, 14) > .39,
+      kind,
+    }
+  })
+}
+
+/** 预绘不规则的碎光轮廓。蓝银两种色调共用形状。 */
+function makeSprite(kind: Particle['kind'], silver: boolean) {
+  const sprite = document.createElement('canvas')
+  sprite.width = SPRITE_SIZE
+  sprite.height = SPRITE_SIZE
+  const ctx = sprite.getContext('2d')!
+  const centre = SPRITE_SIZE / 2
+  ctx.translate(centre, centre)
+  ctx.beginPath()
+  if (kind === 'star') {
+    ctx.moveTo(0, -15)
+    ctx.lineTo(2, -2)
+    ctx.lineTo(12, -1)
+    ctx.lineTo(2, 2)
+    ctx.lineTo(-1, 15)
+    ctx.lineTo(-2, 2)
+    ctx.lineTo(-10, 0)
+    ctx.lineTo(-2, -2)
+  } else if (kind === 'spark') {
+    ctx.moveTo(-8, 4)
+    ctx.lineTo(0, -12)
+    ctx.lineTo(5, -9)
+    ctx.lineTo(7, 1)
+    ctx.lineTo(1, 12)
+  } else {
+    ctx.moveTo(-8, -4)
+    ctx.lineTo(1, -9)
+    ctx.lineTo(8, -1)
+    ctx.lineTo(3, 8)
+    ctx.lineTo(-5, 6)
+  }
+  ctx.closePath()
+  ctx.shadowColor = silver ? '#6eb9ff' : '#61aaff'
+  ctx.shadowBlur = kind === 'star' ? 6 : 3
+  ctx.fillStyle = silver ? '#fbfdff' : '#7eb5f2'
+  ctx.strokeStyle = silver ? '#93c6f2' : '#437fc7'
+  ctx.lineWidth = kind === 'star' ? 1 : 1.35
+  ctx.stroke()
+  ctx.fill()
+  return sprite
+}
 
 export function StardustCelebration({ anchor, onComplete }: { anchor: FxAnchor; onComplete: () => void }) {
-  const layer = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
-    if (!layer.current?.animate) {
+    const surface = canvas.current
+    const ctx = surface?.getContext('2d')
+    if (!surface || !ctx) {
       onComplete()
       return
     }
 
-    const particles = Array.from(layer.current.querySelectorAll<HTMLElement>('.stardust-particle'))
-    const glints: Animation[] = []
-    const flights = particles.map((particle, index) => {
-      const angle = index * 2.39996
-      const spread = ((index * 39) % 89) / 88
-      const acrossFace = index % 7 === 3 && index % 6 !== 0
-      const side = Math.cos(angle) < 0 ? -1 : 1
-      const radius = acrossFace ? .21 + spread * .22 : .51 + spread * .23
-      const x = side * Math.min(anchor.w * radius, window.innerWidth * .46)
-      const y = Math.sin(angle) * anchor.h * (.25 + spread * .25)
-      const duration = 1450 + ((index * 127) % 1010)
-      const delay = (index * 19) % 109
-      const drop = Math.min(380, window.innerHeight * (.18 + ((index * 29) % 30) / 100))
-      const drift = (index * 51) % 33 - 16
-      const brightness = acrossFace ? .52 : 1
-      const move = (dx: number, dy: number) => `translate3d(${dx}px, ${dy}px, 0)`
-      const flight = particle.animate([
-        { offset: 0, transform: move(x * .76, y * .54), opacity: 0, easing: 'cubic-bezier(.08,.76,.2,1)' },
-        { offset: BURST_MS / duration, transform: move(x, y), opacity: brightness, easing: 'cubic-bezier(.42,.03,.63,.85)' },
-        { offset: .59, transform: move(x + drift * .62, y + drop * .28), opacity: brightness * .92 },
-        { offset: .85, transform: move(x + drift, y + drop * .75), opacity: brightness * .73 },
-        { offset: 1, transform: move(x + drift * .74, y + drop), opacity: 0 },
-      ], { duration, delay, fill: 'forwards' })
+    const width = window.innerWidth
+    const height = window.innerHeight
+    const scale = Math.min(window.devicePixelRatio || 1, 2)
+    surface.width = Math.round(width * scale)
+    surface.height = Math.round(height * scale)
+    ctx.setTransform(scale, 0, 0, scale, 0, 0)
+    const particles = makeParticles(anchor, width < 600)
+    const sprites = {
+      dust: [makeSprite('dust', false), makeSprite('dust', true)],
+      spark: [makeSprite('spark', false), makeSprite('spark', true)],
+      star: [makeSprite('star', false), makeSprite('star', true)],
+    }
+    const start = performance.now()
+    let frame = 0
 
-      const glint = particle.firstElementChild?.animate([
-        { opacity: .4, transform: 'scale(.65)' },
-        { opacity: 1, transform: 'scale(1.24)', offset: .42 },
-        { opacity: .55, transform: 'scale(.8)' },
-      ], { duration: 480 + (index * 73) % 410, delay: (index * 19) % 320, iterations: Infinity, easing: 'ease-in-out' })
+    function render(now: number) {
+      if (!ctx) return
+      const elapsed = now - start
+      ctx.clearRect(0, 0, width, height)
+      for (const particle of particles) {
+        const age = elapsed - particle.starts
+        if (age < 0 || age >= particle.life) continue
 
-      if (glint) glints.push(glint)
-      return flight
-    })
-    void Promise.all(flights.map(flight => flight.finished)).then(onComplete, () => {})
+        const time = age / 1000
+        const drag = Math.exp(-time * particle.resistance)
+        const throwDistance = (1 - drag) / particle.resistance
+        const x = particle.x + particle.velocityX * throwDistance + particle.drift * time + Math.sin(time * 2.8 + particle.phase) * time * 9
+        const y = particle.y + particle.velocityY * throwDistance + particle.gravity * time * time * .52
+        const shimmer = .68 + .32 * Math.sin(time * particle.twinkle * Math.PI + particle.phase)
+        const fade = Math.min(1, age / 38, (particle.life - age) / 460)
+        const overTitle = x > anchor.x && x < anchor.x + anchor.w && y > anchor.y + anchor.h * .53 && y < anchor.y + anchor.h
+        const opacity = fade * particle.brightness * (overTitle ? .42 : 1)
+        const size = particle.size * (.8 + shimmer * .45)
 
+        // 快速爆发时才带短尾。进入慢坠阶段后只留下闪动的光点。
+        if (particle.kind !== 'dust' && time < .36) {
+          const dx = particle.velocityX * drag * .048
+          const dy = particle.velocityY * drag * .048
+          ctx.globalAlpha = opacity * (1 - time / .36)
+          const tail = ctx.createLinearGradient(x - dx, y - dy, x, y)
+          tail.addColorStop(0, '#79b9ff00')
+          tail.addColorStop(.8, '#518fe0aa')
+          tail.addColorStop(1, '#f0faff')
+          ctx.strokeStyle = tail
+          ctx.lineWidth = particle.kind === 'star' ? 2.1 : 1.45
+          ctx.beginPath()
+          ctx.moveTo(x - dx, y - dy)
+          ctx.lineTo(x, y)
+          ctx.stroke()
+        }
+
+        ctx.save()
+        ctx.globalAlpha = opacity * (.55 + shimmer * .45)
+        ctx.translate(x, y)
+        ctx.rotate(particle.phase + particle.turn * time)
+        const diameter = size * (particle.kind === 'star' ? 1.28 : 2.1)
+        ctx.drawImage(sprites[particle.kind][particle.silver ? 1 : 0], -diameter / 2, -diameter / 2, diameter, diameter)
+        ctx.restore()
+      }
+      ctx.globalAlpha = 1
+      if (elapsed < DURATION_MS) frame = requestAnimationFrame(render)
+      else onComplete()
+    }
+
+    frame = requestAnimationFrame(render)
     window.addEventListener('exploration:reading-open', onComplete, { once: true })
+    window.addEventListener('resize', onComplete, { once: true })
     return () => {
-      for (const animation of [...flights, ...glints]) animation.cancel()
+      cancelAnimationFrame(frame)
       window.removeEventListener('exploration:reading-open', onComplete)
+      window.removeEventListener('resize', onComplete)
     }
   }, [anchor, onComplete])
 
   const centre = { left: anchor.x + anchor.w / 2, top: anchor.y + anchor.h / 2 }
   return createPortal(
-    <div className="stardust-celebration" ref={layer} data-testid="stardust-celebration" aria-hidden="true">
+    <div className="stardust-celebration" data-testid="stardust-celebration" aria-hidden="true">
       <div className="stardust-aura" style={{ ...centre, width: anchor.w * 2.65, height: anchor.h * 1.6 }} />
       <div className="stardust-rays" style={{ ...centre, width: anchor.h * 2.1, height: anchor.h * 2.1 }} />
       <div className="stardust-rim" style={{ left: anchor.x, top: anchor.y, width: anchor.w, height: anchor.h }} />
-      {Array.from({ length: DUST }, (_, index) => {
-        const isStar = index % 6 === 0
-        const size = isStar ? 4.5 + (index * 7) % 5 * .75 : 1 + (index * 3) % 8 * .24
-        return <span key={index} className="stardust-particle" style={{ ...centre, width: size, height: size }}>
-          <i className={isStar ? 'stardust-star' : 'stardust-speck'} data-ice={index % 3 === 0 || undefined} />
-        </span>
-      })}
+      <canvas className="stardust-canvas" ref={canvas} />
     </div>,
     document.body,
   )
