@@ -1,4 +1,6 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { loadReadingPage, type ReadingNavigation } from './lib/readingPreparation'
+import { ReadingCoverPreview } from './components/ReadingCoverPreview'
 import type { ComponentType, ReactNode } from 'react'
 import { matchPath, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'motion/react'
@@ -69,9 +71,7 @@ const MePage = lazyPage(() =>
 const ZhihuProfilePage = lazyPage(() =>
   import('./pages/ZhihuProfilePage').then((m) => ({ default: m.ZhihuProfilePage })),
 )
-const ReadingPage = lazyPage(() =>
-  import('./pages/ReadingPage').then((m) => ({ default: m.ReadingPage })),
-)
+const ReadingPage = lazyPage(loadReadingPage)
 
 interface ChunkBoundaryState {
   failed: boolean
@@ -117,11 +117,11 @@ class ChunkErrorBoundary extends Component<{ children: ReactNode; t: (key: strin
 }
 
 /** 懒加载路由的 Suspense + 错误边界；fallback 复用今日页骨架，尺寸一致。 */
-function LazyRoute({ children }: { children: ReactNode }) {
+function LazyRoute({ children, fallback = <Skeleton /> }: { children: ReactNode; fallback?: ReactNode }) {
   const { t } = useI18n()
   return (
     <ChunkErrorBoundary t={t}>
-      <Suspense fallback={<Skeleton />}>{children}</Suspense>
+      <Suspense fallback={fallback}>{children}</Suspense>
     </ChunkErrorBoundary>
   )
 }
@@ -177,7 +177,7 @@ export function App() {
     else el.removeAttribute('inert')
   }, [reading])
 
-  const readingState = location.state as { background?: typeof location; origin?: unknown } | null
+  const readingState = location.state as (ReadingNavigation & { background?: typeof location }) | null
   const background = reading
     ? (readingState?.background ?? { ...location, pathname: '/today', search: '', hash: '' })
     : location
@@ -204,7 +204,7 @@ export function App() {
           <ReadingOverlay
             key={location.pathname}
             location={location}
-            page={<LazyRoute><ReadingPage /></LazyRoute>}
+            page={<LazyRoute fallback={readingState?.card ? <ReadingCoverPreview card={readingState.card} /> : <Skeleton withCardArt />}><ReadingPage /></LazyRoute>}
           />
         )}
       </AnimatePresence>

@@ -110,7 +110,7 @@ func (s *Svc) canRead(ctx context.Context, userID int64, c *domain.Card) (bool, 
 	return !inPool, nil
 }
 
-func (s *Svc) GetCard(ctx context.Context, userID int64, cardNo int32) (*Detail, error) {
+func (s *Svc) readableCard(ctx context.Context, userID int64, cardNo int32) (*domain.Card, error) {
 	c, err := s.repo.GetCard(ctx, cardNo)
 	if err != nil {
 		return nil, err
@@ -126,7 +126,18 @@ func (s *Svc) GetCard(ctx context.Context, userID int64, cardNo int32) (*Detail,
 	if !ok {
 		return nil, domain.ErrCardNotUnlocked
 	}
+	return c, nil
+}
 
+func (s *Svc) GetCard(ctx context.Context, userID int64, cardNo int32) (*Detail, error) {
+	c, err := s.readableCard(ctx, userID, cardNo)
+	if err != nil {
+		return nil, err
+	}
+	return s.buildDetail(ctx, userID, c)
+}
+
+func (s *Svc) buildDetail(ctx context.Context, userID int64, c *domain.Card) (*Detail, error) {
 	blocks, err := s.repo.CardBlocks(ctx, c.ID)
 	if err != nil {
 		return nil, err
@@ -390,15 +401,16 @@ func itoa16(n int16) string {
 
 // OpenReading 是明确的用户阅读动作，GET 详情不产生历史副作用。
 func (s *Svc) OpenReading(ctx context.Context, userID int64, cardNo int32) (*Detail, error) {
-	d, err := s.GetCard(ctx, userID, cardNo)
+	c, err := s.readableCard(ctx, userID, cardNo)
 	if err != nil {
 		return nil, err
 	}
-	c, err := s.repo.GetCard(ctx, cardNo)
+	d, err := s.buildDetail(ctx, userID, c)
 	if err != nil {
 		return nil, err
 	}
-	if err := s.repo.RecordRead(ctx, userID, c.ID, today.BizDateAt(s.now()), s.now()); err != nil {
+	now := s.now()
+	if err := s.repo.RecordRead(ctx, userID, c.ID, today.BizDateAt(now), now); err != nil {
 		return nil, err
 	}
 	return d, nil
