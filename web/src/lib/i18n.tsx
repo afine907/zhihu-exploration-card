@@ -21,6 +21,8 @@ const en: Record<string, string> = {
   '今日': 'Today', '我的轨迹': 'My trail', '探索卡': 'Explore', '知乎每日知识卡片': 'A daily discovery from Zhihu',
   '主导航': 'Main navigation', '我的知乎主页': 'My Zhihu profile', '今日探索卡': "Today's discovery",
   '抽今日卡': 'Draw a card', '再抽一张（剩 {remaining}）': 'Draw again · {remaining} left',
+  '正在加载封面…': 'Loading the cover…',
+  '封面暂不可用，可继续阅读': 'Cover unavailable. You can still read the card.',
   '重试抽卡': 'Try drawing again', '今日 {count}/{count} 已抽完': 'All {count} cards explored',
   '每日 {pool} 张 · 已抽 {drawn}/{pool}，抽完明日 00:00 更新': '{pool} cards today · {drawn}/{pool} drawn · Resets at midnight',
   '每日 {pool} 张 · 已抽 {drawn}/{pool}': '{pool} cards today · {drawn}/{pool} drawn',

@@ -127,6 +127,9 @@ body, .font-body, .font-label, .font-caption, .font-headline { font-family: Kans
 .editorial-face-open:focus-visible, .editorial-face-meta .grade-dot:focus-visible { outline: 2px solid #f5faff; outline-offset: -3px; }
 .editorial-face-open:disabled { cursor: default; }
 .editorial-face-image { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.editorial-face[data-cover-kind="image"] .editorial-face-image {
+  background: linear-gradient(#0c17252b, #08132283), url('/illustrations/card-back-640.webp') center / cover;
+}
 .editorial-face-image img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 50% var(--cover-crop, 77%); }
 .editorial-face[data-cover-issue="04"], .editorial-face[data-cover-issue="09"], .editorial-face[data-cover-issue="10"], .editorial-face[data-cover-issue="14"] { --cover-crop: 30%; }
 .editorial-face[data-cover-issue="12"] { --cover-crop: 55%; }
