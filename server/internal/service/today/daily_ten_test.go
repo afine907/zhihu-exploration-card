@@ -13,7 +13,7 @@ import (
 func TestTenDrawsConcurrentAcrossServiceInstances(t *testing.T) {
 	r := newTestRepo(t)
 	seedPool(t, r, "2026-12-06", 20, 100)
-	u, _ := r.CreateGuest(context.Background(), "quota-concurrent")
+	u, _ := newReader(r, "quota-concurrent")
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	successful := 0
@@ -45,7 +45,7 @@ func TestTenDrawsConcurrentAcrossServiceInstances(t *testing.T) {
 func TestConcurrentSameKeyConsumesOneAndReplaysAtLimit(t *testing.T) {
 	r := newTestRepo(t)
 	seedPool(t, r, "2026-12-06", 20, 100)
-	u, _ := r.CreateGuest(context.Background(), "same-key")
+	u, _ := newReader(r, "same-key")
 	ctx := context.Background()
 	var wg sync.WaitGroup
 	var first sync.Once
@@ -81,7 +81,7 @@ func TestReadExclusionAndUnreadReturnAfterMidnight(t *testing.T) {
 	r := newTestRepo(t)
 	seedPool(t, r, "2026-12-06", 20, 100)
 	ctx := context.Background()
-	u, _ := r.CreateGuest(ctx, "midnight-reader")
+	u, _ := newReader(r, "midnight-reader")
 	svc := newSvcAt(r, "2026-12-06")
 	read, err := svc.Draw(ctx, u.ID, "day1-read")
 	if err != nil {

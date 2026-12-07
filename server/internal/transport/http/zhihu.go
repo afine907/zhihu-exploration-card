@@ -33,11 +33,38 @@ type zhihuCbReq struct {
 
 const (
 	zhihuStateCookie = "ec_zhihu_state"
+	// zhihuReturnToCookie 暂存登录前的站内路径，回调 302 回到原处（避免打断用户正在做的事）。
+	zhihuReturnToCookie = "ec_zhihu_return_to"
 	// 回调地址固定为后端路由，前端只负责跳转。改这个路径必须同步在知乎侧登记。
 	zhihuCallbackPath = "/api/v1/auth/zhihu/callback"
-	// 登录成功后的落地页（用户主页）。
-	zhihuLandingPath = "/me/profile"
+	// 没有 returnTo 时的落地页：新用户直接进今天页，而不是空荡荡的个人主页。
+	zhihuLandingPath = "/today"
+	// zhihuReturnToMaxAge returnTo 的有效期，与授权流程的合理耗时匹配。
+	zhihuReturnToMaxAge = 600
+	// zhihuReturnToPath returnTo Cookie 的路径。
+	// 必须是 "/"：知乎平台登记的 redirect_uri 只有站点源，授权完会回到 "/?authorization_code=…"
+	// （见 router.go 的 NoRoute 根回调分支），用 /api/v1/auth/zhihu 会因路径不匹配而读不到。
+	// 代价只是 10 分钟内在站内请求上多带一个小 Cookie。
+	zhihuReturnToPath = "/"
 )
+
+// safeLocalPath 只放行站内相对路径，杜绝借 returnTo 做开放重定向。
+// 任何不合法的输入都返回空串（调用方回退默认落地页），绝不报错阻断登录。
+func safeLocalPath(raw string) string {
+	p := strings.TrimSpace(raw)
+	if p == "" || len(p) > 512 {
+		return ""
+	}
+	if !strings.HasPrefix(p, "/") || strings.HasPrefix(p, "//") {
+		return ""
+	}
+	for _, r := range p {
+		if r == '\\' || r == ':' || r < 0x20 || r == 0x7f {
+			return ""
+		}
+	}
+	return p
+}
 
 // redirectURI 决定 OAuth 回调地址。
 // 显式配置优先（ZHIHU_OAUTH_REDIRECT_URI）；否则按请求的协议与 Host 推导，
@@ -72,6 +99,13 @@ func (a *api) zhihuAuthorize(c *gin.Context) {
 	// state 用于回调关联校验。知乎当前实测不回传 state，回调侧因此只做「有则校验」。
 	c.SetSameSite(http.SameSiteLaxMode)
 	c.SetCookie(zhihuStateCookie, state, 600, "/", "", a.secure, true)
+	// 记住用户从哪儿来：登录是整页跳转，只有 URL 能被带回。
+	// returnTo 不合法时也要把旧值清掉，否则 10 分钟内再次登录会跳到上一次的路径。
+	if dest := safeLocalPath(c.Query("returnTo")); dest != "" {
+		c.SetCookie(zhihuReturnToCookie, dest, zhihuReturnToMaxAge, zhihuReturnToPath, "", a.secure, true)
+	} else {
+		c.SetCookie(zhihuReturnToCookie, "", -1, zhihuReturnToPath, "", a.secure, true)
+	}
 
 	authorizeURL := a.zhihu.AuthorizeURL(a.redirectURI(c), state)
 	if c.Query("format") == "json" || strings.Contains(c.GetHeader("Accept"), "application/json") {
@@ -84,7 +118,7 @@ func (a *api) zhihuAuthorize(c *gin.Context) {
 // zhihuCallback 处理知乎回调：换 token → 取用户信息 → 绑定/合并账号 → 建会话。
 //
 // 回调参数按实测协议取 authorization_code；同时接受 code 以兼容协议修订。
-// 浏览器走 302 落地到用户主页；带 format=json（或 POST）时返回 JSON，便于自动化验收。
+// 浏览器走 302 落地到登录前所在页面（没有 returnTo 时落到今天页）；带 format=json（或 POST）时返回 JSON，便于自动化验收。
 func (a *api) zhihuCallback(c *gin.Context) {
 	code := strings.TrimSpace(c.Query("authorization_code"))
 	if code == "" {
@@ -112,6 +146,14 @@ func (a *api) zhihuCallback(c *gin.Context) {
 		}
 	}
 	c.SetCookie(zhihuStateCookie, "", -1, "/", "", a.secure, true)
+	// 取回登录前的站内路径，并立即作废该 Cookie（一次性使用）。
+	landing := zhihuLandingPath
+	if raw, cerr := c.Cookie(zhihuReturnToCookie); cerr == nil {
+		if dest := safeLocalPath(raw); dest != "" {
+			landing = dest
+		}
+	}
+	c.SetCookie(zhihuReturnToCookie, "", -1, zhihuReturnToPath, "", a.secure, true)
 
 	ctx := c.Request.Context()
 	tok, err := a.zhihu.Exchange(ctx, code, a.redirectURI(c))
@@ -179,13 +221,14 @@ func (a *api) zhihuCallback(c *gin.Context) {
 
 	if wantsJSON(c) || c.Request.Method == http.MethodPost {
 		ok(c, map[string]any{
-			"linked":  true,
-			"me":      meView(u),
-			"profile": profileView(acc),
+			"linked":     true,
+			"me":         meView(u),
+			"profile":    profileView(acc),
+			"redirectTo": landing,
 		})
 		return
 	}
-	c.Redirect(http.StatusFound, zhihuLandingPath)
+	c.Redirect(http.StatusFound, landing)
 }
 
 // ---------- 用户主页数据 ----------

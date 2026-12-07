@@ -127,6 +127,8 @@ type View struct {
 	Reason         string      `json:"reason,omitempty"`
 	DailyLimit     int         `json:"dailyLimit"`
 	AvailableCount int         `json:"availableCount"`
+	// GuestDrawLimit 仅游客非零：当日免费体验额度。前端据此切换「登录后继续抽」的引导形态。
+	GuestDrawLimit int `json:"guestDrawLimit,omitempty"`
 
 	// 内部字段，不参与 JSON
 	IdempotentReplay bool `json:"-"`
@@ -162,6 +164,13 @@ func (s *Svc) view(ctx context.Context, userID int64, justCardID int64, replay b
 		CardBack:    CardBack{CardNoLabel: placeholderCardNo, BrandMark: "ZHIHU · EXPLORE"},
 		NextResetAt: s.NextResetAt().Format(time.RFC3339),
 	}
+	// 游客当日额度收敛到 GuestDrawLimit：remaining 必须跟着收敛，
+	// 否则界面会显示「还剩 N 张」却抽不动。登录合并后 is_guest 为 false，额度自动恢复。
+	effectiveLimit := domain.DailyDrawLimit
+	if u.IsGuest {
+		effectiveLimit = min(effectiveLimit, domain.GuestDrawLimit)
+		v.GuestDrawLimit = domain.GuestDrawLimit
+	}
 
 	if len(pool) == 0 {
 		v.DrawState = string(domain.StateNotReady)
@@ -188,11 +197,15 @@ func (s *Svc) view(ctx context.Context, userID int64, justCardID int64, replay b
 			v.AvailableCount++
 		}
 	}
-	v.Remaining = min(max(0, domain.DailyDrawLimit-v.DrawnCount), v.AvailableCount)
+	v.Remaining = min(max(0, effectiveLimit-v.DrawnCount), v.AvailableCount)
 	if v.Remaining == 0 {
-		if v.DrawnCount >= domain.DailyDrawLimit {
+		switch {
+		case v.DrawnCount >= domain.DailyDrawLimit:
 			v.Reason = "daily_limit"
-		} else {
+		case u.IsGuest && v.DrawnCount >= domain.GuestDrawLimit && v.AvailableCount > 0:
+			// 池里还有卡，只是游客额度用完了：前端据此弹「登录后继续抽」，而不是「已抽完」。
+			v.Reason = "login_required"
+		default:
 			v.Reason = "caught_up"
 		}
 	}
@@ -328,6 +341,11 @@ func (s *Svc) Draw(ctx context.Context, userID int64, idemKey string) (*View, er
 			return v, nil
 		}
 		if err != store.ErrDuplicateDraw {
+			// 池子里已无可发卡、又恰好撞上游客额度时，登录也抽不到：
+			// 报「已探索完」比把用户推去登录更准确。
+			if !ok && err == domain.ErrGuestDrawLimit {
+				return nil, domain.ErrPoolExhausted
+			}
 			return nil, err
 		}
 		if !ok {

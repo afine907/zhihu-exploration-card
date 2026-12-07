@@ -187,9 +187,15 @@ const ProgressCompletedPct int16 = 80
 // DailyDrawLimit 每个上海自然日最多发十张卡，刷新或并发请求不增加额度。
 const DailyDrawLimit = 10
 
+// GuestDrawLimit 游客每个自然日的免费体验额度。抽满后引导登录知乎账号，
+// 登录时游客轨迹会被合并进正式账号，当日额度随即恢复为 DailyDrawLimit。
+// 该上限由 store 在发牌事务内强制，并发请求无法突破。
+const GuestDrawLimit = 3
+
 // 领域错误哨兵。HTTP 层单点映射为业务错误码（技术方案 4.4）。
 var (
 	ErrDailyDrawLimit  = errors.New("daily draw limit")
+	ErrGuestDrawLimit  = errors.New("guest draw limit")        // 40304
 	ErrTodayNotReady   = errors.New("today not ready")         // 40903
 	ErrPoolExhausted   = errors.New("pool exhausted")          // 40904
 	ErrCardNotFound    = errors.New("card not found")          // 40401

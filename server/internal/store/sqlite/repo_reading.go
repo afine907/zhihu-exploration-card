@@ -86,6 +86,14 @@ func (r *Repo) DealDraw(ctx context.Context, userID int64, bizDate string, cardI
 	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM user_card_draws WHERE user_id=? AND biz_date=?`, userID, bizDate).Scan(&count); err != nil {
 		return nil, false, err
 	}
+	// 游客免费额度：与每日额度同在事务内校验，并发请求无法突破。
+	var guest bool
+	if err := tx.QueryRowContext(ctx, `SELECT is_guest FROM users WHERE id=?`, userID).Scan(&guest); err != nil {
+		return nil, false, err
+	}
+	if guest && count >= domain.GuestDrawLimit {
+		return nil, false, domain.ErrGuestDrawLimit
+	}
 	if count >= domain.DailyDrawLimit {
 		return nil, false, domain.ErrDailyDrawLimit
 	}

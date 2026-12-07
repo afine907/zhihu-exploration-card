@@ -16,6 +16,9 @@ type testEnv struct {
 	srv  *httptest.Server
 	repo *sqlitestore.Repo
 	jar  []*http.Cookie
+	// sessions 让测试能直接给「已绑定知乎」的用户建会话，
+	// 从而验证与游客额度无关的既有契约（每日 10 张、抽空等）。
+	sessions SessionStore
 }
 
 func newEnv(t *testing.T, bizDate string, poolSize int) *testEnv {
@@ -46,10 +49,11 @@ func newEnv(t *testing.T, bizDate string, poolSize int) *testEnv {
 		t.Fatal(err)
 	}
 
-	r := NewRouter(Deps{Repo: repo, FixedNow: bizDate + "T10:00:00+08:00"})
+	sessions := NewSessionStore()
+	r := NewRouter(Deps{Repo: repo, FixedNow: bizDate + "T10:00:00+08:00", Sessions: sessions})
 	srv := httptest.NewServer(r)
 	t.Cleanup(func() { srv.Close(); _ = repo.Close() })
-	return &testEnv{srv: srv, repo: repo}
+	return &testEnv{srv: srv, repo: repo, sessions: sessions}
 }
 
 func (e *testEnv) do(t *testing.T, method, path, body string, hdr map[string]string) (int, map[string]any) {
@@ -91,6 +95,21 @@ func (e *testEnv) guestLogin(t *testing.T) {
 	if code != 200 {
 		t.Fatalf("guest login failed: %d %v", code, body)
 	}
+}
+
+// boundLogin 造一个已绑定知乎的正式账号并直接把会话塞进 Cookie jar。
+// 游客额度只对 is_guest 生效，涉及每日 10 张 / 抽空的既有用例需要非游客身份。
+func (e *testEnv) boundLogin(t *testing.T) {
+	t.Helper()
+	u, err := e.repo.CreateZhihuUser(context.Background(), "zhihu:http-bound-"+e.srv.URL, "已绑定的读者", "")
+	if err != nil {
+		t.Fatalf("create bound user: %v", err)
+	}
+	sid, err := e.sessions.Create(context.Background(), u.ID)
+	if err != nil {
+		t.Fatalf("create session: %v", err)
+	}
+	e.jar = append(e.jar, &http.Cookie{Name: sessCookie, Value: sid})
 }
 
 func data(body map[string]any) map[string]any {
@@ -145,13 +164,13 @@ func TestGuestLoginThenFreshToday(t *testing.T) {
 	}
 }
 
-// 连抽：抽 3 次得 3 张不同卡，第 4 次 409/40904。
-func TestDrawUntilExhaustedOverHTTP(t *testing.T) {
-	e := newEnv(t, "2026-12-04", 3)
+// 游客免费额度：抽 3 张后第 4 张给 403/40304（引导登录），remaining 同步收敛。
+func TestGuestDrawGateOverHTTP(t *testing.T) {
+	e := newEnv(t, "2026-12-04", 5)
 	e.guestLogin(t)
 
 	seen := map[float64]bool{}
-	for i := 1; i <= 3; i++ {
+	for i := 1; i <= domain.GuestDrawLimit; i++ {
 		code, body := e.do(t, "POST", "/api/v1/today/draw", `{"client":"h5"}`,
 			map[string]string{"Idempotency-Key": "k" + itoa(i)})
 		if code != 200 {
@@ -167,18 +186,26 @@ func TestDrawUntilExhaustedOverHTTP(t *testing.T) {
 			t.Fatalf("draw %d: duplicate cardNo %v", i, no)
 		}
 		seen[no] = true
-		if num(d, "remaining") != float64(3-i) {
-			t.Fatalf("draw %d: want remaining %d, got %v", i, 3-i, d["remaining"])
+		if num(d, "remaining") != float64(domain.GuestDrawLimit-i) {
+			t.Fatalf("draw %d: want remaining %d, got %v", i, domain.GuestDrawLimit-i, d["remaining"])
+		}
+		if num(d, "guestDrawLimit") != float64(domain.GuestDrawLimit) {
+			t.Fatalf("draw %d: guestDrawLimit missing/incorrect: %v", i, d["guestDrawLimit"])
 		}
 	}
 
 	code, body := e.do(t, "POST", "/api/v1/today/draw", `{"client":"h5"}`,
-		map[string]string{"Idempotency-Key": "k4"})
-	if code != http.StatusConflict {
-		t.Fatalf("want 409 after exhausted, got %d (%v)", code, body)
+		map[string]string{"Idempotency-Key": "k-over"})
+	if code != http.StatusForbidden {
+		t.Fatalf("want 403 after guest quota, got %d (%v)", code, body)
 	}
-	if num(body, "code") != 40904 {
-		t.Fatalf("want code 40904, got %v", body["code"])
+	if num(body, "code") != 40304 {
+		t.Fatalf("want code 40304, got %v", body["code"])
+	}
+	// 览图必须自述「该登录了」，前端才能切引导形态而不是「已抽完」。
+	_, view := e.do(t, "GET", "/api/v1/today", "", nil)
+	if got := data(view)["reason"]; got != "login_required" {
+		t.Fatalf("view reason=%v, want login_required", got)
 	}
 }
 
@@ -387,7 +414,7 @@ func itoa(n int) string {
 // 不能被限流拦成 429 —— 否则前端无法区分「抽完了」和「被限流了」。
 func TestDrawExhaustedBeatsRateLimit(t *testing.T) {
 	e := newEnv(t, "2026-12-04", 5)
-	e.guestLogin(t)
+	e.boundLogin(t)
 
 	for i := 1; i <= 5; i++ {
 		code, body := e.do(t, "POST", "/api/v1/today/draw", `{"client":"h5"}`,
@@ -410,7 +437,7 @@ func TestDrawExhaustedBeatsRateLimit(t *testing.T) {
 // 每日 20 张：连抽 20 次不能被 10 秒突发限流截断，第 21 次必须拿到 40904。
 func TestDrawTenThenExhaustedBeatsRateLimit(t *testing.T) {
 	e := newEnv(t, "2026-12-04", 20)
-	e.guestLogin(t)
+	e.boundLogin(t)
 
 	for i := 1; i <= 10; i++ {
 		code, body := e.do(t, "POST", "/api/v1/today/draw", `{"client":"h5"}`,

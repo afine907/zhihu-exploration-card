@@ -6,8 +6,8 @@
 
 ```
 浏览器                    应用后端                        知乎
-  │  GET /api/v1/auth/zhihu/authorize
-  │────────────────────────▶│ 302 + state cookie
+  │  GET /api/v1/auth/zhihu/authorize?returnTo=/today
+  │────────────────────────▶│ 302 + state cookie + returnTo cookie
   │◀────────────────────────│
   │  GET openapi.zhihu.com/authorize?redirect_uri&app_id&response_type=code&state
   │─────────────────────────────────────────────────────────▶│
@@ -20,7 +20,7 @@
   │                         │ GET /user（Bearer access_token）
   │                         │───────────────────────────────▶│
   │                         │ 建/复用用户 → 存令牌 → 建会话
-  │◀──── 302 /me/profile ───│
+  │◀──── 302 {returnTo 或 /today} ───│
 ```
 
 要点：
@@ -57,8 +57,8 @@ zhihu oauth ready=true, user-data ready=false, redirect=""
 
 | 方法 | 路径 | 鉴权 | 说明 |
 |---|---|---|---|
-| GET | `/api/v1/auth/zhihu/authorize` | 公开 | 302 到知乎授权页；`?format=json` 返回授权 URL |
-| GET | `/api/v1/auth/zhihu/callback` | 公开 | 换 token → 取用户 → 建会话；浏览器 302 到 `/me/profile`，`?format=json` 返回 JSON |
+| GET | `/api/v1/auth/zhihu/authorize` | 公开 | 302 到知乎授权页；可选 `?returnTo=<站内路径>`（只接受以 `/` 开头且不含 `\`、`:` 的相对路径，其余一律忽略）；`?format=json` 返回授权 URL |
+| GET | `/api/v1/auth/zhihu/callback` | 公开 | 换 token → 取用户 → 建会话；浏览器 302 到登录前的 `returnTo`（缺省 `/today`），`?format=json` 返回 JSON。**生产上登记的 `redirect_uri` 只有站点源**，授权完实际回到 `/?authorization_code=…`，由 `router.go` 的 `NoRoute` 根回调分支接住 |
 | POST | `/api/v1/auth/zhihu/callback` | 公开 | 同上，非浏览器客户端用 |
 | GET | `/api/v1/me` | 需会话 | 含 `zhihuLinked` 与 `zhihuProfile` |
 | GET | `/api/v1/me/profile` | 需会话 | 知乎资料；未绑定时 `linked=false`（200，不是错误） |
@@ -98,6 +98,17 @@ zhihu oauth ready=true, user-data ready=false, redirect=""
 - `/me/profile`：资料卡（头像/昵称/UID/一句话介绍/详细描述）→ 关注的人 → 创作，两个列表各自「加载更多」，按 `paging.nextOffset` 翻页。
 - 未绑定时展示登录 CTA；服务端缺 Access Secret 时资料照常展示，仅列表区给出提示。
 - 登录入口（`/welcome`）改为整页跳转 `/api/v1/auth/zhihu/authorize`，不再由前端拼授权参数。
+- **登录回位**：`returnTo` 由后端写进一次性 Cookie（`ec_zhihu_return_to`，10 分钟，**`Path=/`**），
+  回调 302 回该路径，用户登录完仍在原来的页面；不带 `returnTo` 时默认落到 `/today`。
+  Path 必须是 `/`：知乎登记的 `redirect_uri` 只有站点源，回调落在 `/`，任何更窄的 Path 都收不到这个 Cookie。
+  前端统一走 `web/src/lib/auth.ts` 的 `zhihuLogin()`，它默认取 `location.pathname + search + hash`。
+- **引导登录的四个点位**：今日页第 4 张（弹窗）、阅读页收藏被 403 拦下（提示条内联按钮）、
+  「我的轨迹」的 `guestNotice` 横幅、 「我的」页能力清单。
+- **游客 3 张免费额度**：`/today` 与 `/today/draw` 对游客下发 `guestDrawLimit=3`，`remaining` 同步收敛；
+  第 4 张返回 `403/40304`。今日页据此弹一次登录引导（可关闭，关掉后按钮变「登录后继续抽」），
+  不消耗额度、不报错。登录合并后该字段消失，额度恢复为每日 10 张。
+  合并按**并集**处理、不按每日额度截断（已确认的产品决策）：极端路径（登录抽满 → 登出换设备当游客 → 再登录）
+  下当天可能超过 10 张，宁可超额也不让用户刚抽到的卡消失。
 
 ## 6. 本地联调
 

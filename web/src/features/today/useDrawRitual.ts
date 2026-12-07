@@ -63,10 +63,20 @@ export function useDrawRitual({ today: initial, draw, reduced, animationMs = 650
         setPhase(res.remaining > 0 ? 'settled' : 'exhausted')
       } catch (e) {
         const code = e instanceof ApiError ? e.code : (e as { code?: number })?.code
-        if (code === 40904 || code === 40905) {
+        // 40304 游客额度用完（与池空/每日上限同类）：不是错误，刷新服务端计数后交给
+        // 今日页的登录引导形态接管，不弹错误提示。
+        if (code === 40904 || code === 40905 || code === 40304) {
           // 另一标签页可能已经用完额度；同步服务端计数，不能只换一个禁用按钮。
           try { setToday(await api.today()) } catch {
-            setToday((old) => ({ ...old, remaining: 0, reason: code === 40905 ? 'daily_limit' : 'caught_up' }))
+            setToday((old) => ({
+              ...old,
+              remaining: 0,
+              // 40304 说明服务端认为额度已用完，本地计数可能滞后：
+              // 必须把 drawnCount 抬到额度上，否则「登录引导」判定不成立，会退化成「已抽完」。
+              drawnCount:
+                code === 40304 ? Math.max(old.drawnCount, old.guestDrawLimit ?? old.drawnCount) : old.drawnCount,
+              reason: code === 40904 ? 'caught_up' : code === 40905 ? 'daily_limit' : 'login_required',
+            }))
           }
           setPhase('exhausted')
           pendingKeyRef.current = null

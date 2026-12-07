@@ -17,6 +17,12 @@ func (r *Repo) MergeGuestInto(ctx context.Context, guestID, realID int64) error 
 	}
 	defer func() { _ = tx.Rollback() }()
 
+	// 0) 先锁住游客行再复制。DealDraw 也是先 FOR UPDATE users 再写抽卡，
+	// 不先锁会出现「复制快照看不到未提交的抽卡 → 这笔卡永远丢失」的窗口。
+	if _, err := tx.ExecContext(ctx, `SELECT id FROM users WHERE id=$1 FOR UPDATE`, guestID); err != nil {
+		return err
+	}
+
 	// 1) 抽卡记录：冲突保留正式账号已有记录
 	if _, err := tx.ExecContext(ctx, `
 		INSERT INTO user_card_draws (user_id, biz_date, card_id, pool_seq, drawn_at, client)

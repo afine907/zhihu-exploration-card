@@ -13,6 +13,7 @@ import { illustrationPath, sourceUrl } from '../lib/editorial'
 import { getEditorialCoverGrade, getEditorialEvidenceNote, type EditorialEvidenceNote } from '../lib/editorialEvidence'
 import { startedReading, type ReadingNavigation } from '../lib/readingPreparation'
 import { ReadingCoverPreview } from '../components/ReadingCoverPreview'
+import { zhihuLogin } from '../lib/auth'
 
 /** 海报生成依赖 canvas 排版，只在用户点「分享或保存」时才需要。 */
 const PosterDialog = lazy(() =>
@@ -133,6 +134,8 @@ const EditorialArticle = memo(function EditorialArticle({ card, close, readSaved
   const [collected, setCollected] = useState(card.isCollected)
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState('')
+  /** 收藏被 403 拦下：不是失败提示，而是「绑一下账号就能收藏」的入口。 */
+  const [needLogin, setNeedLogin] = useState(false)
   const [poster, setPoster] = useState(false)
   const editorial = card.editorial
   const english = locale === 'en' ? editorial?.english : undefined
@@ -145,14 +148,19 @@ const EditorialArticle = memo(function EditorialArticle({ card, close, readSaved
   const comics = body.filter((b) => b.type === 'illustration')
   async function collect() {
     if (pending) return
-    setPending(true); setNotice('')
+    setPending(true); setNotice(''); setNeedLogin(false)
     try {
       const result = await api.collect(card.cardNo)
       setCollected(result.isCollected)
       setNotice(result.isCollected ? '已收藏，在「我的轨迹」中可以只看收藏。' : '已取消收藏，阅读记录仍保留。')
       window.dispatchEvent(new Event('exploration:collection-change'))
     } catch (e) {
-      setNotice(e instanceof ApiError && e.status === 403 ? '收藏需要先绑定知乎账号；你仍然可以阅读和保存海报。' : '收藏暂未成功，请重试。')
+      if (e instanceof ApiError && e.status === 403) {
+        setNeedLogin(true)
+        setNotice('收藏需要先绑定知乎账号；你仍然可以阅读和保存海报。')
+      } else {
+        setNotice('收藏暂未成功，请重试。')
+      }
     } finally { setPending(false) }
   }
   return <>
@@ -164,7 +172,16 @@ const EditorialArticle = memo(function EditorialArticle({ card, close, readSaved
       </div>
       <ReadingProgress initial={card.readingProgress.maxPct} cardNo={card.cardNo} />
     </header>
-    {notice && <p role="status" className="editorial-top-notice">{t(notice)}</p>}
+    {notice && (
+      <div role="status" className="editorial-top-notice">
+        <span>{t(notice)}</span>
+        {needLogin && (
+          <button type="button" className="editorial-top-login" onClick={() => zhihuLogin()}>
+            {t('用知乎登录，收藏这张卡')}
+          </button>
+        )}
+      </div>
+    )}
     <article className="editorial-article">
       <div className="editorial-masthead"><span>{t('看山的知识手记')}</span><div className="editorial-masthead-meta"><span>{card.discipline} · {t('约 {minutes} 分钟', { minutes: card.readingMinutes })}</span><GradeBadge grade={getEditorialCoverGrade(evidenceIssue, card.grade)} /></div></div>
       <section className={`editorial-hero ${cover ? '' : 'editorial-hero-text'}`} aria-labelledby="story-title">

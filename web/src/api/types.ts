@@ -56,6 +56,8 @@ export interface TodayView {
   poolSize: number
   dailyLimit?: number
   availableCount?: number
+  /** 仅游客非零：当日免费体验额度。抽满后前端切「登录后继续抽」引导形态。 */
+  guestDrawLimit?: number
   drawnCount: number
   remaining: number
   drawnCards: DrawnCard[]

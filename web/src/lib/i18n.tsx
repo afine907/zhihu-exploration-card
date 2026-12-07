@@ -9,6 +9,21 @@ const en: Record<string, string> = {
   '点击阅读后自动保存到我的轨迹': 'Open a card to save it to My trail',
   '明日 00:00 恢复抽卡额度': 'Your allowance resets at midnight',
   '今日已抽满 10 张，明天再来吧～': 'All 10 cards drawn. See you tomorrow!',
+  // 游客额度用完后的登录引导（第 4 张卡）
+  '再抽一张': 'Draw another',
+  '登录后继续抽': 'Sign in to keep drawing',
+  '继续抽今天的卡': 'Keep drawing today',
+  '关闭': 'Close',
+  '你已经抽了 {count} 张。用知乎账号登录，今天的额度继续用，已经抽到的都会保留。':
+    'You’ve drawn {count} cards. Sign in with Zhihu to keep drawing — everything you’ve drawn stays with you.',
+  '用知乎登录': 'Sign in with Zhihu',
+  '用知乎登录，收藏这张卡': 'Sign in with Zhihu to save this card',
+  '用知乎登录，同步收藏与轨迹': 'Sign in with Zhihu to sync favourites and your trail',
+  '用知乎登录，继续抽': 'Sign in with Zhihu and keep drawing',
+  '先不登录': 'Not now',
+  '只读取你的公开资料，不会代你发内容。': 'Reads only your public profile. It never posts on your behalf.',
+  '今天还剩 {left} 张 · 前 {drawn} 张已存进你的轨迹，登录后不会丢':
+    '{left} left today · your {drawn} cards are saved in My trail and stay after signing in',
   '预设卡片已探索完啦': 'You’ve explored the available cards',
   '先到我的轨迹，回看已有的发现': 'Revisit your discoveries in My trail',
   '阅读历史': 'Reading history',

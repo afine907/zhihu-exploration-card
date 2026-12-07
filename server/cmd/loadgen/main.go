@@ -68,7 +68,7 @@ func main() {
 	duration := flag.Duration("duration", 20*time.Second, "压测时长")
 	warmup := flag.Duration("warmup", 3*time.Second, "预热时长（不计入统计）")
 	out := flag.String("out", "", "结果 JSON 输出路径（空则打印到 stdout）")
-	draws := flag.Int("draws", 20, "每个 VU 抽几张（<=0 表示不抽）")
+	draws := flag.Int("draws", 3, "每个 VU 抽几张（<=0 表示不抽；游客免费额度是 3 张）")
 	flag.Parse()
 
 	ctx, cancel := context.WithTimeout(context.Background(), *duration+*warmup+30*time.Second)
@@ -198,8 +198,8 @@ func (v *visitor) run(ctx context.Context, draws int) {
 		if code == -1 || code == 0 || code == http.StatusUnauthorized {
 			return
 		}
-		if code == http.StatusConflict {
-			break // 池抽空了
+		if code == http.StatusConflict || code == http.StatusForbidden {
+			break // 池抽空了 / 游客免费额度用完（40304），都不该算作失败
 		}
 		v.collectCardNos(body)
 	}

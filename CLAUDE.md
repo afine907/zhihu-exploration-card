@@ -37,7 +37,7 @@ npm run dev                                # Vite 5173，/api 代理到 127.0.0.
 ```bash
 cd web && npm run build
 cd ../server && go run ./cmd/api -storage sqlite -web ../web/dist -addr 127.0.0.1:8788
-bash scripts/e2e_smoke.sh http://127.0.0.1:8788     # 接口断言（连抽到每日上限 + 抽空 40904/40905），可重复执行
+bash scripts/e2e_smoke.sh http://127.0.0.1:8788     # 接口断言（游客抽 3 张免费额度 → 第 4 张 40304、幂等重放、阅读入轨迹），可重复执行
 bash scripts/verify_all.sh <impl> <design-ref>      # 后端+前端+e2e+视觉+双端旅程
 ```
 
@@ -118,6 +118,9 @@ CloudBase 侧要点：
 - **再抽卡收进轨迹**：`CardFlight` 使用原生 Web Animations API，在 body portal 中保存上一张卡的视觉快照，快速缩略后滑向当前可见的轨迹 SVG；抵达事件触发导航变色回应。不得为了动效多发抽卡请求或新建轨迹。窗口切换、阅读打开、请求失败与卸载时清理副本；沿用原幂等重试和翻卡时间轴，系统减弱动态时不飞行。
 - **新卡必须在翻面结束前挂载**：`useDrawRitual` 在接口一返回就 `setToday`，但相位保持 `flipping` 直到演出走完；否则翻转揭晓的是一张空白占位卡。
 - **阅读页是 Overlay**：`/today/reading/:cardNo`、`/cards/:cardNo` 通过 `location.state.background` 叠在壳布局上，底下的今日页保持挂载；深链进入时以 `/today` 为底图。
+- **游客免费额度 3 张**：`domain.GuestDrawLimit`，由两套 store 的 `DealDraw` 在同一个事务里连同每日 10 张一起强制（并发突破不了）；`/today` 下发 `guestDrawLimit` 并把 `remaining` 收敛到 3，第 4 张返回 `403/40304`。登录时 `MergeGuestInto` 会搬走游客的抽卡记录，额度随即恢复为每日 10 张——改额度、改合并语义、改绘制引导前先看这条。
+- **合并是并集，不按每日额度截断（已确认的产品决策）**：「登录抽满 10 张 → 登出 → 换 deviceId 当游客 → 再抽 3 张 → 登录」这种极端路径下，正式账号当天会超过 10 张。宁可超额，也不让用户刚抽到的卡在登录后消失；由 `TestMergeKeepsAllGuestDrawsEvenOverDailyLimit` 钉住。**不要**在 `MergeGuestInto` 里加额度截断当成「修 bug」。
+- **知乎 OAuth 登录回位**：`authorize` 接收 `?returnTo=`（只放行站内相对路径，`safeLocalPath` 防开放重定向），写一次性 Cookie `ec_zhihu_return_to`（**`Path=/`**，因为生产登记的 redirect_uri 只有站点源，回调落在 `/`），回调 302 回原处；不带时默认 `/today`。
 - **知乎 OAuth**：凭证默认内置于 `internal/zhihu/config.go`，环境变量优先。内置 App Key 为空，因此 `OAuthReady=false` 时登录入口会返回 503；回调地址留空时按请求 Host + `X-Forwarded-Proto` 推导，且必须与开放平台登记值完全一致。Nginx 的 `proxy_set_header Host $host` 会丢掉非默认端口，需要时改用 `$http_host` 或显式 `ZHIHU_OAUTH_REDIRECT_URI`。
 
 ## 工程约定

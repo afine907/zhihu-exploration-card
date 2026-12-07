@@ -185,3 +185,45 @@ describe('useDrawRitual', () => {
     }
   })
 })
+
+describe('游客额度用完（40304）', () => {
+  it('刷新快照失败时也要把本地视图抬到「需要登录」，不能退化成已抽完', async () => {
+    const { api } = await import('../../../api/client')
+    vi.spyOn(api, 'today').mockRejectedValue(new Error('offline'))
+    const draw = vi.fn().mockRejectedValue({ code: 40304, message: 'guest draw limit' })
+
+    const { result } = renderHook(() =>
+      useDrawRitual({
+        // 本地滞后：还是 2 张
+        today: makeToday({ drawState: 'partial', drawnCount: 2, remaining: 1, availableCount: 18, guestDrawLimit: 3, dailyLimit: 10 }),
+        draw,
+        reduced: reducedOff,
+        animationMs: 0,
+      }),
+    )
+
+    await act(async () => { await result.current.onDraw() })
+
+    expect(result.current.phase).toBe('exhausted')
+    expect(result.current.today.reason).toBe('login_required')
+    expect(result.current.today.remaining).toBe(0)
+    // 关键：drawnCount 必须被抬到额度上，否则今日页的 login gate 判定不成立
+    expect(result.current.today.drawnCount).toBe(3)
+  })
+
+  it('刷新成功时以服务端快照为准', async () => {
+    const { api } = await import('../../../api/client')
+    const fresh = makeToday({ drawState: 'exhausted', drawnCount: 3, remaining: 0, availableCount: 17, guestDrawLimit: 3, dailyLimit: 10, reason: 'login_required' })
+    vi.spyOn(api, 'today').mockResolvedValue(fresh)
+    const draw = vi.fn().mockRejectedValue({ code: 40304, message: 'guest draw limit' })
+
+    const { result } = renderHook(() =>
+      useDrawRitual({ today: makeToday({ drawnCount: 2, remaining: 1 }), draw, reduced: reducedOff, animationMs: 0 }),
+    )
+
+    await act(async () => { await result.current.onDraw() })
+
+    expect(result.current.today).toEqual(fresh)
+    expect(result.current.phase).toBe('exhausted')
+  })
+})

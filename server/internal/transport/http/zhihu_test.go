@@ -393,3 +393,127 @@ func TestZhihuCallbackAtSiteRoot(t *testing.T) {
 		t.Fatalf("spa fallback status = %d", home.StatusCode)
 	}
 }
+
+// 登录回位：authorize 把站内路径存进一次性 Cookie，回调 302 回原处。
+func TestZhihuReturnToRoundTrip(t *testing.T) {
+	env := newZhihuEnv(t, zhihu.Config{AppID: "200", AppKey: "key", AccessSecret: "secret"})
+
+	resp, _ := env.get(t, "/api/v1/auth/zhihu/authorize?returnTo=%2Ftoday%2Freading%2F101", false)
+	if resp.StatusCode != http.StatusFound {
+		t.Fatalf("authorize status = %d, want 302", resp.StatusCode)
+	}
+	var stashed string
+	for _, ck := range resp.Cookies() {
+		if ck.Name == zhihuReturnToCookie {
+			// gin 的 SetCookie 会 URL 转义 Cookie 值，这里还原成可读路径再比对。
+			stashed, _ = url.QueryUnescape(ck.Value)
+		}
+	}
+	if stashed != "/today/reading/101" {
+		t.Fatalf("returnTo cookie = %q, want /today/reading/101", stashed)
+	}
+
+	cb, _ := env.get(t, "/api/v1/auth/zhihu/callback?authorization_code=code-1", false)
+	if cb.StatusCode != http.StatusFound {
+		t.Fatalf("callback status = %d, want 302", cb.StatusCode)
+	}
+	if loc := cb.Header.Get("Location"); loc != "/today/reading/101" {
+		t.Fatalf("callback location = %q, want /today/reading/101", loc)
+	}
+}
+
+// 不带 returnTo 时落到今天页（而不是空的个人主页）。
+func TestZhihuCallbackDefaultsToToday(t *testing.T) {
+	env := newZhihuEnv(t, zhihu.Config{AppID: "200", AppKey: "key", AccessSecret: "secret"})
+	resp, _ := env.get(t, "/api/v1/auth/zhihu/callback?authorization_code=code-1", false)
+	if loc := resp.Header.Get("Location"); loc != "/today" {
+		t.Fatalf("location = %q, want /today", loc)
+	}
+}
+
+// 开放重定向防护：任何非站内相对路径都必须被丢弃，回调回到默认落地页。
+func TestZhihuReturnToRejectsOpenRedirect(t *testing.T) {
+	cases := []struct {
+		name string
+		raw  string
+		want string
+	}{
+		{"external", "https://evil.com/x", ""},
+		{"protocol relative", "//evil.com/x", ""},
+		{"backslash", `/\evil.com`, ""},
+		{"javascript", "javascript:alert(1)", ""},
+		{"scheme in path", "/x:y", ""},
+		{"control char", "/a\nb", ""},
+		{"too long", strings.Repeat("/a", 300), ""},
+		{"empty", "", ""},
+		{"local", "/today?x=1#top", "/today?x=1#top"},
+	}
+	for _, tc := range cases {
+		if got := safeLocalPath(tc.raw); got != tc.want {
+			t.Fatalf("%s: safeLocalPath(%q) = %q, want %q", tc.name, tc.raw, got, tc.want)
+		}
+	}
+
+	// 端到端：恶意 returnTo 不能让回调把用户送出站外。
+	for _, bad := range []string{"https%3A%2F%2Fevil.com", "%2F%2Fevil.com", "javascript%3Aalert(1)"} {
+		env := newZhihuEnv(t, zhihu.Config{AppID: "200", AppKey: "key", AccessSecret: "secret"})
+		env.get(t, "/api/v1/auth/zhihu/authorize?returnTo="+bad, false)
+		resp, _ := env.get(t, "/api/v1/auth/zhihu/callback?authorization_code=code-1", false)
+		if loc := resp.Header.Get("Location"); loc != "/today" {
+			t.Fatalf("bad returnTo %q -> location %q, want /today", bad, loc)
+		}
+	}
+}
+
+// returnTo Cookie 的 Path 必须是 "/"：知乎平台登记的 redirect_uri 只有站点源，
+// 授权完回到 "/?authorization_code=…"，Path=/api/... 的 Cookie 根本不会被浏览器发出。
+func TestZhihuReturnToCookiePathIsRoot(t *testing.T) {
+	env := newZhihuEnv(t, zhihu.Config{AppID: "200", AppKey: "key", AccessSecret: "secret"})
+	resp, _ := env.get(t, "/api/v1/auth/zhihu/authorize?returnTo=%2Ftoday", false)
+	for _, ck := range resp.Cookies() {
+		if ck.Name == zhihuReturnToCookie {
+			if ck.Path != "/" {
+				t.Fatalf("returnTo cookie path = %q, want /（根路径回调收不到其它 Path）", ck.Path)
+			}
+			return
+		}
+	}
+	t.Fatal("returnTo cookie not set")
+}
+
+// 根路径回调 + returnTo：站内登录回位在「redirect_uri 只有站点源」的生产形态下也要生效。
+func TestZhihuReturnToWorksAtSiteRoot(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "index.html"), []byte("<!doctype html><title>spa</title>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	repo, err := sqlitestore.NewInMemory()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = repo.Close() })
+	fake := &fakeZhihu{
+		token:   &zhihu.Token{AccessToken: "oauth-token-root", TokenType: "Bearer", ExpiresIn: 3600},
+		profile: &zhihu.Profile{UID: "42", Fullname: "小明", AvatarURL: "https://picx.zhimg.com/a.jpg"},
+	}
+	srv := httptest.NewServer(NewRouter(Deps{
+		Repo: repo, Zhihu: fake, WebDir: dir,
+		ZhihuConfig: zhihu.Config{AppID: "200", AppKey: "key", RedirectURI: "https://ec.example.com"},
+	}))
+	t.Cleanup(srv.Close)
+
+	req, err := http.NewRequest(http.MethodGet, srv.URL+"/?authorization_code=code-root&state=st", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.AddCookie(&http.Cookie{Name: zhihuReturnToCookie, Value: url.QueryEscape("/today/reading/101")})
+	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if loc := resp.Header.Get("Location"); loc != "/today/reading/101" {
+		t.Fatalf("root callback location = %q, want /today/reading/101", loc)
+	}
+}

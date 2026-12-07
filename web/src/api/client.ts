@@ -91,7 +91,7 @@ export const api = {
   logout: () =>
     request<{ loggedOut: boolean }>('/auth/logout', { method: 'POST', idemKey: newIdempotencyKey() }),
 
-  // 知乎 OAuth 走浏览器跳转：授权页 → 后端回调 → 302 落地 /me/profile
+  // 知乎 OAuth 走浏览器跳转：授权页 → 后端回调 → 302 回到登录前的站点路径（默认 /today）
   zhihuAuthorize: () =>
     request<{ authorizeUrl: string }>('/auth/zhihu/authorize'),
 
