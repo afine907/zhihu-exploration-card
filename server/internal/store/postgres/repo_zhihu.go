@@ -27,7 +27,7 @@ func (r *Repo) UpsertZhihuAccount(ctx context.Context, acc domain.ZhihuAccount) 
 		INSERT INTO zhihu_accounts
 			(user_id, uid, hash_id, fullname, avatar_url, headline, description,
 			 access_token, token_expires_at, updated_at)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,now())
 		ON CONFLICT(user_id) DO UPDATE SET
 			uid              = EXCLUDED.uid,
 			hash_id          = EXCLUDED.hash_id,

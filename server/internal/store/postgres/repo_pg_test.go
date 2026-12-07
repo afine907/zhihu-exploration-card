@@ -324,3 +324,44 @@ func TestBlockPayloadRoundTripJSONB(t *testing.T) {
 		t.Fatal("区块 payload 不应为空")
 	}
 }
+
+// 知乎登录最后一步是把 OAuth 令牌 upsert 进 zhihu_accounts。
+// 这条 INSERT 曾经列数与占位符不匹配（10 列只给 9 个值），PG 直接报 42601，
+// 表现为「授权成功了但回调 50000」，SQLite 用例覆盖不到，必须由 PG 用例兜住。
+func TestUpsertZhihuAccountWritesToken(t *testing.T) {
+	r := newTestRepo(t)
+	ctx := context.Background()
+
+	u, err := r.CreateZhihuUser(ctx, "zhihu:pg-upsert", "小明", "")
+	if err != nil {
+		t.Fatalf("create zhihu user: %v", err)
+	}
+	expires := time.Now().Add(time.Hour).UTC().Truncate(time.Second)
+	acc := domain.ZhihuAccount{
+		UserID: u.ID, UID: "969570047710216200", HashID: "h1",
+		Fullname: "小明", AvatarURL: "https://picx.zhimg.com/a.jpg",
+		Headline: "一句话介绍", AccessToken: "token-1", TokenExpiresAt: expires,
+	}
+	if err := r.UpsertZhihuAccount(ctx, acc); err != nil {
+		t.Fatalf("upsert: %v", err)
+	}
+	got, err := r.GetZhihuAccount(ctx, u.ID)
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	if got.UID != acc.UID || got.AccessToken != "token-1" || got.Fullname != "小明" {
+		t.Fatalf("stored = %+v", got)
+	}
+
+	acc.AccessToken = "token-2"
+	if err := r.UpsertZhihuAccount(ctx, acc); err != nil {
+		t.Fatalf("re-upsert: %v", err)
+	}
+	got, err = r.GetZhihuAccount(ctx, u.ID)
+	if err != nil {
+		t.Fatalf("get after re-upsert: %v", err)
+	}
+	if got.AccessToken != "token-2" {
+		t.Fatalf("token not overwritten: %q", got.AccessToken)
+	}
+}
