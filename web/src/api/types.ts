@@ -168,6 +168,11 @@ export interface TrajectoryResult {
   guestNotice?: string
 }
 
+export interface TranslatedStage {
+  title: string
+  text: string
+}
+
 export interface Editorial {
   hook?: string
   shortTitle: string
@@ -176,6 +181,13 @@ export interface Editorial {
   coverAlt: string
   issue: string
   imageNote: string
+  english?: {
+    title: string
+    shortTitle: string
+    hook: string
+    summary: string
+    stages: TranslatedStage[]
+  }
 }
 
 export interface CardComment {

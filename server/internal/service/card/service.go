@@ -154,7 +154,7 @@ func (s *Svc) buildDetail(ctx context.Context, userID int64, c *domain.Card) (*D
 	st := states[c.ID]
 
 	d := &Detail{
-		Editorial: domain.EditorialFrom(blocks),
+		Editorial: domain.EditorialWithTranslation(blocks),
 		CardNo:    c.CardNo, CardNoLabel: c.CardNoLabel(),
 		Grade: string(c.Grade), GradeLabel: c.Grade.Label(), GradeRationale: c.GradeRationale,
 		Discipline: c.Discipline, SubTopic: c.SubTopic, Title: c.Title, Summary: c.Summary,
@@ -188,6 +188,9 @@ func (s *Svc) buildDetail(ctx context.Context, userID int64, c *domain.Card) (*D
 	}
 
 	for _, b := range blocks {
+		if b.Type == "editorial_en" {
+			continue
+		}
 		ob := Block{ID: b.ID, Seq: b.Seq, Type: b.Type, Payload: json.RawMessage(b.Payload)}
 		if b.Grade != "" {
 			ob.Grade = string(b.Grade)

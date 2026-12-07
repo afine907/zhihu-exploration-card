@@ -125,7 +125,7 @@ tcb cloudrun logs process  --env-id "$TCB_ENV_ID" --run-id <RunId>  # 编排日�
 | 换数据库 | 只改 `deploy/.env.cloudbase` 的 `DATABASE_URL` |
 | 调整实例规格/副本 | 控制台「服务设置」，或改 `--min-num/--max-num` |
 | 回滚 | `tcb cloudrun traffic rollback -e <env> -s <svc>`，或重新部署旧构建 |
-| 刷表（换默认预置内容） | 见第 11 节：先备份，再重跑第 4 节；启动时自动清理旧卡并种 15 张插画卡 |
+| 刷表（升级预置内容） | 见第 11 节：先备份，再部署；启动时自动清理旧卡、补英文、插 81–95 并把池扩到 30 张 |
 | 看某次构建镜像 | `tcb cloudrun record list` 取 BuildId/RunId |
 
 **部署不会丢数据**：数据在 Neon，容器是无状态的。可以随时重发。
@@ -193,61 +193,61 @@ TZ=Asia/Shanghai
    不在腾讯云 VPC 内，因此**不要**在库里存放敏感信息。
 4. 仓库根 `cloudbaserc.json` 固定了 envId 与服务名，可以提交；`.neon`、`.env.local` 不要提交。
 
-## 11. 刷表：把默认预置内容换成 15 张插画卡
+## 11. 刷表：把默认预置内容升级到 30 张双语卡
 
-从本版起默认预置内容就是 `NO.101–115` 的 15 张插画卡；**首次部署本版时，启动过程会自动清理旧版演示卡
-（`NO.039–061`）及其抽卡、阅读、收藏、投票、评论记录**（用户、登录会话、知乎绑定保留）。这是一次性、
-不可逆的内容替换，部署前务必先备份。
+当前默认预置内容是 30 张双语插画卡：`NO.101–115`（刊号 01–15）+ `NO.081–095`（刊号 16–30）。
+从 15 张升级时，启动过程会原地保留 101–115 的卡 ID 与阅读/投票/评论/收藏记录，只补写英文区块；
+再插入 81–95 并把当前预置池从 15 扩到 30。首次从旧版升级时还会清理演示卡 `NO.039–061` 及其记录
+（用户、登录会话、知乎绑定保留）。**先备份再部署**。
 
 ### 11.1 部署前：备份 + 预检
 
 ```bash
-# 1) Neon 控制台 → 项目 → Restores/Branches，先建还原点或分支（最快，回滚直接切分支）
-#    或用本地 Docker 跑一次 pg_dump（DSN 只从环境变量读，不要写进命令文本）：
-set -a; . deploy/.env.cloudbase; set +a
-docker run --rm -e PGPASSWORD -e PGSSLMODE="${PGSSLMODE:-require}" postgres:16-alpine \
-  pg_dump "$DATABASE_URL" > "backup-neon-$(date +%F-%H%M).sql"
+# 1) 引用 URL / 密码都用环境变量，不要写进命令文本
+#    Neon 控制台 → Restores/Branches 建还原点/分支（最快，回滚直接切）；或：
+neon branches create --project-id <project-id> --name backup-before-30-<date> \
+  --parent production --no-compute --no-secrets
 
-# 2) 预检：确认旧卡范围、是否已经存在 101–115
-docker run --rm -e PGPASSWORD -e PGSSLMODE="${PGSSLMODE:-require}" postgres:16-alpine \
-  psql "$DATABASE_URL" -c "SELECT card_no,status FROM cards ORDER BY card_no;" \
-                       -c "SELECT biz_date,count(*) FROM daily_pool GROUP BY 1 ORDER BY 1 DESC LIMIT 5;" \
-                       -c "SELECT count(*) AS draws FROM user_card_draws;"
+# 2) 预检：确认当前还是 15 张预置池（101–115），且没有占用 81–95
+curl -s -b <jar> "$D/api/v1/today" | python -c "import json,sys;d=json.load(sys.stdin)['data'];print(d['poolSize'],d['drawnCount'])"
 ```
 
-判断标准：`cards` 里应只有 39–61 一类的旧卡（第一次切到插画内容时）。若已经存在 101–115，本次不会重写正文。
+- 期望池 15 张、抽到的卡号在 101–115；若已出现 81–95 或 Agent 卡，先确认没有别的编排再继续。
+- 需要 SQL 预检时用 `neon` / 控制台查询：`cards` 应有 101–115、`daily_pool` 15 条、`cards.priority` 全为 0。
 
-### 11.2 部署（触发清理 + 重种）
+### 11.2 部署（触发内容升级 + 扩池）
 
 ```bash
-bash scripts/deploy_cloudbase.sh --yes      # 见第 4 节；--env-params 不含 CONTENT_SET，新默认值生效
+printf '\n' | tcb cloudrun deploy -e "$TCB_ENV_ID" -s "$SERVICE_NAME" \
+  --source <仓库目录> --port 8080 --force --wait
 ```
 
-- 新容器启动时执行 `seed.Load`：先清理旧卡，再写入 15 张预置卡与当日池。
-- **发布完成前不要重启旧版本实例**：旧代码会把 `NO.042–061` 重新种回来。
-- 清理是单事务；事务提交到新池写完之间，`/today` 可能短暂 `not_ready`，避开高峰期发布。
+- 不传 `--env-params` 时线上环境变量保持不变（不会丢 `DATABASE_URL`/`SEED`）。
+- 新容器启动时执行 `seed.Load`：先清理旧卡，再补英文、插入 81–95、把现有预置池扩到 30 并发布。
+- **发布完成前不要重启旧版本实例**：旧代码在 30 条池上会启动失败。
+- 启动失败会直接退出，不会留下半套池；按日志处理后再重试。
 
 ### 11.3 验收
 
 ```bash
 D=https://zhihu-exploration-card-360818-10-1550628308.sh.run.tcloudbase.com
 curl -s -o /dev/null -w "readyz=%{http_code}\n" "$D/readyz"
-bash scripts/e2e_smoke.sh "$D"
+bash scripts/e2e_smoke.sh "$D"          # 期望 32 项全绿
 ```
 
 ```sql
-SELECT count(*) FROM cards;                                                     -- 15
-SELECT card_no,status FROM cards ORDER BY card_no;                              -- 101..115 published
-SELECT count(*) FROM cards WHERE card_no BETWEEN 39 AND 61;                     -- 0
-SELECT count(*) FROM daily_pool;                                                -- 15（当日）
-SELECT count(*) FROM user_card_draws d JOIN cards c ON c.id=d.card_id
- WHERE c.card_no BETWEEN 39 AND 61;                                             -- 0
+SELECT count(*) FROM cards;                                            -- 30
+SELECT count(*) FROM card_blocks WHERE type='editorial_en';            -- 30
+SELECT count(*) FROM daily_pool;                                       -- 30
+SELECT count(*) FROM cards WHERE card_no BETWEEN 39 AND 61;            -- 0
 ```
 
-页面上：`/today` 显示 15 张池（`remaining=10`），抽一张后能打开阅读页（3 图 + 2 题），封面图片 200。
+页面上：`/today` 池 30 张（`remaining=10`）；抽一张后能打开阅读页（3 图 + 2 题），
+切到 English 标题/导语/故事/结语变英文，切回中文不重复记阅读；`/illustrations/16…30` 图片 200。
 
 ### 11.4 回滚
 
-- Neon 控制台切回 11.1 建的还原点/分支；
+- Neon 控制台切回 11.1 的还原点/分支；
 - 控制台把服务流量回滚到上一版镜像（`tcb cloudrun traffic rollback`）；
-- 旧内容删除不可逆，没有备份时无法恢复旧卡正文。
+- **先恢复数据库再回滚镜像**：30 条池会让旧版 15 张 loader 拒绝启动。
+- 新增卡与英文区块本身是追加数据；没有备份时无法自动撤销。

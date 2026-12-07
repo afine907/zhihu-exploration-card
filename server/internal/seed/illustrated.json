@@ -63,6 +63,26 @@
       ],
       "answer": 1,
       "explanation": "压力差是关键线索，容器材料和结构也会影响变形。装满水不等于任何深度下都绝对安全。"
+    },
+    "english": {
+      "shortTitle": "Under Pressure",
+      "title": "Why aren't deep-sea fish crushed by the water?",
+      "hook": "Three kilometers down, even a bottle buckles. How does a soft-bodied fish swim past unharmed?",
+      "summary": "What matters is the pressure difference across the body, as well as the pressure itself.",
+      "stages": [
+        {
+          "title": "At home under pressure",
+          "text": "At a depth of about 3,000 meters, the water pressure is around 300 atmospheres. The fish beside Kanshan swims freely. The pressure outside the fish and the difference between the pressure inside and outside its body are two separate things."
+        },
+        {
+          "title": "Gas shows the change first",
+          "text": "As a sealed, thin-walled bottle filled with air descends, the gas compresses and the bottle deforms. Water and tissues in a fish compress far less, and the surrounding pressure is transmitted to its body fluids. Gas-filled structures such as swim bladders call for other adaptations."
+        },
+        {
+          "title": "A soft body has its own defenses",
+          "text": "Many deep-sea fish lack a gas-filled swim bladder or have other ways of regulating buoyancy, though some retain a swim bladder. A small pressure difference explains why the fish does not collapse like an empty bottle. Its cells and proteins still have to function under high pressure."
+        }
+      ]
     }
   },
   {
@@ -125,6 +145,26 @@
       ],
       "answer": 0,
       "explanation": "脚与冰面的温差更大，通常会增加热量散失。逆流热交换帮助把热量留给核心躯干。"
+    },
+    "english": {
+      "shortTitle": "Warm Body, Cool Feet",
+      "title": "Why don't penguins' bare feet freeze on ice?",
+      "hook": "On the ice, a penguin's feet look less protected than ours. Where does it keep the warmth?",
+      "summary": "Blood vessels in the legs exchange heat and help keep warmth in the body core.",
+      "stages": [
+        {
+          "title": "Start at the ice",
+          "text": "A penguin's feet touch the ice directly, with no thick feathers around them. Sending warm blood all the way to the toes and losing that heat to the ice would be costly."
+        },
+        {
+          "title": "Heat changes hands",
+          "text": "Arteries carrying blood toward the feet lie close to veins carrying it back. Heat moves from the warmer arterial blood to the cooler venous blood. Blood reaching the feet cools, while blood returning to the body warms. This is countercurrent heat exchange."
+        },
+        {
+          "title": "Cool feet lose less heat",
+          "text": "Reducing the temperature difference between the feet and the surroundings cuts heat loss. Penguins can also adjust blood flow and change their stance. These adaptations have limits, and penguins can still suffer frostbite."
+        }
+      ]
     }
   },
   {
@@ -187,6 +227,26 @@
       ],
       "answer": 1,
       "explanation": "隐生提高的是某些条件下的耐受能力，并没有取消损伤和死亡的边界。"
+    },
+    "english": {
+      "shortTitle": "A Pause With Limits",
+      "title": "Can tardigrades really survive anything?",
+      "hook": "A drop of water disappears and a tiny animal curls up. Has it found a way to put life on pause?",
+      "summary": "Some tardigrades survive adverse conditions through cryptobiosis, but their tolerance has limits.",
+      "stages": [
+        {
+          "title": "A patch of moss dries out",
+          "text": "Tardigrades are tiny animals usually studied under magnification. As their surroundings dry, some species contract and pull in their limbs, entering a state of extremely low metabolic activity."
+        },
+        {
+          "title": "Turning activity way down",
+          "text": "During dehydration, protective molecules and proteins help preserve cell structure. How well a contracted tardigrade, called a tun, survives depends on its species, its condition, the temperature and the duration of exposure."
+        },
+        {
+          "title": "Water makes a restart possible",
+          "text": "Under favorable conditions, some individuals become active again after rehydration. Stress that is too severe or lasts too long can cause irreversible damage. Survival in a particular extreme experiment says little about indefinite survival elsewhere."
+        }
+      ]
     }
   },
   {
@@ -249,6 +309,26 @@
       ],
       "answer": 2,
       "explanation": "木蛙有特定的生理适应；这不能作为人体冷冻复苏已经可行的证据。"
+    },
+    "english": {
+      "shortTitle": "A Spring Beyond Freezing",
+      "title": "How can a wood frog move again after freezing?",
+      "hook": "A wood frog freezes beneath fallen leaves. Will it hop again when spring returns?",
+      "summary": "Wood frogs can tolerate some ice outside their cells, while protecting the inside of those cells.",
+      "stages": [
+        {
+          "title": "Winter under the leaves",
+          "text": "North American wood frogs overwinter under leaf litter and other shelter. In the cold, some body fluids freeze and breathing and heartbeat may temporarily stop during this specialized state."
+        },
+        {
+          "title": "Protecting what must stay unfrozen",
+          "text": "Ice forms mainly outside the cells. Glucose and other protective compounds help cells tolerate the stress and reduce the risk of damage associated with freezing."
+        },
+        {
+          "title": "Thawing out",
+          "text": "As temperatures rise under favorable conditions, ice melts and heartbeat, breathing and movement can resume. This is an adaptation of particular animals and does not imply that other frogs, animals or humans can recover in the same way."
+        }
+      ]
     }
   },
   {
@@ -311,6 +391,26 @@
       ],
       "answer": 0,
       "explanation": "在压力大致不变时，沸腾后的供热主要用于汽化。提高锅内压力才有助于提高沸点。"
+    },
+    "english": {
+      "shortTitle": "Boiling Below 100°C",
+      "title": "Does water fail to boil at high altitude?",
+      "hook": "The pot is bubbling, but dinner is still undercooked. What happened to the familiar 100°C?",
+      "summary": "At lower atmospheric pressure, water boils at a lower temperature.",
+      "stages": [
+        {
+          "title": "A bubbling pot and an uncooked meal",
+          "text": "Water in a camping pot can boil vigorously on a plateau even when food cooks more slowly than it would at lower elevation. The water is boiling, but boiling is possible at temperatures other than 100°C."
+        },
+        {
+          "title": "What the thermometer shows",
+          "text": "Water boils when its vapor pressure matches the pressure around it. Atmospheric pressure generally falls with altitude. At about 3,000 meters, water commonly boils at around 90°C, with the exact value depending on local pressure."
+        },
+        {
+          "title": "Changing the conditions",
+          "text": "In an open pot at roughly constant pressure, adding heat after boiling mainly turns water into steam. A pressure cooker raises the pressure inside the vessel and therefore raises the boiling point, helping food cook faster."
+        }
+      ]
     }
   },
   {
@@ -377,6 +477,26 @@
       ],
       "answer": 1,
       "explanation": "复原通常同时包含证据与推断。证明曾经有彩绘，不等于已知每尊俑每一处的配色。"
+    },
+    "english": {
+      "shortTitle": "The Army's Lost Colors",
+      "title": "Were the Terracotta Warriors always gray?",
+      "hook": "Could the gray army underground once have worn bright colors? Follow a trace of pigment back to the Qin dynasty.",
+      "summary": "Surviving paint shows the figures were once colorful. Reconstructions still combine evidence and inference.",
+      "stages": [
+        {
+          "title": "The colors we see today",
+          "text": "The gray-brown figures in the excavation pits can look as though that was always their color. Traces on some figures and fragments are evidence of what they once looked like."
+        },
+        {
+          "title": "Paint over lacquer",
+          "text": "Many figures had a lacquer coating beneath their paint. When conditions change after excavation, moist lacquer can dry, shrink and lift, taking paint with it. The rate of loss varies with preservation conditions."
+        },
+        {
+          "title": "Reconstructing with room for doubt",
+          "text": "Pigment analysis and surviving traces show that the warriors were not uniformly gray. The complete palette of an individual statue is not always recoverable. The painted warrior in the illustration is an interpretation based on the available evidence."
+        }
+      ]
     }
   },
   {
@@ -439,6 +559,26 @@
       ],
       "answer": 2,
       "explanation": "变色成因要结合材料与环境证据，不能仅凭颜色给所有作品套用同一解释。"
+    },
+    "english": {
+      "shortTitle": "The Chemistry of Time",
+      "title": "Why have some faces in the Dunhuang murals darkened?",
+      "hook": "A dark face in a mural may look very different from what the artist originally painted. What happened to the pigments?",
+      "summary": "Chemical changes can darken some pigments. A diagnosis depends on evidence from the individual mural.",
+      "stages": [
+        {
+          "title": "Start with what survives",
+          "text": "Some faces appear dark today. Their current appearance reflects the original materials as well as the environment and changes in preservation over time."
+        },
+        {
+          "title": "Pigments can alter",
+          "text": "In certain environments, lead-containing pigments can form dark products. Different pigments can change in different ways, and soot, salts and other factors may also affect a painting."
+        },
+        {
+          "title": "Evidence before reconstruction",
+          "text": "Researchers use materials analysis, surviving colors and information from different layers. A darkened face alone cannot identify a reaction, and the explanation for one mural may not apply to others at Dunhuang."
+        }
+      ]
     }
   },
   {
@@ -501,6 +641,26 @@
       ],
       "answer": 0,
       "explanation": "青铜是铜合金，新鲜表面的颜色会随成分和处理变化。后期的腐蚀层又会改变外观。"
+    },
+    "english": {
+      "shortTitle": "Bronze Before the Patina",
+      "title": "Were Shang and Zhou bronzes green when they were cast?",
+      "hook": "The familiar green of museum bronze can be misleading. What might a vessel have looked like just after casting?",
+      "summary": "Much of the familiar green corrosion formed later. Fresh bronze varies in color with its composition and finish.",
+      "stages": [
+        {
+          "title": "A name is only a starting point",
+          "text": "A mottled green surface is a common first impression in a museum. Bronze is a copper alloy, and that name does not specify the color of a freshly cast surface."
+        },
+        {
+          "title": "Time leaves a new layer",
+          "text": "Burial and exposure can produce different corrosion products on copper alloys, giving the surface green, blue, black or brown tones. The green layer is usually a change that happened after casting."
+        },
+        {
+          "title": "Different alloys, different colors",
+          "text": "Fresh bronze can look golden, reddish or pale. The color depends on tin content, other ingredients and surface treatment. Shang and Zhou vessels would not all have shared one uniformly bright gold finish."
+        }
+      ]
     }
   },
   {
@@ -563,6 +723,26 @@
       ],
       "answer": 1,
       "explanation": "局部残彩支持曾有彩绘，却不能自动补全整尊雕像。复原应标明证据和推定。"
+    },
+    "english": {
+      "shortTitle": "Color on Classical Marble",
+      "title": "Were ancient Greek marble sculptures originally pure white?",
+      "hook": "Did artists choose bare white marble, or has time changed how their work looks?",
+      "summary": "Many ancient sculptures preserve evidence of paint. Specific colors and how much of the surface they covered are often uncertain.",
+      "stages": [
+        {
+          "title": "How white marble shaped an impression",
+          "text": "Classical sculpture often appears as pale stone today. Testing and surviving traces reveal a more complicated history than the familiar museum display suggests."
+        },
+        {
+          "title": "Looking for traces of pigment",
+          "text": "Pigments survive in some folds, hair and other features. Ultraviolet examination and other methods add evidence that many sculptures once carried paint, even when little is visible to the naked eye."
+        },
+        {
+          "title": "Evidence has limits",
+          "text": "Reconstructions combine findings with informed inference. We can say that pure white was not universal, while treating any one vivid color scheme as a proposal for a particular object."
+        }
+      ]
     }
   },
   {
@@ -633,6 +813,26 @@
       ],
       "answer": 2,
       "explanation": "精细石灰岩外包层改变过金字塔的整体外观；今天的核心石块并不等于完整原貌。"
+    },
+    "english": {
+      "shortTitle": "The Pyramid's White Casing",
+      "title": "Did the Great Pyramid look the same when it was new?",
+      "hook": "Look back more than four thousand years. What once covered the rough stone we see today?",
+      "summary": "The pyramid once had fine limestone casing. Much of the stepped surface visible today was originally covered.",
+      "stages": [
+        {
+          "title": "What is left exposed",
+          "text": "The huge blocks of the Great Pyramid of Khufu look rough and clearly stepped. That is largely the appearance of the exposed core after most of the casing was lost."
+        },
+        {
+          "title": "Putting a casing stone back in place",
+          "text": "Surviving stones and archaeological evidence show that the pyramid was faced with finely worked, pale limestone. The adjoining sloping surfaces differed markedly from today's exposed blocks."
+        },
+        {
+          "title": "A smoother pale shape",
+          "text": "The finished casing would have looked bright and smooth in sunlight. The exact treatment of the top remains uncertain, so the image uses a pale overall finish without assuming a gold capstone."
+        }
+      ]
     }
   },
   {
@@ -703,6 +903,26 @@
       ],
       "answer": 0,
       "explanation": "形态结构、组织保存和可用 DNA 是不同层次的问题，不能彼此替代证明。"
+    },
+    "english": {
+      "shortTitle": "What Amber Preserves",
+      "title": "Could an intact-looking insect in amber be brought back to life?",
+      "hook": "The insect looks as though it were trapped yesterday. How much of it has really survived?",
+      "summary": "An intact outline, preserved tissue and usable DNA are different kinds of preservation.",
+      "stages": [
+        {
+          "title": "An outline frozen in time",
+          "text": "Amber can preserve an insect's outer form in fine detail, sometimes down to its appendages. That can make the whole body appear unchanged."
+        },
+        {
+          "title": "Conditions inside vary",
+          "text": "Internal tissues survive differently from specimen to specimen. Some decay or leave cavities, while some specimens preserve recognizable soft-tissue structures. There is no single rule for what remains inside."
+        },
+        {
+          "title": "From a visible form to usable DNA",
+          "text": "Seeing an outline or a tissue structure tells us little about whether ancient DNA is intact enough for cloning. Amber is a valuable record of form, but it does not promise the revival of extinct animals."
+        }
+      ]
     }
   },
   {
@@ -773,6 +993,26 @@
       ],
       "answer": 1,
       "explanation": "疲劳、水情和距离可能造成意外死亡。这与有意赴死是不同命题。"
+    },
+    "english": {
+      "shortTitle": "A Lemming's Journey",
+      "title": "Do lemmings deliberately jump into the sea together?",
+      "hook": "They head toward the water. Does the story told by the camera reflect what the animals intend?",
+      "summary": "Accidental deaths during dispersal are different from deliberate self-destruction.",
+      "stages": [
+        {
+          "title": "Moving to new ground",
+          "text": "Changes in population, available resources and space can prompt lemmings to disperse. Many animals moving together is not evidence that they intend to sacrifice themselves."
+        },
+        {
+          "title": "Swimming carries risks",
+          "text": "Lemmings can swim, but crossing water during dispersal can still expose them to fatigue, distance and difficult conditions. Deaths in a crossing do not establish intent."
+        },
+        {
+          "title": "Check the story behind the footage",
+          "text": "A famous documentary sequence of lemmings going over a cliff was later exposed as staged. It reinforced an existing myth and is a reason to check how particular footage was made and interpreted."
+        }
+      ]
     }
   },
   {
@@ -843,6 +1083,26 @@
       ],
       "answer": 2,
       "explanation": "广泛参与不等于同时满负荷。选择性活动和抑制同样是大脑工作的组成部分。"
+    },
+    "english": {
+      "shortTitle": "A Brain at Work",
+      "title": "Do humans use only 10 percent of their brains?",
+      "hook": "If nine-tenths of the brain were dormant, where would its switch be? Start with what experiments actually show.",
+      "summary": "Different tasks recruit different networks. There is no scientific basis for a universal 10 percent limit.",
+      "stages": [
+        {
+          "title": "The appeal of the myth",
+          "text": "The claim that we use only a tenth of our brain sounds as though everyone has hidden powers waiting to be unlocked. The percentage has no reliable neuroscientific basis."
+        },
+        {
+          "title": "Different jobs, different networks",
+          "text": "Movement, perception, language and memory involve different regions and networks. The brain stays active during rest as well. Imaging and studies of brain injury provide no evidence that most brain tissue goes unused."
+        },
+        {
+          "title": "Activity is selective",
+          "text": "The brain works by coordinating, selecting and inhibiting signals. Widespread participation does not mean every neuron fires at maximum intensity all at once. Learning changes what we can do without awakening a dormant ninety percent."
+        }
+      ]
     }
   },
   {
@@ -913,6 +1173,26 @@
       ],
       "answer": 0,
       "explanation": "记忆研究需要明确任务与对照，并在一定间隔后测试保持情况；单次行为本身不足以下结论。"
+    },
+    "english": {
+      "shortTitle": "Beyond Seven Seconds",
+      "title": "Is a goldfish's memory really only seven seconds long?",
+      "hook": "It swims away. Seven seconds later, has the goldfish forgotten everything?",
+      "summary": "Behavioral experiments show that goldfish can learn and retain information for longer than a few seconds.",
+      "stages": [
+        {
+          "title": "Repeat a recognizable cue",
+          "text": "Researchers set up recognizable cues, tasks and controls. What matters is whether the animal's behavior changes with training, rather than whether it happens to swim around its tank."
+        },
+        {
+          "title": "Test again later",
+          "text": "Goldfish can learn cues associated with a reward and carry out discrimination tasks. Performance after a delay can show retention beyond the supposed seven-second limit."
+        },
+        {
+          "title": "Different tasks produce different answers",
+          "text": "Training and environment affect memory performance. Seven seconds is not a universal limit, and it should not be replaced with another fixed number for every goldfish and task."
+        }
+      ]
     }
   },
   {
@@ -983,6 +1263,1102 @@
       ],
       "answer": 1,
       "explanation": "多个有味蕾的区域都能感知多种基本味觉，区域敏感度差异不构成旧地图那样的专属边界。"
+    },
+    "english": {
+      "shortTitle": "Beyond the Tongue Map",
+      "title": "Can different parts of the tongue taste only certain flavors?",
+      "hook": "The familiar map puts sweet, sour and bitter in different places. What does it leave out?",
+      "summary": "Several areas with taste buds can detect multiple basic tastes. Differences in sensitivity do not create exclusive zones.",
+      "stages": [
+        {
+          "title": "Put the old map aside",
+          "text": "The classroom diagram assigns sweet to the tip, sour to the sides and bitter to the back. Its sharp boundaries are easy to remember but do not reflect how taste works."
+        },
+        {
+          "title": "Basic tastes overlap",
+          "text": "Areas with taste buds can respond to sweet, sour, bitter, salty and umami. Receptors are not distributed uniformly, and sensitivity can differ without creating exclusive territories."
+        },
+        {
+          "title": "Flavor goes beyond the tongue",
+          "text": "Smell, temperature and touch in the mouth also shape flavor. The heat of chili peppers is mainly a form of chemical irritation. The dots in the drawing stand for overlapping taste sensitivity rather than a uniform distribution of taste buds."
+        }
+      ]
+    }
+  },
+  {
+    "cardNo": 81,
+    "grade": "verified",
+    "title": "飞机的升力，必须在伯努利和牛顿之间选一个解释吗？",
+    "summary": "压力分布与空气动量变化可以一致地描述升力。",
+    "category": "日常物理",
+    "editorial": {
+      "shortTitle": "飞机的升力",
+      "eyebrow": "看山的知识小刊 · 16",
+      "cover": "/illustrations/16/cover.webp",
+      "coverAlt": "飞机机翼模型与周围气流",
+      "issue": "16",
+      "imageNote": "气流与压强均为示意，画面不代表测量结果。",
+      "hook": "飞机的升力，必须在伯努利和牛顿之间选一个解释吗？"
+    },
+    "options": [
+      "必须，只能是气压差",
+      "必须，只能是空气的反作用力",
+      "不用，它们可以描述同一流动的不同侧面"
+    ],
+    "answer": 2,
+    "stages": [
+      {
+        "title": "同一片机翼",
+        "text": "机翼周围的压力分布会对机翼产生合力；从空气的动量变化，也能分析空气与机翼之间的作用。",
+        "image": "/illustrations/16/story-1.webp",
+        "alt": "同一片机翼"
+      },
+      {
+        "title": "机翼周围的压力分布",
+        "text": "这是观察同一个过程的两种角度，不能把它们算成两份升力相加。",
+        "image": "/illustrations/16/story-2.webp",
+        "alt": "机翼周围的压力分布"
+      },
+      {
+        "title": "气流向下偏转",
+        "text": "“上下两股空气必须同时抵达机翼后缘”则是另一个问题：这不是伯努利原理要求的前提。",
+        "image": "/illustrations/16/story-3.webp",
+        "alt": "气流向下偏转"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "凛生寒。 · 飞机产生升力是伯努利原理还是牛顿第三定律？（题意译名）",
+        "url": "https://www.zhihu.com/en/answer/1916837054165258325"
+      },
+      {
+        "citation": "Smithsonian：等时间解释为何不成立",
+        "url": "https://howthingsfly.si.edu/ask-an-explainer/what-equal-transit-line-theory"
+      }
+    ],
+    "english": {
+      "shortTitle": "Two Ways to Explain Lift",
+      "title": "Must airplane lift be explained by either Bernoulli or Newton?",
+      "hook": "What if the two explanations are looking at the same wing from different angles?",
+      "summary": "The pressure distribution and the change in the air's momentum describe the same lift consistently.",
+      "stages": [
+        {
+          "title": "One wing",
+          "text": "Pressure around the wing produces a net force on it. The change in air momentum offers another way to analyze the interaction between the air and the wing."
+        },
+        {
+          "title": "Pressure around the wing",
+          "text": "These are two perspectives on the same process. Adding them as separate contributions would count the same lift twice."
+        },
+        {
+          "title": "The wake turns downward",
+          "text": "Air passing above and below the wing need not reach the trailing edge at the same time. Equal transit time is not an assumption of Bernoulli's principle."
+        }
+      ]
+    }
+  },
+  {
+    "cardNo": 82,
+    "grade": "verified",
+    "title": "微波炉里一边烫、一边凉，一定是机器坏了吗？",
+    "summary": "直接吸收能量，不等于中心先热或各处一样热。",
+    "category": "日常物理",
+    "editorial": {
+      "shortTitle": "微波炉里的冷热",
+      "eyebrow": "看山的知识小刊 · 17",
+      "cover": "/illustrations/17/cover.webp",
+      "coverAlt": "看山在厨房观察一盘米饭",
+      "issue": "17",
+      "imageNote": "颜色用来提示可能的冷热点，画面不代表实测温度。",
+      "hook": "微波炉里一边烫、一边凉，一定是机器坏了吗？"
+    },
+    "options": [
+      "一定，正常机器每个位置都同样热",
+      "不一定，食物形状、成分与炉内电场都会影响加热",
+      "一定是容器把全部微波挡住了"
+    ],
+    "answer": 1,
+    "stages": [
+      {
+        "title": "同一盘饭，冷热不一",
+        "text": "微波加热并不是“食物中心先熟”。",
+        "image": "/illustrations/17/story-1.webp",
+        "alt": "同一盘饭，冷热不一"
+      },
+      {
+        "title": "热量怎样进入食物",
+        "text": "食物会在微波能到达、能被吸收的区域发热；含水量、形状和厚度不同，温升也可能不同。较厚食物的中心还需要热量传导。",
+        "image": "/illustrations/17/story-2.webp",
+        "alt": "热量怎样进入食物"
+      },
+      {
+        "title": "从厚厚一团到薄薄一圈",
+        "text": "出现冷热不均不必然说明机器故障，翻动、摊开及静置等操作应按设备与食物说明进行。",
+        "image": "/illustrations/17/story-3.webp",
+        "alt": "从厚厚一团到薄薄一圈"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "王冠。 · 微波炉加热不均匀，有时加热很久还不够热，为什么？（题意译名）",
+        "url": "https://www.zhihu.com/en/answer/742598091"
+      },
+      {
+        "citation": "FDA：Microwave Ovens",
+        "url": "https://www.fda.gov/radiation-emitting-products/resources-you-radiation-emitting-products/microwave-ovens"
+      }
+    ],
+    "english": {
+      "shortTitle": "Hot Spots in the Microwave",
+      "title": "Does uneven heating mean the microwave is broken?",
+      "hook": "If energy goes straight into food, why isn't the food warm all the way through?",
+      "summary": "Direct absorption of microwave energy does not imply that the center heats first or that every spot heats equally.",
+      "stages": [
+        {
+          "title": "One plate, different temperatures",
+          "text": "Microwave cooking does not necessarily heat food from the center outward."
+        },
+        {
+          "title": "How heat reaches the food",
+          "text": "Areas that microwaves reach and that absorb their energy heat up. Water content, shape and thickness all matter. Heat conduction also helps warm the center of thicker food."
+        },
+        {
+          "title": "From a mound to a thin layer",
+          "text": "Uneven temperatures alone do not show that the appliance is broken. Follow the instructions for the food and appliance when stirring, spreading the food or letting it stand."
+        }
+      ]
+    }
+  },
+  {
+    "cardNo": 83,
+    "grade": "verified",
+    "title": "冰面很滑，只靠“体重把冰压化了”就能解释吗？",
+    "summary": "压力融化有条件，不能包办不同温度与速度下的冰摩擦。",
+    "category": "日常物理",
+    "editorial": {
+      "shortTitle": "冰面为什么滑",
+      "eyebrow": "看山的知识小刊 · 18",
+      "cover": "/illustrations/18/cover.webp",
+      "coverAlt": "看山在冰面边扶栏观察",
+      "issue": "18",
+      "imageNote": "看山情境插画。人物、道具和机制示意经过简化。",
+      "hook": "冰面很滑，只靠“体重把冰压化了”就能解释吗？"
+    },
+    "options": [
+      "能，所有温度和接触面都一样",
+      "不能，界面状态、摩擦生热等也可能参与",
+      "不能，因为冰面根本没有摩擦"
+    ],
+    "answer": 1,
+    "stages": [
+      {
+        "title": "扶着栏杆试冰",
+        "text": "加压可以降低普通冰的熔点，但在许多日常条件下，降幅不足以解释全部滑动现象。",
+        "image": "/illustrations/18/story-1.webp",
+        "alt": "扶着栏杆试冰"
+      },
+      {
+        "title": "放大冰面接触处",
+        "text": "冰表面的分子状态与内部不同，运动产生的摩擦热也会改变接触界面。",
+        "image": "/illustrations/18/story-2.webp",
+        "alt": "放大冰面接触处"
+      },
+      {
+        "title": "停下来比较条件",
+        "text": "至于哪一种作用占主导，需要同时看温度、速度、材料与真实接触面积，不能用一个实验条件替所有冰面下结论。",
+        "image": "/illustrations/18/story-3.webp",
+        "alt": "停下来比较条件"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "甚远。 · 为什么冰面是滑的？",
+        "url": "https://www.zhihu.com/question/366473328/answer/2054175634813892425"
+      },
+      {
+        "citation": "北京大学《大学化学》：导致冰面极低摩擦系数的原因",
+        "url": "https://www.dxhx.pku.edu.cn/article/2019/1000-8438/20190106.shtml"
+      }
+    ],
+    "english": {
+      "shortTitle": "Why Ice Is Slippery",
+      "title": "Does body weight alone explain why ice is slippery?",
+      "hook": "A skate puts a lot of pressure on ice. Does pressure melting explain every glide?",
+      "summary": "Pressure melting depends on the conditions and cannot account for all ice friction at different temperatures and speeds.",
+      "stages": [
+        {
+          "title": "At the rink",
+          "text": "Pressure can lower the melting point of ordinary ice. Under many everyday conditions, the change is too small to account for all of the sliding we observe."
+        },
+        {
+          "title": "A closer look at the contact surface",
+          "text": "The molecular state of the surface differs from that inside the ice. Heat from friction can also change the interface while something slides."
+        },
+        {
+          "title": "Compare the conditions",
+          "text": "Which effect dominates depends on temperature, speed, materials and the true contact area. A result obtained under one set of conditions cannot be applied to all icy surfaces."
+        }
+      ]
+    }
+  },
+  {
+    "cardNo": 84,
+    "grade": "verified",
+    "title": "手机锂电池，要每次用到关机再充吗？",
+    "summary": "现代手机锂离子电池无需每次彻底放电后再充。",
+    "category": "日常物理",
+    "editorial": {
+      "shortTitle": "手机该什么时候充电",
+      "eyebrow": "看山的知识小刊 · 19",
+      "cover": "/illustrations/19/cover.webp",
+      "coverAlt": "看山为仍有余电的手机充电",
+      "issue": "19",
+      "imageNote": "看山情境插画。人物、道具和机制示意经过简化。",
+      "hook": "手机锂电池，要每次用到关机再充吗？"
+    },
+    "options": [
+      "要，不然会把剩余电量记成零点",
+      "不用，日常可以按需充电",
+      "只有第一次必须彻底耗尽"
+    ],
+    "answer": 1,
+    "stages": [
+      {
+        "title": "充电前一定要用光吗",
+        "text": "对日常使用的手机锂离子电池，不需要为了消除所谓记忆效应而反复用到关机。",
+        "image": "/illustrations/19/story-1.webp",
+        "alt": "充电前一定要用光吗"
+      },
+      {
+        "title": "有余电也能充电",
+        "text": "可以按需要补电；一个充电循环也不等于插拔充电器一次。电池老化同时受温度、使用时间与充放电条件影响。",
+        "image": "/illustrations/19/story-2.webp",
+        "alt": "有余电也能充电"
+      },
+      {
+        "title": "把使用条件一起看",
+        "text": "设备的电量校准提示，应与延长电池物理寿命区分开看。",
+        "image": "/illustrations/19/story-3.webp",
+        "alt": "把使用条件一起看"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "浪潮。 · 2026笔记本电脑一直插着电源好吗，笔记本一直充电对电脑有影响吗？",
+        "url": "https://zhuanlan.zhihu.com/p/380577612"
+      },
+      {
+        "citation": "Apple：Why Lithium-ion?",
+        "url": "https://www.apple.com/batteries/why-lithium-ion/"
+      }
+    ],
+    "english": {
+      "shortTitle": "When to Charge a Phone",
+      "title": "Should you always use your phone until it shuts down before charging?",
+      "hook": "An old rule says to drain a rechargeable battery before plugging it in. Does it apply to modern phones?",
+      "summary": "A modern phone's lithium-ion battery does not need to be completely discharged before every charge.",
+      "stages": [
+        {
+          "title": "Do you have to run it down?",
+          "text": "Routine phone use does not require repeatedly running the battery down to shutoff to eliminate a supposed memory effect."
+        },
+        {
+          "title": "Charging with power left",
+          "text": "You can top up the battery when needed. A charging cycle is not simply one plug-in and unplug. Battery aging depends on temperature, elapsed time and charging and discharging conditions."
+        },
+        {
+          "title": "Calibration and battery life",
+          "text": "An instruction to calibrate a device's battery indicator concerns the reading it displays. That is a separate question from extending the physical life of the battery."
+        }
+      ]
+    }
+  },
+  {
+    "cardNo": 85,
+    "grade": "verified",
+    "title": "冬天车窗内侧起雾，除雾只是在比冷风和热风吗？",
+    "summary": "关键是凝结条件，除湿与加热可以配合工作。",
+    "category": "日常物理",
+    "editorial": {
+      "shortTitle": "冬日车窗起雾",
+      "eyebrow": "看山的知识小刊 · 20",
+      "cover": "/illustrations/20/cover.webp",
+      "coverAlt": "车内看山开启挡风玻璃除雾",
+      "issue": "20",
+      "imageNote": "看山情境插画。人物、道具和机制示意经过简化。",
+      "hook": "冬天车窗内侧起雾，除雾只是在比冷风和热风吗？"
+    },
+    "options": [
+      "是，风温决定一切",
+      "不是，还要降低湿度、改善通风并改变玻璃表面温度",
+      "是，开得越冷就永远越快"
+    ],
+    "answer": 1,
+    "stages": [
+      {
+        "title": "玻璃内侧起雾了",
+        "text": "车窗内侧的雾，是水汽在较冷的玻璃上凝结形成的小水滴。",
+        "image": "/illustrations/20/story-1.webp",
+        "alt": "玻璃内侧起雾了"
+      },
+      {
+        "title": "湿空气遇到冷玻璃",
+        "text": "除雾可以通过降低车内空气湿度、引入合适的外部空气，或提高玻璃表面温度来实现。A/C 的除湿与暖风并不矛盾。",
+        "image": "/illustrations/20/story-2.webp",
+        "alt": "湿空气遇到冷玻璃"
+      },
+      {
+        "title": "改变玻璃与周围空气条件",
+        "text": "不同车型、外温及玻璃内外侧情况不同，优先按车辆说明使用专用除雾模式。",
+        "image": "/illustrations/20/story-3.webp",
+        "alt": "改变玻璃与周围空气条件"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "高健。 · 为什么冬天开内循环车窗起雾，开外循环却不容易起雾？（题意译名）",
+        "url": "https://www.zhihu.com/en/answer/2176736882"
+      },
+      {
+        "citation": "Ford 官方：How to demist your windshield",
+        "url": "https://www.youtube.com/watch?v=HGrEAa4a-ps"
+      }
+    ],
+    "english": {
+      "shortTitle": "Clearing a Fogged Windshield",
+      "title": "Is windshield defogging a choice between cold and warm air?",
+      "hook": "Think about where the moisture on the inside glass came from.",
+      "summary": "Defogging depends on the conditions for condensation. Drying the air and warming the glass can work together.",
+      "stages": [
+        {
+          "title": "Fog on the inside",
+          "text": "Interior windshield fog consists of tiny droplets that form when water vapor condenses on the cooler glass."
+        },
+        {
+          "title": "Moist air meets cool glass",
+          "text": "Lowering cabin humidity, bringing in suitable outside air or warming the glass can help. The air conditioner can dry the air while the heating system delivers warmth."
+        },
+        {
+          "title": "Change the conditions",
+          "text": "Vehicles and temperatures vary, and moisture can collect on either side of the glass. Follow the vehicle manual for its dedicated demisting mode."
+        }
+      ]
+    }
+  },
+  {
+    "cardNo": 86,
+    "grade": "consensus",
+    "title": "“八百里加急”，拼的是一匹神骏，还是一张接力网？",
+    "summary": "快速传递依赖沿线驿传组织。",
+    "category": "古代生活",
+    "editorial": {
+      "shortTitle": "驿站里的接力",
+      "eyebrow": "看山的知识小刊 · 21",
+      "cover": "/illustrations/21/cover.webp",
+      "coverAlt": "看山和兔子在驿站交接文书",
+      "issue": "21",
+      "imageNote": "古代驿站与交接角色为插画演绎，画面不复原具体驿站。",
+      "hook": "“八百里加急”，拼的是一匹神骏，还是一张接力网？"
+    },
+    "options": [
+      "一人一马从头跑到尾",
+      "沿途驿站衔接、换马等组织能力",
+      "完全不用陆路驿站，只靠信鸽直送"
+    ],
+    "answer": 1,
+    "stages": [
+      {
+        "title": "上一程抵达",
+        "text": "古代长距离传信依赖驿站、驿路与人马的衔接，不能把文书的总行程理解成一匹马不停跑出的距离。",
+        "image": "/illustrations/21/story-1.webp",
+        "alt": "上一程抵达"
+      },
+      {
+        "title": "把文书交给下一程",
+        "text": "快速传递依赖沿线驿传组织。",
+        "image": "/illustrations/21/story-2.webp",
+        "alt": "把文书交给下一程"
+      },
+      {
+        "title": "新的马接着走",
+        "text": "“八百里”究竟对应多少现代公里、是否属于额定程限以及能否实际达到，要限定朝代、路线和史料；换算口径不同，不能给整个古代一个统一时速。",
+        "image": "/illustrations/21/story-3.webp",
+        "alt": "新的马接着走"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "折叠。 · 古代驿站的马匹如何管理？（题意译名）",
+        "url": "https://www.zhihu.com/en/answer/170208634"
+      }
+    ],
+    "english": {
+      "shortTitle": "A Relay Across the Empire",
+      "title": "Did an urgent dispatch depend on a single horse or a relay network?",
+      "hook": "A dispatch traveled long distances. Was that distance one horse's personal record?",
+      "summary": "Fast delivery depended on an organized chain of relay stations.",
+      "stages": [
+        {
+          "title": "One leg of the journey ends",
+          "text": "Long-distance messages relied on routes, relay posts, riders and horses working together. The total distance traveled by a document was not a single horse's uninterrupted journey."
+        },
+        {
+          "title": "Handing the dispatch over",
+          "text": "At the post, people and horses could change while the sealed dispatch continued along its route."
+        },
+        {
+          "title": "A fresh horse sets out",
+          "text": "Converting “eight hundred li” to modern distance, identifying a formal delivery quota or judging whether it was achievable all require the dynasty, route and records in question. There is no single speed for every period."
+        }
+      ]
+    }
+  },
+  {
+    "cardNo": 87,
+    "grade": "consensus",
+    "title": "古代限制私宰耕牛，等于人人绝对吃不到牛肉吗？",
+    "summary": "法律限制与实际饮食并非同一个问题。",
+    "category": "古代生活",
+    "editorial": {
+      "shortTitle": "禁宰耕牛与牛肉",
+      "eyebrow": "看山的知识小刊 · 22",
+      "cover": "/illustrations/22/cover.webp",
+      "coverAlt": "看山在桌前读记录，窗外能看见耕牛",
+      "issue": "22",
+      "imageNote": "看山情境插画。人物、道具和机制示意经过简化。",
+      "hook": "古代限制私宰耕牛，等于人人绝对吃不到牛肉吗？"
+    },
+    "options": [
+      "等于，任何时期吃牛肉都必然违法",
+      "不等于，要区分宰杀、流通和具体时代的规定",
+      "等于，牛肉只在小说里出现过"
+    ],
+    "answer": 1,
+    "stages": [
+      {
+        "title": "田里的耕牛",
+        "text": "耕牛是农耕生产的重要资源，历史上存在限制宰杀的规定。",
+        "image": "/illustrations/22/story-1.webp",
+        "alt": "田里的耕牛"
+      },
+      {
+        "title": "两种记录看的是两件事",
+        "text": "但规定的对象、例外和执行情况随时代、地区而异，不能推导成古代从无牛肉消费。",
+        "image": "/illustrations/22/story-2.webp",
+        "alt": "两种记录看的是两件事"
+      },
+      {
+        "title": "对照规定与实际记录",
+        "text": "《水浒传》点牛肉究竟承担什么文学含义，属于解释问题，不能仅凭一碟肉认定作者在表达“藐视王法”。",
+        "image": "/illustrations/22/story-3.webp",
+        "alt": "对照规定与实际记录"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "清徽；胖哒二世（分别对应下列两条）。 · 宋代牛肉消费讨论；禁杀耕牛与牛肉消费讨论（题意译名）",
+        "url": "https://www.zhihu.com/en/answer/1576262818"
+      },
+      {
+        "citation": "知乎：胖哒二世的回答（英文展示页，检索可见）",
+        "url": "https://www.zhihu.com/en/answer/2033982581"
+      }
+    ],
+    "english": {
+      "shortTitle": "Cattle, Rules and the Dinner Table",
+      "title": "Did restrictions on slaughtering draft cattle mean nobody ate beef?",
+      "hook": "A law about slaughter is one clue. What can it tell us about what people actually ate?",
+      "summary": "Legal restrictions and actual diets are separate historical questions.",
+      "stages": [
+        {
+          "title": "The ox in the field",
+          "text": "Draft cattle were important to farming, and historical authorities sometimes restricted their slaughter."
+        },
+        {
+          "title": "Two records, two questions",
+          "text": "Who was covered, which exceptions existed and how the rules were enforced varied across places and periods. The restrictions alone do not show that beef was never eaten."
+        },
+        {
+          "title": "Reading the novel alongside the records",
+          "text": "What ordering beef signifies in Water Margin is a matter of literary interpretation. A single dish cannot establish that the author intended to show defiance of the law."
+        }
+      ]
+    }
+  },
+  {
+    "cardNo": 88,
+    "grade": "verified",
+    "title": "汉代驿站里，有哪种东西真的当过“厕纸”？",
+    "summary": "考古发现过竹木清洁棒及缠绕织物的遗物。",
+    "category": "古代生活",
+    "editorial": {
+      "shortTitle": "驿站出土的清洁棒",
+      "eyebrow": "看山的知识小刊 · 23",
+      "cover": "/illustrations/23/cover.webp",
+      "coverAlt": "展台上的细长木棒，只有一端缠布",
+      "issue": "23",
+      "imageNote": "根据悬泉置出土实物制作示意，装置、大小和展陈经过简化。",
+      "hook": "汉代驿站里，有哪种东西真的当过“厕纸”？"
+    },
+    "options": [
+      "竹木制的清洁棒，有的还缠着织物",
+      "每人一卷现代工业卷纸",
+      "只用来记录收发公文的完整竹简册"
+    ],
+    "answer": 0,
+    "stages": [
+      {
+        "title": "展台上的细长木棒",
+        "text": "敦煌悬泉置遗址的厕所出土过竹木制卫生清洁棒，有些仍留着织物。",
+        "image": "/illustrations/23/story-1.webp",
+        "alt": "展台上的细长木棒"
+      },
+      {
+        "title": "缠布只在一端",
+        "text": "研究者还分析了其中保存的残留物。这让“古人用什么清洁”有了实物线索。",
+        "image": "/illustrations/23/story-2.webp",
+        "alt": "缠布只在一端"
+      },
+      {
+        "title": "把实物画进笔记",
+        "text": "它证明某个地点、某个时期使用过这种工具，并不能证明所有古人、所有阶层都只用同一种办法。",
+        "image": "/illustrations/23/story-3.webp",
+        "alt": "把实物画进笔记"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "曲水流觞。 · 你知道古代一些奇奇怪怪的冷知识吗？",
+        "url": "https://www.zhihu.com/question/2035128981389846513/answer/2102189345755116409"
+      },
+      {
+        "citation": "原始研究：悬泉置约两千年前的卫生清洁棒",
+        "url": "https://www.sciencedirect.com/science/article/pii/S2352409X1630164X"
+      }
+    ],
+    "english": {
+      "shortTitle": "A Han-Era Cleaning Tool",
+      "title": "What served as toilet paper at a Han-era relay station?",
+      "hook": "Before modern toilet paper, what did people use? An archaeological find offers a clue.",
+      "summary": "Excavations have uncovered slender cleaning sticks made from wood or bamboo, some with fabric attached.",
+      "stages": [
+        {
+          "title": "A thin object in a display case",
+          "text": "Excavators found bamboo and wooden hygiene sticks in a latrine at Xuanquanzhi, near Dunhuang. Some still retained textile material."
+        },
+        {
+          "title": "Fabric around one end",
+          "text": "Researchers also examined residues preserved on the artifacts. Their findings give us physical evidence of how this kind of object could be used."
+        },
+        {
+          "title": "Recording the find",
+          "text": "The objects show what people used at a particular place and period. They cannot tell us that everyone in ancient society used the same method."
+        }
+      ]
+    }
+  },
+  {
+    "cardNo": 89,
+    "grade": "verified",
+    "title": "两滴血在碗里“融了”，能证明是亲人吗？",
+    "summary": "血液外观变化不能承担亲缘判定。",
+    "category": "古代生活",
+    "editorial": {
+      "shortTitle": "一碗水能认亲吗",
+      "eyebrow": "看山的知识小刊 · 24",
+      "cover": "/illustrations/24/cover.webp",
+      "coverAlt": "看山屏幕上的红墨水示意",
+      "issue": "24",
+      "imageNote": "图中只有屏幕里的红墨水示意。",
+      "hook": "两滴血在碗里“融了”，能证明是亲人吗？"
+    },
+    "options": [
+      "能，相融就是血缘相同",
+      "不能，肉眼相融不是亲缘专属信号",
+      "只要两个人血型相同就能证明"
+    ],
+    "answer": 1,
+    "stages": [
+      {
+        "title": "看山画出红墨水示意",
+        "text": "血滴在容器里怎样散开，会受液体环境、凝集和其他条件影响。",
+        "image": "/illustrations/24/story-1.webp",
+        "alt": "看山画出红墨水示意"
+      },
+      {
+        "title": "相融的样子",
+        "text": "“相融”不是血亲专属的反应，同血型也不等于有亲缘。现代亲缘鉴定比较的是遗传标记等证据，不能让一碗水代替。",
+        "image": "/illustrations/24/story-2.webp",
+        "alt": "相融的样子"
+      },
+      {
+        "title": "相融与亲缘之间的问号",
+        "text": "本卡只拆解影视桥段，不提供取血、混血或自行鉴定的操作。",
+        "image": "/illustrations/24/story-3.webp",
+        "alt": "相融与亲缘之间的问号"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "鉴定小方。 · 中国古代如何“亲子鉴定”？为什么不要把古人当傻子？（上）",
+        "url": "https://zhuanlan.zhihu.com/p/2083484860254007464"
+      },
+      {
+        "citation": "中国输血协会：大众科普——滴血认亲靠谱吗？",
+        "url": "https://csbt.org.cn/plus/view.php?aid=127360"
+      }
+    ],
+    "english": {
+      "shortTitle": "Can a Bowl Establish Kinship?",
+      "title": "Can two drops mixing in a bowl prove that two people are related?",
+      "hook": "A scene may look convincing on screen. What does the visible mixing actually tell us?",
+      "summary": "The appearance of blood as it changes in a bowl cannot establish kinship.",
+      "stages": [
+        {
+          "title": "An ink illustration",
+          "text": "How a drop disperses depends on conditions in the liquid, aggregation and other factors. Kanshan uses drawn red ink to illustrate the scene."
+        },
+        {
+          "title": "What mixing can tell us",
+          "text": "Mixing is not a response unique to relatives. Sharing a blood type does not establish kinship either. Modern kinship testing looks for evidence such as genetic markers."
+        },
+        {
+          "title": "The question mark remains",
+          "text": "The illustration unpacks a dramatic convention. Actual kinship cannot be inferred from watching drops mix."
+        }
+      ]
+    }
+  },
+  {
+    "cardNo": 90,
+    "grade": "consensus",
+    "title": "清代街边买一小份吃食，只能掏碎银子吗？",
+    "summary": "银与铜钱有不同使用场景，不能用一个道具概括。",
+    "category": "古代生活",
+    "editorial": {
+      "shortTitle": "一份吃食怎么付钱",
+      "eyebrow": "看山的知识小刊 · 25",
+      "cover": "/illustrations/25/cover.webp",
+      "coverAlt": "清代小摊前的看山和铜钱",
+      "issue": "25",
+      "imageNote": "小摊与称银是两个示例，图上硬币数量不代表历史售价。",
+      "hook": "清代街边买一小份吃食，只能掏碎银子吗？"
+    },
+    "options": [
+      "只能，铜钱早已退出交易",
+      "不必，铜钱也承担小额交易",
+      "只能拿整锭黄金等摊主找零"
+    ],
+    "answer": 1,
+    "stages": [
+      {
+        "title": "街边小摊",
+        "text": "明清白银流通扩大，并不意味着铜钱退出日常交易。",
+        "image": "/illustrations/25/story-1.webp",
+        "alt": "街边小摊"
+      },
+      {
+        "title": "方孔铜钱付小额",
+        "text": "理解古人付钱，要同时看时期、地区、金额与具体市场，碎银只是其中一种方式。",
+        "image": "/illustrations/25/story-2.webp",
+        "alt": "方孔铜钱付小额"
+      },
+      {
+        "title": "另一张桌上另称银",
+        "text": "也不能把“一两银子”直接换成今天固定数额的人民币：按银价、米价或工资比较，会得到不同口径的结果。",
+        "image": "/illustrations/25/story-3.webp",
+        "alt": "另一张桌上另称银"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "水无月。 · 【扫书】古人生活系列",
+        "url": "https://zhuanlan.zhihu.com/p/693923071"
+      },
+      {
+        "citation": "中国国家博物馆：中国古代钱币课程·明清货币史",
+        "url": "https://www.chnmuseum.cn/zx/gbxw/202506/t20250603_271815.shtml"
+      }
+    ],
+    "english": {
+      "shortTitle": "Paying for a Street Snack",
+      "title": "Did Qing-era shoppers have to pay for a small snack with silver?",
+      "hook": "Period dramas often show pieces of silver. What else might someone have taken to a stall?",
+      "summary": "Silver and copper cash served different kinds of transactions.",
+      "stages": [
+        {
+          "title": "At a market stall",
+          "text": "The growing circulation of silver during the Ming and Qing dynasties did not push copper cash out of ordinary transactions."
+        },
+        {
+          "title": "Copper cash for a purchase",
+          "text": "Historical payment depended on the period, region, price and market. Pieces of silver were one form of payment among others."
+        },
+        {
+          "title": "Weighing silver elsewhere",
+          "text": "A single modern yuan value for a historical tael is misleading. A comparison based on the price of silver, the price of rice or wages will yield different results."
+        }
+      ]
+    }
+  },
+  {
+    "cardNo": 91,
+    "grade": "verified",
+    "title": "鸵鸟遇险，真的靠把头埋进沙里保命吗？",
+    "summary": "低头、贴地与遇险埋头是不同事情。",
+    "category": "动物行为",
+    "editorial": {
+      "shortTitle": "鸵鸟真的会埋头吗",
+      "eyebrow": "看山的知识小刊 · 26",
+      "cover": "/illustrations/26/cover.webp",
+      "coverAlt": "鸵鸟在浅巢旁低头照料蛋",
+      "issue": "26",
+      "imageNote": "看山情境插画。人物、道具和机制示意经过简化。",
+      "hook": "鸵鸟遇险，真的靠把头埋进沙里保命吗？"
+    },
+    "options": [
+      "是，眼睛看不见就不会害怕",
+      "不是，它会逃跑或采取其他防御姿态",
+      "是，埋头能让全身变成沙的颜色"
+    ],
+    "answer": 1,
+    "stages": [
+      {
+        "title": "草丛挡住了视线",
+        "text": "鸵鸟不会以把口鼻埋进沙土作为遇险时的保命办法。",
+        "image": "/illustrations/26/story-1.webp",
+        "alt": "草丛挡住了视线"
+      },
+      {
+        "title": "看清浅巢与鸟蛋",
+        "text": "它们可以奔跑，也会在某些情况下压低身体；照料地面巢中的蛋时同样需要低头。远看像“头不见了”，不等于它在假装危险不存在。",
+        "image": "/illustrations/26/story-2.webp",
+        "alt": "看清浅巢与鸟蛋"
+      },
+      {
+        "title": "鸵鸟抬起头",
+        "text": "观察动作时，要先看场景，再解释动机。",
+        "image": "/illustrations/26/story-3.webp",
+        "alt": "鸵鸟抬起头"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "Nini。 · 有哪些流传甚广的生物学「常识」其实是错误的？",
+        "url": "https://www.zhihu.com/question/1991104179213731431/answer/2015846344951100329"
+      },
+      {
+        "citation": "San Diego Zoo：Ostrich",
+        "url": "https://animals.sandiegozoo.org/animals/ostrich"
+      }
+    ],
+    "english": {
+      "shortTitle": "What the Ostrich Was Doing",
+      "title": "Do ostriches bury their heads in sand when they are threatened?",
+      "hook": "From far away, an ostrich's head can seem to disappear. What might be blocking our view?",
+      "summary": "Lowering the head, crouching close to the ground and burying the head are different actions.",
+      "stages": [
+        {
+          "title": "A tuft of grass blocks the view",
+          "text": "Ostriches do not bury their noses and mouths in the sand as a strategy for surviving danger."
+        },
+        {
+          "title": "A shallow nest comes into view",
+          "text": "They can run or flatten themselves in some situations. They also lower their heads to tend eggs in ground nests. From a distance the head can vanish from view even though it remains above the ground."
+        },
+        {
+          "title": "The bird raises its head",
+          "text": "Start with the situation when interpreting an animal's behavior. The same movement can look very different once you know what the animal is doing."
+        }
+      ]
+    }
+  },
+  {
+    "cardNo": 92,
+    "grade": "verified",
+    "title": "变色龙亮出鲜艳颜色，一定是在努力隐藏吗？",
+    "summary": "变色也能服务交流和生理调节，功能取决于物种与情境。",
+    "category": "动物行为",
+    "editorial": {
+      "shortTitle": "变色龙在给谁看",
+      "eyebrow": "看山的知识小刊 · 27",
+      "cover": "/illustrations/27/cover.webp",
+      "coverAlt": "两只豹纹变色龙面对面展示体色",
+      "issue": "27",
+      "imageNote": "看山情境插画。人物、道具和机制示意经过简化。",
+      "hook": "变色龙亮出鲜艳颜色，一定是在努力隐藏吗？"
+    },
+    "options": [
+      "一定，越鲜艳就越隐形",
+      "不一定，显眼颜色也能传递社交信号",
+      "一定，它能复制任何背景图案"
+    ],
+    "answer": 1,
+    "stages": [
+      {
+        "title": "看山举起格子板",
+        "text": "变色龙不是一台“背景复印机”。",
+        "image": "/illustrations/27/story-1.webp",
+        "alt": "看山举起格子板"
+      },
+      {
+        "title": "两只变色龙面向彼此",
+        "text": "一些物种在与同类互动时会变得很显眼，颜色能参与交流。豹纹变色龙的研究还发现，皮肤虹彩细胞中晶体间距的调节参与结构色变化。",
+        "image": "/illustrations/27/story-2.webp",
+        "alt": "两只变色龙面向彼此"
+      },
+      {
+        "title": "格子板依旧是格子板",
+        "text": "这是具体物种的机制证据，不能说所有变色动物都只靠同一层晶体。",
+        "image": "/illustrations/27/story-3.webp",
+        "alt": "格子板依旧是格子板"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "宫非。 · 人们对动物有哪些常见的「误解」？",
+        "url": "https://www.zhihu.com/question/1914285720891294075/answer/2077320847929374535"
+      },
+      {
+        "citation": "Nature Communications：Photonic crystals cause active colour change in chameleons",
+        "url": "https://www.nature.com/articles/ncomms7368"
+      }
+    ],
+    "english": {
+      "shortTitle": "Color as a Signal",
+      "title": "Is a brightly colored chameleon trying to hide?",
+      "hook": "Kanshan holds up a checkerboard. Is the chameleon paying attention to the pattern or to another chameleon?",
+      "summary": "Depending on the species and context, color changes can play a part in communication and physiological regulation.",
+      "stages": [
+        {
+          "title": "Up goes the checkerboard",
+          "text": "A chameleon does not reproduce a background like a photocopier."
+        },
+        {
+          "title": "Two chameleons face each other",
+          "text": "Some species become conspicuous during social encounters. Research on panther chameleons has shown that changing the spacing of crystals in skin cells contributes to structural color shifts."
+        },
+        {
+          "title": "The pattern stays on the board",
+          "text": "This is evidence about a mechanism in a particular species. Other color-changing animals need not use the same crystal layer or the same mechanism."
+        }
+      ]
+    }
+  },
+  {
+    "cardNo": 93,
+    "grade": "verified",
+    "title": "斗牛追着红布冲，能证明“红色专门让牛发怒”吗？",
+    "summary": "布的运动和现场刺激也在场，颜色不是单独得到验证的原因。",
+    "category": "动物行为",
+    "editorial": {
+      "shortTitle": "牛为什么追着布跑",
+      "eyebrow": "看山的知识小刊 · 28",
+      "cover": "/illustrations/28/cover.webp",
+      "coverAlt": "展厅屏幕上的牛与布料示意",
+      "issue": "28",
+      "imageNote": "展厅图解用来区分线索，画面没有给出动物反应的实验结果。",
+      "hook": "斗牛追着红布冲，能证明“红色专门让牛发怒”吗？"
+    },
+    "options": [
+      "能，红色本身就是愤怒开关",
+      "不能，运动、威胁与情境没有被排除",
+      "能，换成任何其他颜色就绝对安全"
+    ],
+    "answer": 1,
+    "stages": [
+      {
+        "title": "红布只是画面里的一项",
+        "text": "牛具有与人类不同的二色视觉，不能把它们看成完全只见黑白。",
+        "image": "/illustrations/28/story-1.webp",
+        "alt": "红布只是画面里的一项"
+      },
+      {
+        "title": "换一种颜色看布料",
+        "text": "斗牛场同时存在晃动、逼近和其他刺激，观察到追红布不足以证明“红色独有的激怒作用”。",
+        "image": "/illustrations/28/story-2.webp",
+        "alt": "换一种颜色看布料"
+      },
+      {
+        "title": "把颜色、运动和逼近分开",
+        "text": "即使换一种颜色，也不能推导出接近或挑逗牛就安全。",
+        "image": "/illustrations/28/story-3.webp",
+        "alt": "把颜色、运动和逼近分开"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "宫非。 · 人们对动物有哪些常见的「误解」？",
+        "url": "https://www.zhihu.com/question/1914285720891294075/answer/2077320847929374535"
+      },
+      {
+        "citation": "原始研究：The Perception of Color by Cattle and its Influence on Behavior",
+        "url": "https://doi.org/10.3168/jds.S0022-0302(01)74537-7"
+      }
+    ],
+    "english": {
+      "shortTitle": "Why Bulls Follow the Cape",
+      "title": "Does a charge at a red cape prove that red makes a bull angry?",
+      "hook": "A red cape is easy to notice. What else is happening at the same moment?",
+      "summary": "Movement and nearby stimuli are present too, so a charge alone cannot isolate the effect of color.",
+      "stages": [
+        {
+          "title": "The red cape is one feature",
+          "text": "Cattle have dichromatic vision, which differs from typical human color vision but is not limited to black and white."
+        },
+        {
+          "title": "Look at the same motion in another color",
+          "text": "In a bullring, motion, approach and other stimuli occur together. A charge at a red cape cannot prove that red uniquely provokes it."
+        },
+        {
+          "title": "Separate the cues",
+          "text": "Color, movement and proximity are distinct variables. Changing the color of a cape does not make it safe to approach or provoke cattle."
+        }
+      ]
+    }
+  },
+  {
+    "cardNo": 94,
+    "grade": "consensus",
+    "title": "猫咪呼噜了，就能确定它现在很舒服吗？",
+    "summary": "呼噜可以出现在不同状态，不能单独排除紧张或不适。",
+    "category": "动物行为",
+    "editorial": {
+      "shortTitle": "猫咪呼噜时在说什么",
+      "eyebrow": "看山的知识小刊 · 29",
+      "cover": "/illustrations/29/cover.webp",
+      "coverAlt": "看山在一段距离外观察蜷低的灰猫",
+      "issue": "29",
+      "imageNote": "图中的声音和姿态用于说明需要结合多条线索观察。",
+      "hook": "猫咪呼噜了，就能确定它现在很舒服吗？"
+    },
+    "options": [
+      "能，呼噜只会出现在开心时",
+      "不能，还要结合姿态和所处情境",
+      "能，呼噜说明身体肯定没有不适"
+    ],
+    "answer": 1,
+    "stages": [
+      {
+        "title": "看山听见呼噜",
+        "text": "猫放松时常会呼噜，但紧张、疼痛或其他不适情境下也可能出现。",
+        "image": "/illustrations/29/story-1.webp",
+        "alt": "看山听见呼噜"
+      },
+      {
+        "title": "隔着距离看姿态",
+        "text": "听到呼噜，不能直接确认它在享受，更不能据此排除身体问题。判断状态还要观察身体是否紧绷、有没有躲避，以及环境是否陌生。",
+        "image": "/illustrations/29/story-2.webp",
+        "alt": "隔着距离看姿态"
+      },
+      {
+        "title": "把声音和姿态一起记下",
+        "text": "“呼噜究竟如何起到安抚作用”属于机制解释，不能当成已证实的治疗效果。",
+        "image": "/illustrations/29/story-3.webp",
+        "alt": "把声音和姿态一起记下"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "小白是只狗。 · 一摸猫就发出“呼噜声”，并非表达爱意，而是这些意思",
+        "url": "https://www.zhihu.com/tardis/zm/art/692035930"
+      },
+      {
+        "citation": "AAHA：Why Do Cats Purr?",
+        "url": "https://www.aaha.org/resources/the-secret-feline-language-5-reasons-why-your-cat-purrs/"
+      }
+    ],
+    "english": {
+      "shortTitle": "What a Purr Can Mean",
+      "title": "Does a purring cat always feel comfortable?",
+      "hook": "You can hear a purr. What can the cat's posture and surroundings add?",
+      "summary": "Purring occurs in different states and cannot rule out tension or discomfort on its own.",
+      "stages": [
+        {
+          "title": "Kanshan hears a purr",
+          "text": "Cats often purr when relaxed. They can also purr when tense, in pain or otherwise uncomfortable."
+        },
+        {
+          "title": "Watch the posture from a distance",
+          "text": "A purr alone cannot tell you that a cat is enjoying the situation or rule out a health problem. Look at muscle tension, attempts to avoid contact and how familiar the surroundings are."
+        },
+        {
+          "title": "Record sound and posture together",
+          "text": "How purring might soothe a cat is a question about mechanism. It should not be treated as proof of a therapeutic effect."
+        }
+      ]
+    }
+  },
+  {
+    "cardNo": 95,
+    "grade": "consensus",
+    "title": "会用回声定位，就说明蝙蝠看不见吗？",
+    "summary": "蝙蝠有视觉，回声定位不等于失明。",
+    "category": "动物行为",
+    "editorial": {
+      "shortTitle": "蝙蝠既能看也能听",
+      "eyebrow": "看山的知识小刊 · 30",
+      "cover": "/illustrations/30/cover.webp",
+      "coverAlt": "看山观察展厅里的蝙蝠模型",
+      "issue": "30",
+      "imageNote": "蝙蝠为展览模型，线路与声波属于教学示意。",
+      "hook": "会用回声定位，就说明蝙蝠看不见吗？"
+    },
+    "options": [
+      "说明眼睛已完全失去功能",
+      "不能这么推断，视觉与回声定位可以同时使用",
+      "说明它只在白天失明"
+    ],
+    "answer": 1,
+    "stages": [
+      {
+        "title": "展厅里的蝙蝠模型",
+        "text": "蝙蝠并不是“因为失明才用回声定位”。",
+        "image": "/illustrations/30/story-1.webp",
+        "alt": "展厅里的蝙蝠模型"
+      },
+      {
+        "title": "看清蝙蝠的眼睛",
+        "text": "它们具有视觉，不同物种对视觉、嗅觉与回声定位的依赖程度不同。有些果蝠更依靠视觉和嗅觉，许多食虫种类会在低光环境中利用回声定位。",
+        "image": "/illustrations/30/story-2.webp",
+        "alt": "看清蝙蝠的眼睛"
+      },
+      {
+        "title": "声音发出再返回",
+        "text": "会听回声，并不会自动取消眼睛的作用。",
+        "image": "/illustrations/30/story-3.webp",
+        "alt": "声音发出再返回"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "未晚居士。 · 有哪些流传甚广的生物学「常识」其实是错误的？",
+        "url": "https://www.zhihu.com/question/1991104179213731431/answer/2019450993251722158"
+      },
+      {
+        "citation": "USGS：Are bats blind?",
+        "url": "https://www.usgs.gov/faqs/are-bats-blind?page=1&qt-news="
+      }
+    ],
+    "english": {
+      "shortTitle": "Bats Can Look and Listen",
+      "title": "Does echolocation mean bats cannot see?",
+      "hook": "A bat can follow returning echoes. What does that tell us about what its eyes can do?",
+      "summary": "Bats have vision. Echolocation and sight can work alongside each other.",
+      "stages": [
+        {
+          "title": "A model in the museum",
+          "text": "Bats do not use echolocation because they are blind."
+        },
+        {
+          "title": "Look closely at the eyes",
+          "text": "Bats have vision, and different species rely on sight, smell and echolocation to different degrees. Some fruit bats rely more on vision and smell, while many insect-eating bats echolocate in low light."
+        },
+        {
+          "title": "Sound goes out and returns",
+          "text": "A bat that can use echoes still has eyes that can contribute information. One sense does not cancel another."
+        }
+      ]
     }
   }
 ]

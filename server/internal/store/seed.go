@@ -43,6 +43,7 @@ type Seeder interface {
 	SeedPollBlock(cardID int64, seq int16) (int64, error)
 	SeedSource(cardID int64, seq int16, citation, url string, peerReviewed ...bool) error
 	SeedPollVotes(blockID int64, option string, n int64) error
+	SetCardStatus(ctx context.Context, cardID int64, status domain.CardStatus) error
 	// CardCount 已装载的卡片总数，用于让 Load 具备幂等性：
 	// 容器每次启动都会跑 seed，重复插入会撞 card_no 唯一约束并让服务起不来。
 	CardCount(ctx context.Context) (int, error)

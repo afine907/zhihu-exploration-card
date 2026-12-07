@@ -109,10 +109,11 @@ docker compose -f compose.yaml up -d --no-build --force-recreate
 
 ## 6. 种子与固定演示时钟
 
-种子是 15 张插画预置卡（`NO.101–115`），`seed.Load` 逐卡幂等补齐；首次部署本版时，
-启动过程会先清理旧版演示卡（`NO.039–061`）及其抽卡/阅读/收藏/投票/评论记录，
+种子是 30 张双语插画预置卡：`NO.101–115`（刊号 01–15）与 `NO.081–095`（刊号 16–30）。
+升级时 101–115 保留原卡 ID 与全部用户记录，只补写英文区块；81–95 整卡插入，当前预置池原地扩到 30。
+首次从旧版升级时还会清理演示卡（`NO.039–061`）及其抽卡/阅读/收藏/投票/评论记录，
 用户与会话保留。清理只认卡号区间，不会动区间外的卡。
-但 `daily_pool` 对 `card_id` 有唯一索引，同一张卡不能再次入新一天的池；
+`daily_pool` 的唯一键是 `(biz_date, card_id)`，但 seed 只补最近一期池；
 若使用真实时钟，过了下一个 00:00 日切后不会生成新池，`/today` 回落到最近一期已发布的
 预置池（仍可抽，但卡组不轮换）。
 
@@ -135,8 +136,9 @@ docker compose -f compose.yaml exec -T db \
   psql -U ec -d exploration -c "SELECT card_no,status FROM cards ORDER BY card_no;"
 ```
 
-然后按第 5 节传新镜像并执行 `up -d --no-build --force-recreate`；api 启动时自动清理旧卡
-并种入 15 张插画卡。**api 与 web 必须一起重建**。回滚时灌回备份并重启上一版镜像。
+然后按第 5 节传新镜像并执行 `up -d --no-build --force-recreate`；api 启动时自动补英文、
+插入 81–95 并把池扩到 30。**api 与 web 必须一起重建**。回滚时先灌回备份，再重启上一版镜像
+（30 条池会让旧版 loader 拒绝启动）。
 
 ## 7. 验证
 

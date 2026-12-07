@@ -4,7 +4,7 @@ import { useI18n } from '../lib/i18n'
 import { lazy, memo, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
-import { GRADE_META, type Block, type CardDetail, type Grade } from '../api/types'
+import { GRADE_META, type Block, type CardDetail, type Grade, type TranslatedStage } from '../api/types'
 import { GradeBadge } from '../components/GradeBadge'
 import { StarIcon, ShareIcon, GlassArrowIcon } from '../components/ReadingIcons'
 import { CommentsSection } from '../components/CommentsSection'
@@ -129,12 +129,14 @@ const ReadingProgress = memo(function ReadingProgress({ initial, cardNo }: { ini
 
 /** 正文不随滚动进度更新。 */
 const EditorialArticle = memo(function EditorialArticle({ card, close, readSaved }: { card: CardDetail; close: () => void; readSaved: boolean }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [collected, setCollected] = useState(card.isCollected)
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState('')
   const [poster, setPoster] = useState(false)
   const editorial = card.editorial
+  const english = locale === 'en' ? editorial?.english : undefined
+  const articleTitle = english?.title ?? card.title
   const cover = illustrationPath(editorial?.cover)
   const evidenceIssue = cover ? editorial?.issue : undefined
   const evidenceNote = getEditorialEvidenceNote(evidenceIssue)
@@ -166,15 +168,15 @@ const EditorialArticle = memo(function EditorialArticle({ card, close, readSaved
     <article className="editorial-article">
       <div className="editorial-masthead"><span>{t('看山的知识手记')}</span><div className="editorial-masthead-meta"><span>{card.discipline} · {t('约 {minutes} 分钟', { minutes: card.readingMinutes })}</span><GradeBadge grade={getEditorialCoverGrade(evidenceIssue, card.grade)} /></div></div>
       <section className={`editorial-hero ${cover ? '' : 'editorial-hero-text'}`} aria-labelledby="story-title">
-        <div className="editorial-heading"><p className="editorial-kicker">{editorial?.eyebrow ?? card.cardNoLabel}</p><h1 id="story-title">{editorial?.shortTitle ?? card.title}</h1>
-          <p className="editorial-deck">{editorial?.hook ?? (editorial ? card.title : card.summary)}</p>
+        <div className="editorial-heading"><p className="editorial-kicker">{english ? `Kanshan's Field Notes · ${editorial?.issue}` : editorial?.eyebrow ?? card.cardNoLabel}</p><h1 id="story-title">{english?.shortTitle ?? editorial?.shortTitle ?? card.title}</h1>
+          <p className="editorial-deck">{english?.hook ?? editorial?.hook ?? (editorial ? card.title : card.summary)}</p>
         </div>
-        {cover && <figure className="editorial-cover"><img src={cover} srcSet={coverSrcSet(cover)} sizes={coverSizes()} width="941" height="1672" alt={editorial?.coverAlt ?? card.title} loading="eager" decoding="async" /><figcaption>FIG. {editorial?.issue} / {card.title}</figcaption></figure>}
+        {cover && <figure className="editorial-cover"><img src={cover} srcSet={coverSrcSet(cover)} sizes={coverSizes()} width="941" height="1672" alt={english?.title ?? editorial?.coverAlt ?? card.title} loading="eager" decoding="async" /><figcaption>FIG. {editorial?.issue} / {articleTitle}</figcaption></figure>}
       </section>
       {polls[0] && <InlinePoll key={polls[0].id} block={polls[0]} cardNo={card.cardNo} />}
       <div id="story-start" className="editorial-story" tabIndex={-1}>
-        {comics.length > 0 && <ComicSequence blocks={comics} evidenceNote={evidenceNote} />}
-        {body.filter((b) => b.type !== 'illustration').map((block) => <BlockView key={block.id} block={block} />)}
+        {comics.length > 0 && <ComicSequence blocks={comics} evidenceNote={evidenceNote} translation={english?.stages} />}
+        {body.filter((b) => b.type !== 'illustration').map((block) => <BlockView key={block.id} block={block} conclusion={english?.summary} />)}
       </div>
       {polls.slice(1).map((poll) => <InlinePoll key={poll.id} block={poll} cardNo={card.cardNo} />)}
       {cover && editorial?.imageNote && <p className="editorial-image-note"><SourceEvidenceTag kind="fiction" /> {editorial.imageNote}</p>}
@@ -198,7 +200,7 @@ function SourceEvidenceTag({ kind }: { kind: Grade }) {
   return <span className="editorial-source-label" data-grade={kind} style={{ borderColor: entry.color }}>{t(entry.label)}</span>
 }
 
-function ComicSequence({ blocks, evidenceNote }: { blocks: Block[]; evidenceNote?: EditorialEvidenceNote }) {
+function ComicSequence({ blocks, evidenceNote, translation }: { blocks: Block[]; evidenceNote?: EditorialEvidenceNote; translation?: TranslatedStage[] }) {
   const { t } = useI18n()
   const track = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
@@ -228,7 +230,7 @@ function ComicSequence({ blocks, evidenceNote }: { blocks: Block[]; evidenceNote
       }
     }}>
       {blocks.map((block, i) => <BlockView key={block.id} block={block} chapter={i + 1}
-        evidenceNote={evidenceNote?.chapter === i + 1 ? evidenceNote : undefined} />)}
+        evidenceNote={evidenceNote?.chapter === i + 1 ? evidenceNote : undefined} translation={translation?.[i]} />)}
     </div>
     <div className={`editorial-comic-arrows ${sliding ? 'is-sliding' : ''}`} aria-hidden={!sliding}>
       <button type="button" tabIndex={sliding ? 0 : -1} onClick={() => go(active - 1)} disabled={active === 0} aria-label={t('上一张漫画')}><GlassArrowIcon left /></button>
@@ -239,16 +241,19 @@ function ComicSequence({ blocks, evidenceNote }: { blocks: Block[]; evidenceNote
   </section>
 }
 
-function BlockView({ block, chapter, evidenceNote }: { block: Block; chapter?: number; evidenceNote?: EditorialEvidenceNote }) {
+function BlockView({ block, chapter, evidenceNote, translation, conclusion }: {
+  block: Block; chapter?: number; evidenceNote?: EditorialEvidenceNote;
+  translation?: TranslatedStage; conclusion?: string
+}) {
   const { t } = useI18n()
   const p = block.payload
   if (block.type === 'illustration') {
     const src = illustrationPath(p.src)
     return <section className={`editorial-chapter ${(chapter ?? 1) % 2 === 0 ? 'editorial-chapter-reverse' : ''}`}>
-      <figure>{src && <img src={src} width="1000" height="1000" loading="lazy" alt={String(p.alt ?? p.title ?? '看山故事插图')} />}</figure>
+      <figure>{src && <img src={src} width="1000" height="1000" loading="lazy" alt={translation?.title ?? String(p.alt ?? p.title ?? '看山故事插图')} />}</figure>
       <div className="editorial-chapter-text">
         <span className="editorial-chapter-no">{String(chapter).padStart(2, '0')}</span>
-        <h2>{String(p.title ?? '')}</h2><p>{String(p.text ?? '')}</p>
+        <h2>{translation?.title ?? String(p.title ?? '')}</h2><p>{translation?.text ?? String(p.text ?? '')}</p>
         {evidenceNote && <aside className="editorial-chapter-evidence"><SourceEvidenceTag kind={evidenceNote.kind} /> {evidenceNote.detail}</aside>}
       </div>
     </section>
@@ -260,7 +265,7 @@ function BlockView({ block, chapter, evidenceNote }: { block: Block; chapter?: n
       <div><h3>{String(p.title ?? '')}</h3><p>{String(p.text ?? '')}</p></div>
     </section>
   }
-  if (block.type === 'conclusion') return <aside className="editorial-takeaway"><p className="editorial-kicker">{t('带走一个新发现')}</p><p>{String(p.text ?? '')}</p></aside>
+  if (block.type === 'conclusion') return <aside className="editorial-takeaway"><p className="editorial-kicker">{t('带走一个新发现')}</p><p>{conclusion ?? String(p.text ?? '')}</p></aside>
   if (block.type === 'lead' || block.type === 'paragraph') return <p className="editorial-paragraph">{String(p.text ?? '')}</p>
   if (block.type === 'mechanism_card') return <section className="editorial-mechanism"><h2>{String(p.title ?? '')}</h2><p>{String(p.body ?? '')}</p></section>
   if (block.type === 'quote') return <blockquote className="editorial-paragraph">{String(p.text ?? '')}</blockquote>
