@@ -8,6 +8,7 @@ import { GRADE_META } from '../api/types'
 import { GradeBadge } from '../components/GradeBadge'
 import { illustrationPath } from '../lib/editorial'
 import { StarIcon } from '../components/ReadingIcons'
+import { zhihuLogin } from '../lib/auth'
 
 /* ---------------- 卡片库 ---------------- */
 
@@ -237,9 +238,12 @@ export function TrajectoryPage() {
       <h1 className="font-headline text-headline-md text-on-surface">{tr('我的轨迹')}</h1>
 
       {data.guestNotice && (
-        <p className="mt-3 rounded-md bg-zhihu-blue-tint px-3 py-2 font-caption text-caption text-primary-text">
-          {tr('绑定知乎账号后可长期同步阅读轨迹')}
-        </p>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md bg-zhihu-blue-tint px-3 py-2 font-caption text-caption text-primary-text">
+          <span>{tr('绑定知乎账号后可长期同步阅读轨迹')}</span>
+          <button type="button" onClick={() => zhihuLogin()} className="min-h-[32px] shrink-0 rounded-md bg-zhihu-blue px-3 font-label text-caption text-white">
+            {tr('用知乎登录')}
+          </button>
+        </div>
       )}
 
       <div className="mt-4 grid grid-cols-3 gap-3">
@@ -328,6 +332,15 @@ export function MePage() {
           <li>{t('可收藏')}：{t(me.capabilities.canCollect ? '是' : '需绑定知乎账号')}</li>
           <li>{t('轨迹同步')}：{t(me.capabilities.canSyncTrajectory ? '已开启' : '需绑定知乎账号')}</li>
         </ul>
+        {!me.capabilities.canCollect && (
+          <button
+            type="button"
+            onClick={() => zhihuLogin()}
+            className="mt-3 min-h-[40px] w-full rounded-md bg-zhihu-blue px-space-24 font-label text-label-md text-white"
+          >
+            {t('用知乎登录，同步收藏与轨迹')}
+          </button>
+        )}
       </div>
     </div>
   )

@@ -94,6 +94,8 @@ describe('杂志阅读页', () => {
     read(); await userEvent.click(await screen.findByRole('button', { name: '收藏' }))
     expect(await screen.findByText(/收藏需要先绑定知乎账号/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '收藏' })).toHaveAttribute('aria-pressed', 'false')
+    // 提示必须带出口：点一下就能去登录，而不是只告诉用户「需要绑定」
+    expect(screen.getByRole('button', { name: '用知乎登录，收藏这张卡' })).toBeInTheDocument()
   })
   it('评论与正文并行加载：正文未返回时评论已挂载', async () => {
     let resolveCard!: (value: CardDetail) => void

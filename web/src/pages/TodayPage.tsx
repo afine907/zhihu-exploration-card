@@ -7,6 +7,7 @@ import { DrawFx, type DrawFxStage, type FxAnchor } from '../components/DrawFx'
 import { Card3DScene, CardBack, CardFace, CardStackLayers } from '../components/ExplorationCard'
 import { HoloOverlay } from '../components/HoloOverlay'
 import { IdleFeed } from '../components/IdleFeed'
+import { LoginGateDialog } from '../components/LoginGateDialog'
 import { prepareStardustSprites, StardustCelebration } from '../components/StardustCelebration'
 import { Skeleton } from '../components/Skeleton'
 import { useI18n } from '../lib/i18n'
@@ -16,6 +17,42 @@ import { DRAW_ANIMATION_MS } from '../lib/motion'
 import { illustrationPath } from '../lib/editorial'
 import { loadDrawCover } from '../lib/drawCover'
 import { prepareReading, startReading } from '../lib/readingPreparation'
+import { zhihuLogin } from '../lib/auth'
+
+/** 游客额度用完的标记：关掉一次引导窗后本会话不再打扰（按业务日区分，跨天重新引导）。 */
+const LOGIN_GATE_KEY = 'ec.login-gate-dismissed'
+
+function gateDismissKey(bizDate: string): string {
+  return `${LOGIN_GATE_KEY}:${bizDate}`
+}
+
+function readGateDismissed(bizDate: string): boolean {
+  try {
+    return sessionStorage.getItem(gateDismissKey(bizDate)) === '1'
+  } catch {
+    return false
+  }
+}
+
+function markGateDismissed(bizDate: string) {
+  try {
+    sessionStorage.setItem(gateDismissKey(bizDate), '1')
+  } catch {
+    /* 隐私模式禁用 sessionStorage：退化为每次开窗，功能不受影响 */
+  }
+}
+
+/**
+ * 游客免费额度是否已用完。guestDrawLimit 为 0 表示不是游客，天然不会进引导分支。
+ * 判定同时看服务端的 reason 与本地 drawnCount：前者权威，后者兜住本地计数滞后
+ * （例如另一个标签页已经把 3 张抽满，本页还停在 2 张）。
+ * availableCount 为 0 表示池子抽空了，这时登录也没用，不弹窗。
+ */
+function needsLoginGate(view: TodayView): boolean {
+  const limit = view.guestDrawLimit ?? 0
+  if (limit <= 0 || (view.availableCount ?? 0) <= 0) return false
+  return view.reason === 'login_required' || view.drawnCount >= limit
+}
 
 /** DOMRect → 可放进 history state 的普通对象 */
 function toOrigin(rect?: DOMRect) {
@@ -151,6 +188,14 @@ function TodayContent({ today, restoredArtwork, reduced, onExpand, reload }: Con
   const finishCelebration = useCallback(() => setCelebrating(false), [])
   const previousCardNo = useRef<number>()
   const drawing = useRef(false)
+  /** 游客第 4 次抽卡：先给登录引导，不直接消耗额度。 */
+  const [gateOpen, setGateOpen] = useState(false)
+  const [gateDismissed, setGateDismissed] = useState(() => readGateDismissed(today.bizDate))
+  const dismissGate = useCallback(() => {
+    setGateOpen(false)
+    setGateDismissed(true)
+    markGateDismissed(ritualRef.current.today.bizDate)
+  }, [])
   useEffect(() => { if (reduced || phase === 'error') { setCelebrating(false); setHoloOn(false) } }, [reduced, phase])
 
   const captureAnchor = useCallback(() => {
@@ -260,6 +305,11 @@ function TodayContent({ today, restoredArtwork, reduced, onExpand, reload }: Con
   }, [reduced])
 
   const view = ritual.today
+  // 业务日翻转（跨 00:00 后仍在同一标签页）时重新读取「是否已关过引导窗」，
+  // 否则隔日的游客会被当成「已经拒绝过」，永远看不到登录引导。
+  useEffect(() => {
+    setGateDismissed(readGateDismissed(view.bizDate))
+  }, [view.bizDate])
   const focused = focusedCard(view)
   const focusedCardNo = focused?.cardNo
   const preparedCover = artwork.find(item => item.cardNo === focusedCardNo)?.image
@@ -273,7 +323,14 @@ function TodayContent({ today, restoredArtwork, reduced, onExpand, reload }: Con
   const handleDraw = useCallback((retry = false) => {
     // 从 ref 读最新状态机，避免把整个 ritual 对象放进依赖导致回调每次重渲染都重建
     const current = ritualRef.current
-    if (drawing.current || !current.canDraw) return
+    if (drawing.current) return
+    // 游客额度用完：先引导登录。这里必须排在 canDraw 之前——额度收敛后 remaining 已是 0。
+    if (!retry && needsLoginGate(current.today)) {
+      if (gateDismissed) zhihuLogin()
+      else setGateOpen(true)
+      return
+    }
+    if (!current.canDraw) return
     drawing.current = true
     previousCardNo.current = focusedCardNo
     setCelebrating(false)
@@ -282,7 +339,7 @@ function TodayContent({ today, restoredArtwork, reduced, onExpand, reload }: Con
     setBurst((count) => count + 1)
     if (!reduced) captureAnchor()
     return (retry ? current.retry() : current.onDraw()).finally(() => { drawing.current = false })
-  }, [captureAnchor, focusedCardNo, reduced])
+  }, [captureAnchor, focusedCardNo, gateDismissed, reduced])
 
   if (view.drawState === 'not_ready') {
     return (
@@ -302,6 +359,10 @@ function TodayContent({ today, restoredArtwork, reduced, onExpand, reload }: Con
   const exhausted = phase === 'exhausted' || view.remaining <= 0
   const limit = view.dailyLimit ?? 10
   const finishedDaily = view.drawnCount >= limit || view.reason === 'daily_limit'
+  /** 游客额度用完：换成登录引导形态，而不是「已抽完」。 */
+  const guestGate = needsLoginGate(view)
+  /** 登录后还能抽几张：既受每日额度限制，也受池子剩余量限制。只在小字里出现，不放到按钮上。 */
+  const leftAfterLogin = Math.max(0, Math.min(limit - view.drawnCount, view.availableCount ?? limit - view.drawnCount))
 
   return (
     <div className="today-layout today-viewport mx-auto flex w-full max-w-[375px] flex-col px-space-24 pb-space-16 pt-space-16 lg:mx-auto lg:h-auto lg:max-w-[1040px] lg:px-space-32 lg:pb-0 lg:pt-[40px]">
@@ -369,7 +430,7 @@ function TodayContent({ today, restoredArtwork, reduced, onExpand, reload }: Con
                       <CardBack
                         cardNoLabel={view.cardBack.cardNoLabel}
                         brandMark="ZHIHU"
-                        onDraw={ritual.canDraw ? () => void handleDraw() : undefined}
+                        onDraw={ritual.canDraw || guestGate ? () => void handleDraw() : undefined}
                       />
                     )}
                     {revealing && <CardBack cardNoLabel={view.cardBack.cardNoLabel} brandMark="ZHIHU" spinCover />}
@@ -388,6 +449,19 @@ function TodayContent({ today, restoredArtwork, reduced, onExpand, reload }: Con
                 whileTap={reduced ? undefined : { scale: 0.98 }}
                 className="draw-glass-button mx-auto min-h-[52px] w-full max-w-[325px]">
                 {t('重试抽卡')}
+              </motion.button>
+            ) : guestGate ? (
+              <motion.button
+                type="button"
+                onClick={() => void handleDraw()}
+                // 第 3 张翻面那 1s 里 drawnCount 已经是 3，但抽卡请求还没收尾：
+                // 此时不设 disabled 会点出一个没反应的按钮。
+                disabled={flipping}
+                aria-busy={flipping}
+                whileTap={reduced || flipping ? undefined : { scale: 0.98 }}
+                whileHover={reduced || flipping ? undefined : { y: -1 }}
+                className="draw-glass-button mx-auto min-h-[52px] w-full max-w-[325px]">
+                {gateDismissed ? t('登录后继续抽') : t('再抽一张')}
               </motion.button>
             ) : exhausted ? (
               <button type="button" disabled aria-disabled="true"
@@ -418,7 +492,9 @@ function TodayContent({ today, restoredArtwork, reduced, onExpand, reload }: Con
               </motion.button>
             )}
             <p className="today-draw-note">
-              <span>{t('每日最多 {limit} 张 · 已抽 {drawn}/{limit}', {limit, drawn:view.drawnCount})}</span><span>{t(finishedDaily ? '明日 00:00 恢复抽卡额度' : exhausted ? '先到我的轨迹，回看已有的发现' : '点击阅读后自动保存到我的轨迹')}</span>
+              <span>{t('每日最多 {limit} 张 · 已抽 {drawn}/{limit}', {limit, drawn:view.drawnCount})}</span><span>{guestGate
+                ? t('今天还剩 {left} 张 · 前 {drawn} 张已存进你的轨迹，登录后不会丢', { left: leftAfterLogin, drawn: view.drawnCount })
+                : t(finishedDaily ? '明日 00:00 恢复抽卡额度' : exhausted ? '先到我的轨迹，回看已有的发现' : '点击阅读后自动保存到我的轨迹')}</span>
             </p>
           </div>
         </div>
@@ -429,6 +505,15 @@ function TodayContent({ today, restoredArtwork, reduced, onExpand, reload }: Con
       {/* 冲击层：fixed 定位，不参与布局，因此不影响「手机端一屏」的高度约束 */}
       <DrawFx stage={revealing ? fxStage : 'idle'} burstId={burst} anchor={anchor} reduced={reduced} ribbons />
       {celebrating && !reduced && anchor && <StardustCelebration key={burst} anchor={anchor} onComplete={finishCelebration} />}
+
+      {/* 游客额度用完时的登录引导：可随手关掉，关掉后不再打扰 */}
+      {gateOpen && (
+        <LoginGateDialog
+          freeCount={view.drawnCount}
+          onClose={dismissGate}
+          onLogin={() => zhihuLogin()}
+        />
+      )}
     </div>
   )
 }

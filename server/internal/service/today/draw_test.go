@@ -20,6 +20,12 @@ func newTestRepo(t *testing.T) *sqlitestore.Repo {
 	return r
 }
 
+// newReader 造一个已绑定知乎的正式账号：每日 10 张额度，不受游客 3 张免费额度影响。
+// 下面这些用例验证的是发牌与额度语义本身，游客额度另有 guest_gate_test.go 覆盖。
+func newReader(r *sqlitestore.Repo, device string) (*domain.User, error) {
+	return r.CreateZhihuUser(context.Background(), "zhihu:"+device, "读者", "")
+}
+
 // seedPool 造一个 size 张卡的当日池，卡号从 baseNo 起。
 func seedPool(t *testing.T, r *sqlitestore.Repo, bizDate string, size int, baseNo int32) []int64 {
 	t.Helper()
@@ -74,7 +80,7 @@ func TestDrawFiveDistinctCardsThenExhausted(t *testing.T) {
 	r := newTestRepo(t)
 	const bizDate = "2026-12-04"
 	ids := seedPool(t, r, bizDate, 5, 42)
-	u, err := r.CreateGuest(context.Background(), "dev-1")
+	u, err := newReader(r, "dev-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,7 +128,7 @@ func TestDrawIdempotentReplayDoesNotConsumeExtra(t *testing.T) {
 	r := newTestRepo(t)
 	const bizDate = "2026-12-04"
 	seedPool(t, r, bizDate, 5, 42)
-	u, _ := r.CreateGuest(context.Background(), "dev-1")
+	u, _ := newReader(r, "dev-1")
 	svc := newSvcAt(r, bizDate)
 
 	first, err := svc.Draw(context.Background(), u.ID, "same-key")
@@ -153,7 +159,7 @@ func TestDrawNewKeyGetsNextCard(t *testing.T) {
 	r := newTestRepo(t)
 	const bizDate = "2026-12-04"
 	ids := seedPool(t, r, bizDate, 5, 42)
-	u, _ := r.CreateGuest(context.Background(), "dev-1")
+	u, _ := newReader(r, "dev-1")
 	svc := newSvcAt(r, bizDate)
 
 	a, _ := svc.Draw(context.Background(), u.ID, "k1")
@@ -201,7 +207,7 @@ func TestDrawOrderDiffersPerUser(t *testing.T) {
 // 未编排（池空）→ 40903 对应的 ErrTodayNotReady，而不是池空 40904。
 func TestDrawNotReadyVsExhausted(t *testing.T) {
 	r := newTestRepo(t)
-	u, _ := r.CreateGuest(context.Background(), "dev-1")
+	u, _ := newReader(r, "dev-1")
 	svc := newSvcAt(r, "2026-12-04")
 
 	if _, err := svc.Draw(context.Background(), u.ID, "k1"); err != domain.ErrTodayNotReady {
@@ -214,7 +220,7 @@ func TestDrawConcurrentNoDuplicateNoOverdraw(t *testing.T) {
 	r := newTestRepo(t)
 	const bizDate = "2026-12-04"
 	seedPool(t, r, bizDate, 5, 42)
-	u, _ := r.CreateGuest(context.Background(), "dev-1")
+	u, _ := newReader(r, "dev-1")
 	svc := newSvcAt(r, bizDate)
 
 	const goroutines = 12 // 故意超过池容量
@@ -270,7 +276,7 @@ func TestViewFreshLeaksNothing(t *testing.T) {
 	r := newTestRepo(t)
 	const bizDate = "2026-12-04"
 	seedPool(t, r, bizDate, 5, 42)
-	u, _ := r.CreateGuest(context.Background(), "dev-1")
+	u, _ := newReader(r, "dev-1")
 	svc := newSvcAt(r, bizDate)
 
 	v, err := svc.View(context.Background(), u.ID)
@@ -293,7 +299,7 @@ func TestDrawSkipsWithdrawnCard(t *testing.T) {
 	r := newTestRepo(t)
 	const bizDate = "2026-12-04"
 	ids := seedPool(t, r, bizDate, 3, 42)
-	u, _ := r.CreateGuest(context.Background(), "dev-1")
+	u, _ := newReader(r, "dev-1")
 	if err := r.SetCardStatus(context.Background(), ids[1], domain.CardWithdrawn); err != nil {
 		t.Fatal(err)
 	}
@@ -334,7 +340,7 @@ func TestDrawUnknownUser(t *testing.T) {
 // clock 注入：日切后 drawnCount 归零，昨日卡组不阻塞今日（假设 A2/A10）。
 func TestBizDateRolloverResetsDailyState(t *testing.T) {
 	r := newTestRepo(t)
-	u, _ := r.CreateGuest(context.Background(), "dev-1")
+	u, _ := newReader(r, "dev-1")
 
 	// 第一天：3 张池，抽满
 	seedPool(t, r, "2026-12-04", 3, 42)

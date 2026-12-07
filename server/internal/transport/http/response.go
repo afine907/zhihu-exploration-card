@@ -28,6 +28,7 @@ const (
 	CodeGuestForbidden     = 40301
 	CodeCardNotUnlocked    = 40302
 	CodeZhihuNotLinked     = 40303
+	CodeGuestDrawLimit     = 40304
 	CodeCardNotFound       = 40401
 	CodeInProgress         = 40901
 	CodeAlreadyVoted       = 40902
@@ -56,6 +57,7 @@ var errTable = map[error]errMapping{
 	domain.ErrAlreadyVoted:    {http.StatusConflict, CodeAlreadyVoted, "已提交过选择"},
 	domain.ErrTodayNotReady:   {http.StatusConflict, CodeTodayNotReady, "今日卡组尚未发布"},
 	domain.ErrDailyDrawLimit:  {http.StatusConflict, CodeDailyDrawLimit, "今日已抽满 10 张，明天再来吧～"},
+	domain.ErrGuestDrawLimit:  {http.StatusForbidden, CodeGuestDrawLimit, "登录知乎账号后可继续抽卡"},
 	domain.ErrPoolExhausted:   {http.StatusConflict, CodePoolExhausted, "当前预设卡已探索完，已读内容可在我的轨迹回看"},
 	domain.ErrIdemConflict:    {http.StatusUnprocessableEntity, CodeIdemConflict, "请求冲突，请重试"},
 	domain.ErrIdemInProgress:  {http.StatusConflict, CodeInProgress, "操作处理中"},

@@ -46,9 +46,13 @@ AVAILABLE=$(echo "$TODAY" | jqf "['data']['remaining']")
 check "每日抽卡上限" "$LIMIT" "10"
 echo "  poolSize = $POOL，当前可抽 $AVAILABLE 张"
 
-echo "== 4. 连抽至抽空 =="
+echo "== 4. 游客免费抽 3 张 =="
+LIMIT_GUEST=$(echo "$TODAY" | jqf "['data']['guestDrawLimit']")
+check "游客免费额度" "$LIMIT_GUEST" "3"
+TRIES=$AVAILABLE
+if [ "$TRIES" -gt "$LIMIT_GUEST" ]; then TRIES=$LIMIT_GUEST; fi
 i=1
-while [ "$i" -le "$AVAILABLE" ]; do
+while [ "$i" -le "$TRIES" ]; do
   R=$(curl -s -b "$JAR" -H "Origin: $ORIGIN" -X POST "$API/today/draw" \
     -H 'Content-Type: application/json' -H "Idempotency-Key: e2e-$i" -d '{"client":"h5"}')
   STATE=$(echo "$R" | jqf "['data']['drawState']")
@@ -58,14 +62,18 @@ while [ "$i" -le "$AVAILABLE" ]; do
   check "第 $i 抽 $NO 后剩余" "$REMAIN" "$((AVAILABLE-i))"
   i=$((i+1))
 done
-check "抽满后状态" "$STATE" "exhausted"
+check "游客抽满后状态" "$STATE" "exhausted"
 
-echo "== 5. 抽空后再抽 =="
+echo "== 5. 游客第 4 张：引导登录而非错误 =="
 LAST=$(curl -s -b "$JAR" -H "Origin: $ORIGIN" -X POST "$API/today/draw" -H 'Content-Type: application/json' \
   -H "Idempotency-Key: e2e-over" -d '{}')
-EXPECTED=40904
-if [ "$AVAILABLE" -eq "$LIMIT" ]; then EXPECTED=40905; fi
-check "达到上限或抽空时返回业务错误" "$(echo "$LAST" | jqf "['code']")" "$EXPECTED"
+# 池子不足 3 张时先撞池空；正常 20 张池则撞游客额度。两种都不是 5xx。
+EXPECTED=40304
+if [ "$AVAILABLE" -lt "$LIMIT_GUEST" ]; then EXPECTED=40904; fi
+check "游客额度用完后返回业务码" "$(echo "$LAST" | jqf "['code']")" "$EXPECTED"
+if [ "$EXPECTED" = "40304" ]; then
+  check "览图自述需要登录" "$(curl -s -b "$JAR" "$API/today" | jqf "['data']['reason']")" "login_required"
+fi
 
 echo "== 6. 幂等重放（用独立会话，避免与「已抽空」状态混淆）=="
 JAR2="$(mktemp)"
