@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -337,3 +339,57 @@ func TestZhihuProfileForGuestReturnsLinkedFalse(t *testing.T) {
 }
 
 var _ = domain.ErrZhihuNotLinked
+
+// 知乎平台上登记的 redirect_uri 只有站点源（不带路径），授权完成会回到
+// "/?authorization_code=…"。必须在 SPA 回退成 index.html 之前把它交给回调处理器，
+// 否则浏览器只拿到首页、授权码被丢掉，表现为「授权后什么都没发生」。
+func TestZhihuCallbackAtSiteRoot(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "index.html"), []byte("<!doctype html><title>spa</title>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	repo, err := sqlitestore.NewInMemory()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = repo.Close() })
+	fake := &fakeZhihu{
+		token:   &zhihu.Token{AccessToken: "oauth-token-root", TokenType: "Bearer", ExpiresIn: 3600},
+		profile: &zhihu.Profile{UID: "1", Fullname: "小明", AvatarURL: "https://picx.zhimg.com/a.jpg"},
+	}
+	srv := httptest.NewServer(NewRouter(Deps{
+		Repo: repo, Zhihu: fake, WebDir: dir,
+		ZhihuConfig: zhihu.Config{AppID: "200", AppKey: "key", RedirectURI: "https://ec.example.com"},
+	}))
+	t.Cleanup(srv.Close)
+
+	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	resp, err := client.Get(srv.URL + "/?authorization_code=code-root&state=st")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusFound || resp.Header.Get("Location") != zhihuLandingPath {
+		t.Fatalf("status=%d location=%q, want 302 -> %s", resp.StatusCode, resp.Header.Get("Location"), zhihuLandingPath)
+	}
+	var sess bool
+	for _, ck := range resp.Cookies() {
+		if ck.Name == sessCookie && ck.Value != "" {
+			sess = true
+		}
+	}
+	if !sess {
+		t.Fatalf("root callback must issue a session cookie, got %v", resp.Cookies())
+	}
+
+	// 普通首页请求仍然拿 SPA 文档，不能被回调分支吃掉。
+	home, err := client.Get(srv.URL + "/today")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer home.Body.Close()
+	if home.StatusCode != http.StatusOK {
+		t.Fatalf("spa fallback status = %d", home.StatusCode)
+	}
+}

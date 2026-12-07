@@ -163,6 +163,14 @@ func NewRouter(d Deps) *gin.Engine {
 			r.Static("/fonts", filepath.Join(d.WebDir, "fonts"))
 			index := filepath.Join(d.WebDir, "index.html")
 			r.NoRoute(func(c *gin.Context) {
+				// 知乎 OAuth 在平台上登记的 redirect_uri 只有站点源（不带路径），
+				// 授权完成会回到 "/?authorization_code=…"。必须在 SPA 回退之前
+				// 把它交给回调处理器，否则浏览器只会拿到首页，code 被丢掉。
+				if c.Request.Method == http.MethodGet && c.Request.URL.Path == "/" &&
+					(c.Query("authorization_code") != "" || c.Query("code") != "") {
+					a.zhihuCallback(c)
+					return
+				}
 				if strings.HasPrefix(c.Request.URL.Path, "/api/") || strings.HasPrefix(c.Request.URL.Path, "/illustrations/") || strings.HasPrefix(c.Request.URL.Path, "/assets/") || strings.HasPrefix(c.Request.URL.Path, "/fonts/") {
 					failWith(c, http.StatusNotFound, CodeCardNotFound, "资源不存在")
 					return
