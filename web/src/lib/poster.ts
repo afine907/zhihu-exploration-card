@@ -22,6 +22,20 @@ const DISPLAY = 'KanshanDisplay, Georgia, serif'
 const EXPERIENCE_QR = '/share-poster/experience-qr.png'
 const CAST_ICON = '/icon-512x512.png'
 
+// These display titles are specific to the share poster.
+const POSTER_TITLES: Partial<Record<number, string>> = {
+  86: '驿灯相接，\n急信越过长路',
+  87: '田间的耕牛，\n席上的规矩',
+  88: '一根细木棒，\n留住汉驿的日常',
+  89: '两滴血相遇，\n一碗水认不出亲人',
+  90: '一碗热食，\n几文铜钱',
+  91: '沙地之上，\n鸵鸟低头觅食',
+  92: '枝叶间，\n变色龙用颜色说话',
+  93: '红布翻飞，\n牛看见了什么',
+  94: '猫的呼噜，\n不止一种心情',
+  95: '回声之外，\n蝙蝠也看见夜色',
+}
+
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image()
@@ -205,7 +219,7 @@ function drawFooter(ctx: CanvasRenderingContext2D, icon: HTMLImageElement, qr: H
 
 /** Compose an editorial image without capturing the page or any user details. */
 export async function createPoster(card: CardDetail): Promise<Blob> {
-  const title = card.editorial?.shortTitle ?? card.title
+  const title = POSTER_TITLES[card.cardNo] ?? card.editorial?.shortTitle ?? card.title
   const src = illustrationPath(card.editorial?.cover)
   const [cover, icon, qr] = await Promise.all([
     src ? loadImage(src) : Promise.resolve(null),
