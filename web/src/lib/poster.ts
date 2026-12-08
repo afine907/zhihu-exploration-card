@@ -14,8 +14,8 @@ const MUTED = '#475456'
 const RULE = '#c5cdcc'
 const BLUE = '#075aab'
 
-const SERIF = "KanshanSerif, 'Songti SC', SimSun, serif"
-const SANS = 'KanshanSans, sans-serif'
+const SERIF = "CastTitleSerif, KanshanSerif, 'Songti SC', SimSun, serif"
+const SANS = 'CastPosterSans, KanshanSans, sans-serif'
 const DISPLAY = 'KanshanDisplay, Georgia, serif'
 
 // Encodes https://www.zhihu.com/hackathon/project/90281?activity_code=zhihu_hackathon_2026_p3
@@ -34,6 +34,20 @@ const POSTER_TITLES: Partial<Record<number, string>> = {
   93: '红布翻飞，\n牛看见了什么',
   94: '猫的呼噜，\n不止一种心情',
   95: '回声之外，\n蝙蝠也看见夜色',
+}
+
+let posterSans: Promise<void> | undefined
+
+function preparePosterSans(): Promise<void> | undefined {
+  if (!document.fonts || typeof FontFace === 'undefined') return
+  posterSans ??= new FontFace('CastPosterSans', 'url("/share-poster/CastPosterSans.woff2") format("woff2")', {
+    weight: '500',
+  }).load().then((face) => {
+    document.fonts.add(face)
+  }).catch(() => {
+    posterSans = undefined
+  })
+  return posterSans
 }
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -225,11 +239,9 @@ export async function createPoster(card: CardDetail): Promise<Blob> {
     src ? loadImage(src) : Promise.resolve(null),
     loadImage(CAST_ICON),
     loadImage(EXPERIENCE_QR),
-    Promise.allSettled([
-      document.fonts?.load('500 91px ' + SERIF, title + (card.editorial?.hook ?? '') + card.summary + '卡思'),
-      document.fonts?.load('500 27px ' + SANS, '看山的知识小刊扫码即可卡思一下' + card.discipline + (card.sources.items[0]?.citation ?? '')),
-      document.fonts?.load('400 52px ' + DISPLAY, 'Cast'),
-    ]),
+    preparePosterSans(),
+    document.fonts?.load('500 82px CastTitleSerif', title + (card.editorial?.hook ?? '') + card.summary + '卡思').catch(() => []),
+    document.fonts?.load('400 52px ' + DISPLAY, 'Cast'),
   ])
 
   const canvas = document.createElement('canvas')
