@@ -129,3 +129,14 @@ CloudBase 侧要点：
 - 仓库强制 LF（`.gitattributes`）；Windows 下注意不要提交 CRLF，否则 gofmt 会判整文件未格式化。
 - 测试与实现同包/同目录（`*_test.go`），TDD 用例会覆盖并发发牌、幂等重放、事务合并、进度单调性等真实 SQL 语义。
 - 设计细节见 `docs/tech-design.md`、接口与知乎接入见 `docs/zhihu-oauth.md`、部署见 `docs/aliyun-deploy.md`；README 里有完整的运行方式与环境变量表。CloudBase 文档（`docs/cloudbase-deploy.md`）已停用，不要按它部署。
+
+## 执行纪律（网络 / 长任务 / 止损）
+
+2026-12-09 复盘：一个回合 125 分钟里 107 分钟是等待和重试——HTTPS 推送卡 61 分钟、单次模型调用卡 16 分钟、GitHub API 推送重试 7 分钟。以后按下面执行：
+
+- **GitHub 推送只用 SSH**（`git@github.com:...`）或 `gh`：本机 `https://github.com` 常 408/连接重置，走 7897 代理也不行，`http.postBuffer` 无效。20MB 级推送（180 张 webp + 大 JSON）拆批：先推代码/文本，再推二进制资产；fetch/push 用 `C:/Program Files/Git/bin/git.exe`（2.51.1），WinuxCmd 的 git 会删远端 ref。
+- **后台 job 不要 `wait: true` 死等**：先 60–120s 短等，再轮询 `job_output`；部署/推送/构建用后台 job，等待期间并行做别的事，单个调用超过 5 分钟就重新评估策略。
+- **网络失败最多重试 1 次**：换通道（SSH/直连/代理）而不是原地重试；同一命令连续失败两次就停下来汇报。
+- **安全网拦截直接问**：`~/.ssh/*` 路径、`GIT_SSH_COMMAND`、`git reset --hard`、`git branch -D`、`git checkout --` 等被拦截时不要换写法绕过，直接说明并让用户决定（104 走 `/ssh-104` 技能）。
+- **长任务先报预估耗时**：CloudBase 部署约 8–9 分钟（构建+上传+灰度确认），104 发布约 10 分钟；先说明再执行。
+- **回合拆小**：改代码 / 跑测试 / 推送 / 部署 / 线上验收分回合做，避免一个回合塞 170+ 步；中止时也能保留已完成的部分。
