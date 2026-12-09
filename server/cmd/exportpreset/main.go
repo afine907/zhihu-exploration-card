@@ -32,7 +32,7 @@ func main() {
 			log.Fatal(err)
 		}
 	}
-	if cards != 30 || pool != 30 || translations != 30 {
+	if cards != seed.PresetCardCount || pool != seed.PresetCardCount || translations != seed.PresetCardCount {
 		log.Fatalf("cards=%d pool=%d translations=%d", cards, pool, translations)
 	}
 	if _, err := repo.DB().ExecContext(ctx, "VACUUM INTO ?", os.Args[1]); err != nil {

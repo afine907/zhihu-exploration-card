@@ -2360,5 +2360,2641 @@
         }
       ]
     }
+  },
+  {
+    "cardNo": 201,
+    "grade": "verified",
+    "title": "小鸟站在高压线上，为什么不会被电死？",
+    "summary": "双脚几乎处于同一电位，流经鸟身体的电流很小。",
+    "category": "生存物理",
+    "editorial": {
+      "shortTitle": "两脚踩在同一根线",
+      "eyebrow": "看山的知识小刊 · 31",
+      "cover": "/illustrations/31/cover.webp",
+      "coverAlt": "两脚踩在同一根线 · 看山情境插画",
+      "issue": "31",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "小鸟站在高压线上，为什么不会被电死？"
+    },
+    "options": [
+      "两脚站在同一根导线上",
+      "碰到不同电位的两处",
+      "从导线飞走"
+    ],
+    "question": "哪种情况会让鸟更容易触电？",
+    "answer": 1,
+    "stages": [
+      {
+        "title": "停在一根线上",
+        "text": "小鸟的双脚相隔很近，踩在同一根导线上。导线对地电压很高，这段短导线两端的电位仍几乎相同。",
+        "image": "/illustrations/31/story-1.webp",
+        "alt": "停在一根线上"
+      },
+      {
+        "title": "电流要有推动力",
+        "text": "鸟的身体连接的是两只脚所在的位置。两脚之间的电位差很小，流过身体的电流就很小。",
+        "image": "/illustrations/31/story-2.webp",
+        "alt": "电流要有推动力"
+      },
+      {
+        "title": "换个接触点就危险",
+        "text": "如果翅膀同时碰到不同电位的导线或接地杆塔，就可能触电。高压还可能跨过空气间隙放电。",
+        "image": "/illustrations/31/story-3.webp",
+        "alt": "换个接触点就危险"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "小小鸟巢，为什么会成为线路隐患？— 国家电网",
+        "url": "https://zhuanlan.zhihu.com/p/2106390621283936002"
+      },
+      {
+        "citation": "看不见的电：从电荷、电流到电网 — 星野生活测评",
+        "url": "https://zhuanlan.zhihu.com/p/2110161315050344504"
+      }
+    ],
+    "english": {
+      "title": "Why can a bird sit on a high-voltage line?",
+      "shortTitle": "Both Feet on One Wire",
+      "hook": "Why can a bird sit on a high-voltage line?",
+      "summary": "With both feet at nearly the same voltage, very little current flows through the bird.",
+      "stages": [
+        {
+          "title": "Landing on One Wire",
+          "text": "The bird lands with both feet close together on one wire. Even if the wire is at high voltage relative to ground, the voltage barely changes over that short section."
+        },
+        {
+          "title": "Voltage Difference Drives Current",
+          "text": "The bird bridges the two points where its feet land. The small voltage difference between those points drives very little current through its body."
+        },
+        {
+          "title": "One More Contact Changes Things",
+          "text": "If a wing also touches another wire at a different voltage or a grounded tower, the bird can be electrocuted. High voltage can also arc across an air gap."
+        }
+      ],
+      "category": "Survival Physics",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "Which situation makes electrocution more likely?",
+          "options": {
+            "low": "Both feet land on the same wire",
+            "optimal": "The bird touches two points at different voltages",
+            "high": "The bird flies away from the wire"
+          },
+          "resultBody": "With both feet at nearly the same voltage, very little current flows through the bird."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 202,
+    "grade": "verified",
+    "title": "壁虎能倒挂在天花板上，靠的是吸盘吗？",
+    "summary": "趾垫上无数细小的接触点共同提供附着力，改变角度就能脱开。",
+    "category": "生存物理",
+    "editorial": {
+      "shortTitle": "壁虎的脚趾",
+      "eyebrow": "看山的知识小刊 · 32",
+      "cover": "/illustrations/32/cover.webp",
+      "coverAlt": "壁虎的脚趾 · 看山情境插画",
+      "issue": "32",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "壁虎能倒挂在天花板上，靠的是吸盘吗？"
+    },
+    "options": [
+      "趾垫上密集的刚毛",
+      "分泌胶水",
+      "吸盘"
+    ],
+    "question": "壁虎靠什么贴住天花板？",
+    "answer": 0,
+    "stages": [
+      {
+        "title": "天花板上的脚",
+        "text": "壁虎用趾垫紧贴表面。趾垫上密布的细刚毛，即使用放大镜也很难看清末端。",
+        "image": "/illustrations/32/story-1.webp",
+        "alt": "天花板上的脚"
+      },
+      {
+        "title": "刚毛末端再分叉",
+        "text": "每根刚毛又分成更细的铲状末端。它们与表面紧密接触时，许多微小作用累加起来，范德华力是重要贡献之一。",
+        "image": "/illustrations/32/story-2.webp",
+        "alt": "刚毛末端再分叉"
+      },
+      {
+        "title": "抬脚就能松开",
+        "text": "壁虎能改变趾垫接触角度，像从一端揭贴纸那样逐步松开。高速贴合和脱开让它能在墙和天花板上跑动。",
+        "image": "/illustrations/32/story-3.webp",
+        "alt": "抬脚就能松开"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "壁虎的脚能粘住墙壁，跑起来的时候为什么不会粘到自己？— 苏澄宇（264 赞）",
+        "url": "https://zhuanlan.zhihu.com/p/2030761685540155996"
+      },
+      {
+        "citation": "壁虎的脚、蟑螂的身体、蜥蜴的尾巴：机器人在向它们学什么 — CitationMap学术",
+        "url": "https://zhuanlan.zhihu.com/p/2100168422814494853"
+      },
+      {
+        "citation": "Autumn et al. | Gecko foot-hair adhesion",
+        "url": "https://www.nature.com/articles/35015073"
+      }
+    ],
+    "english": {
+      "title": "How can a gecko hang from the ceiling?",
+      "shortTitle": "A Gecko's Grip",
+      "hook": "How can a gecko hang from the ceiling?",
+      "summary": "Countless tiny contacts on the toe pads create a strong grip. Changing the angle releases it.",
+      "stages": [
+        {
+          "title": "Toes on the Ceiling",
+          "text": "A gecko presses its toe pads against the surface. The pads are covered with fine hairs whose tips are hard to see even with a magnifying glass."
+        },
+        {
+          "title": "Smaller Tips, More Contact",
+          "text": "Each hair branches into smaller spatula-shaped tips. Close contact lets many tiny forces add up, with van der Waals forces making an important contribution."
+        },
+        {
+          "title": "Peeling the Toes Back",
+          "text": "The gecko changes the angle to peel its toes off the surface like a sticker. Rapid attachment and release let it run on walls and ceilings."
+        }
+      ],
+      "category": "Survival Physics",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "How does a gecko grip the ceiling?",
+          "options": {
+            "low": "Dense fine hairs on its toe pads",
+            "optimal": "Secreted glue",
+            "high": "Suction cups"
+          },
+          "resultBody": "Countless tiny contacts on the toe pads create a strong grip. Changing the angle releases it."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 203,
+    "grade": "verified",
+    "title": "骆驼的驼峰里，装的是什么？",
+    "summary": "驼峰储存脂肪，耐渴还要靠全身的节水本领。",
+    "category": "生存物理",
+    "editorial": {
+      "shortTitle": "驼峰里的储备粮",
+      "eyebrow": "看山的知识小刊 · 33",
+      "cover": "/illustrations/33/cover.webp",
+      "coverAlt": "驼峰里的储备粮 · 看山情境插画",
+      "issue": "33",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "骆驼的驼峰里，装的是什么？"
+    },
+    "options": [
+      "脂肪",
+      "水",
+      "空气"
+    ],
+    "question": "驼峰里主要是什么？",
+    "answer": 0,
+    "stages": [
+      {
+        "title": "先看驼峰里装什么",
+        "text": "驼峰主要由脂肪组织组成。食物不足时，骆驼会动用这份储能，驼峰可能变小或变软。",
+        "image": "/illustrations/33/story-1.webp",
+        "alt": "先看驼峰里装什么"
+      },
+      {
+        "title": "脂肪也能产生少量水",
+        "text": "分解脂肪可以产生代谢水，同时需要消耗氧气。驼峰主要负责供能，代谢水只是副产物。",
+        "image": "/illustrations/33/story-2.webp",
+        "alt": "脂肪也能产生少量水"
+      },
+      {
+        "title": "耐渴靠全身",
+        "text": "骆驼可以减少排泄中的水分损失，也能容忍较大的体温波动，减少出汗。遇到水源时，再补回失去的水。",
+        "image": "/illustrations/33/story-3.webp",
+        "alt": "耐渴靠全身"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "为什么说渴死的骆驼不能碰？— 犬君拌汪酱（998 赞）",
+        "url": "https://www.zhihu.com/question/338017353/answer/3174020819"
+      },
+      {
+        "citation": "为什么说渴死的骆驼不能碰？— 蝉说（4137 赞）",
+        "url": "https://www.zhihu.com/question/338017353/answer/3335907937"
+      }
+    ],
+    "english": {
+      "title": "What's inside a camel's hump?",
+      "shortTitle": "A Camel's Energy Reserve",
+      "hook": "What's inside a camel's hump?",
+      "summary": "A hump stores fat. Camels rely on other adaptations throughout the body to conserve water.",
+      "stages": [
+        {
+          "title": "Inside the Hump",
+          "text": "The hump consists chiefly of fatty tissue. When food is scarce, a camel draws on that reserve, and the hump can shrink or soften."
+        },
+        {
+          "title": "Fat Can Yield Some Water",
+          "text": "Breaking down fat produces metabolic water and consumes oxygen. The hump's main role is to supply energy, with water as a by-product."
+        },
+        {
+          "title": "Saving Water Everywhere",
+          "text": "Camels limit water loss in waste and tolerate wider swings in body temperature, which helps them sweat less. They replace lost fluids when water is available."
+        }
+      ],
+      "category": "Survival Physics",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "What is mainly inside a camel's hump?",
+          "options": {
+            "low": "Fat",
+            "optimal": "Water",
+            "high": "Air"
+          },
+          "resultBody": "A hump stores fat. Camels rely on other adaptations throughout the body to conserve water."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 204,
+    "grade": "verified",
+    "title": "蜂鸟能悬停、能倒着飞，代价是什么？",
+    "summary": "两个方向的拍翼都能提供升力，悬停耗能很高。",
+    "category": "生存物理",
+    "editorial": {
+      "shortTitle": "定在空中的蜂鸟",
+      "eyebrow": "看山的知识小刊 · 34",
+      "cover": "/illustrations/34/cover.webp",
+      "coverAlt": "定在空中的蜂鸟 · 看山情境插画",
+      "issue": "34",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "蜂鸟能悬停、能倒着飞，代价是什么？"
+    },
+    "options": [
+      "消耗大量能量",
+      "翅膀需要停下来",
+      "必须借助顺风"
+    ],
+    "question": "蜂鸟悬停有什么代价？",
+    "answer": 0,
+    "stages": [
+      {
+        "title": "在花前悬停",
+        "text": "蜂鸟转动翅膀角度，让来回两个冲程都能提供升力。精准调节拍翼，还能让它迅速换方向。",
+        "image": "/illustrations/34/story-1.webp",
+        "alt": "在花前悬停"
+      },
+      {
+        "title": "花蜜是快燃料",
+        "text": "悬停需要很高的代谢功率。摄入花蜜后，吸收的糖可以很快用于飞行。基因组研究也找到了相关的代谢适应线索。",
+        "image": "/illustrations/34/story-2.webp",
+        "alt": "花蜜是快燃料"
+      },
+      {
+        "title": "夜晚的节能模式",
+        "text": "一些蜂鸟会进入蛰伏，降低体温和代谢。是否蛰伏会随物种、气温和能量储备而变化。",
+        "image": "/illustrations/34/story-3.webp",
+        "alt": "夜晚的节能模式"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "Science｜蜂鸟悬停飞行的代谢适应 — BioArt 生物艺术（9 赞）",
+        "url": "https://zhuanlan.zhihu.com/p/599959376"
+      },
+      {
+        "citation": "蜂鸟的悬停：自然界最精密的能量管理 — 国度财布布",
+        "url": "https://zhuanlan.zhihu.com/p/2023402057965512198"
+      }
+    ],
+    "english": {
+      "title": "How do hummingbirds hover, and what does it cost them?",
+      "shortTitle": "The Price of Hovering",
+      "hook": "How do hummingbirds hover, and what does it cost them?",
+      "summary": "Both wing strokes can generate lift, making hovering possible at a high energy cost.",
+      "stages": [
+        {
+          "title": "Holding Still at a Flower",
+          "text": "A hummingbird rotates its wings to generate lift on both strokes. Fine adjustments also allow it to change direction quickly."
+        },
+        {
+          "title": "Nectar Is Quick Fuel",
+          "text": "Hovering demands substantial metabolic power. Sugars absorbed from nectar can fuel flight soon after feeding. Genomic studies have found clues to related metabolic adaptations."
+        },
+        {
+          "title": "Saving Energy at Night",
+          "text": "Some hummingbirds enter torpor, reducing body temperature and metabolism. Its use varies with species, temperature, and energy reserves."
+        }
+      ],
+      "category": "Survival Physics",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "What does hovering cost a hummingbird?",
+          "options": {
+            "low": "It uses a lot of energy",
+            "optimal": "Its wings need to stop",
+            "high": "It needs a tailwind"
+          },
+          "resultBody": "Both wing strokes can generate lift, making hovering possible at a high energy cost."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 205,
+    "grade": "verified",
+    "title": "把一枚硬币和一片羽毛同时放进真空管里松手，会怎样？",
+    "summary": "空气阻力可忽略时，两件物体在同一地点的重力加速度相同。",
+    "category": "生存物理",
+    "editorial": {
+      "shortTitle": "硬币与羽毛一起落下",
+      "eyebrow": "看山的知识小刊 · 35",
+      "cover": "/illustrations/35/cover.webp",
+      "coverAlt": "硬币与羽毛一起落下 · 看山情境插画",
+      "issue": "35",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "把一枚硬币和一片羽毛同时放进真空管里松手，会怎样？"
+    },
+    "options": [
+      "羽毛",
+      "硬币",
+      "两者同时到"
+    ],
+    "question": "在真空里同时松开硬币和羽毛，谁先到底？",
+    "answer": 2,
+    "stages": [
+      {
+        "title": "在空气里试一试",
+        "text": "羽毛展开的面积相对大，质量小，空气阻力对它的运动影响也更明显。硬币受到的影响比较小。",
+        "image": "/illustrations/35/story-1.webp",
+        "alt": "在空气里试一试"
+      },
+      {
+        "title": "抽掉管里的空气",
+        "text": "从同一高度同时释放硬币和羽毛。管里的空气足够少时，两者几乎同时着底。",
+        "image": "/illustrations/35/story-2.webp",
+        "alt": "抽掉管里的空气"
+      },
+      {
+        "title": "月球上的演示",
+        "text": "1971 年，阿波罗 15 号宇航员在月球表面同时放开地质锤和羽毛。月面几乎没有大气，两者并排落下。",
+        "image": "/illustrations/35/story-3.webp",
+        "alt": "月球上的演示"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "历史圈有哪些谣言是现代人编造的，连野史算不上？— 飞隅（2895 赞）",
+        "url": "https://www.zhihu.com/question/1907435741014894543/answer/2054709119265854403"
+      },
+      {
+        "citation": "你知道哪些广为流传的伪科学？— 科学发现之历程（98 赞）",
+        "url": "https://www.zhihu.com/question/1950959757868405077/answer/1997580582461386796"
+      },
+      {
+        "citation": "NASA | Apollo 15 Hammer–Feather Drop",
+        "url": "https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo_15_feather_drop.html"
+      }
+    ],
+    "english": {
+      "title": "What happens when a coin and feather fall in a vacuum?",
+      "shortTitle": "A Coin and a Feather in Free Fall",
+      "hook": "What happens when a coin and feather fall in a vacuum?",
+      "summary": "With negligible drag, both objects have the same gravitational acceleration at the same location.",
+      "stages": [
+        {
+          "title": "Try It in Air",
+          "text": "A feather has a large area for its small mass, so drag strongly affects its fall. A coin is less affected."
+        },
+        {
+          "title": "Remove the Air",
+          "text": "Release the coin and feather together from the same height. When very little air remains, both reach the bottom almost together."
+        },
+        {
+          "title": "A Demonstration on the Moon",
+          "text": "In 1971, an Apollo 15 astronaut dropped a geological hammer and a feather together on the Moon. With virtually no atmosphere, both fell side by side."
+        }
+      ],
+      "category": "Survival Physics",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "Which reaches the bottom first in a vacuum?",
+          "options": {
+            "low": "The feather",
+            "optimal": "The coin",
+            "high": "Both arrive together"
+          },
+          "resultBody": "With negligible drag, both objects have the same gravitational acceleration at the same location."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 206,
+    "grade": "verified",
+    "title": "越王勾践剑两千年不锈，是因为古人会\"镀铬\"吗？",
+    "summary": "埋藏环境和剑鞘有助于保存青铜，剑身纹样另有工艺线索。",
+    "category": "文物原貌",
+    "editorial": {
+      "shortTitle": "勾践剑的两道谜",
+      "eyebrow": "看山的知识小刊 · 36",
+      "cover": "/illustrations/36/cover.webp",
+      "coverAlt": "勾践剑的两道谜 · 看山情境插画",
+      "issue": "36",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "越王勾践剑两千年不锈，是因为古人会\"镀铬\"吗？"
+    },
+    "options": [
+      "剑身是不锈钢",
+      "墓葬环境与漆木剑鞘",
+      "现代电镀"
+    ],
+    "question": "哪些线索有助解释宝剑为何保存良好？",
+    "answer": 1,
+    "stages": [
+      {
+        "title": "从墓里找到线索",
+        "text": "这把青铜剑出自湖北一座战国楚墓，出土时仍套在漆木剑鞘里。同墓其他青铜剑也有保存良好的例子。",
+        "image": "/illustrations/36/story-1.webp",
+        "alt": "从墓里找到线索"
+      },
+      {
+        "title": "环境和剑鞘帮了忙",
+        "text": "密封与饱水墓葬可能限制氧气接触，剑鞘也能保护剑身。检出少量元素只是线索，还要看其分布和表面结构，才能判断是否经过人工处理。",
+        "image": "/illustrations/36/story-2.webp",
+        "alt": "环境和剑鞘帮了忙"
+      },
+      {
+        "title": "菱形纹是另一道谜",
+        "text": "研究者可通过比较纹样和周围金属的成分，探索装饰方法。研究纹样怎么做成，与研究剑为什么保存完好，是两个问题。",
+        "image": "/illustrations/36/story-3.webp",
+        "alt": "菱形纹是另一道谜"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "越王勾践剑千年不锈，是外星科技还是古代黑科技？— yfwu（88 赞）",
+        "url": "https://www.zhihu.com/question/14429961824/answer/2029008259026043323"
+      },
+      {
+        "citation": "越王勾践剑凭什么能千年不锈？— 何其深（120 赞）",
+        "url": "https://www.zhihu.com/question/2042767210633024125/answer/2043663998869034267"
+      }
+    ],
+    "english": {
+      "title": "How did the Sword of Goujian survive for two millennia?",
+      "shortTitle": "Two Mysteries of Goujian's Sword",
+      "hook": "How did the Sword of Goujian survive for two millennia?",
+      "summary": "The burial environment and scabbard helped preserve the bronze. The blade's pattern offers separate clues about craftsmanship.",
+      "stages": [
+        {
+          "title": "Clues from the Tomb",
+          "text": "The bronze sword came from a Warring States-period Chu tomb in Hubei and was still in its lacquered wooden scabbard. Other swords from the tomb also survived in good condition."
+        },
+        {
+          "title": "Protection from the Tomb and Scabbard",
+          "text": "A sealed, waterlogged tomb may have limited oxygen exposure, and the scabbard protected the blade. Trace elements alone do not establish a deliberate treatment; their distribution and surface structure also matter."
+        },
+        {
+          "title": "The Diamond Pattern Is a Separate Clue",
+          "text": "Researchers compare the pattern with the surrounding metal to study how it was made. The decoration and the sword's preservation are two separate questions."
+        }
+      ],
+      "category": "Objects in Their Original Context",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "What helps explain the sword's preservation?",
+          "options": {
+            "low": "Stainless steel",
+            "optimal": "The burial conditions and lacquered scabbard",
+            "high": "Modern electroplating"
+          },
+          "resultBody": "The burial environment and scabbard helped preserve the bronze. The blade's pattern offers separate clues about craftsmanship."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 207,
+    "grade": "verified",
+    "title": "三星堆那些青铜人头像，出土时脸上是什么样的？",
+    "summary": "金面罩和颜料痕迹帮助复原不同头像的外观。",
+    "category": "文物原貌",
+    "editorial": {
+      "shortTitle": "三星堆的青铜面孔",
+      "eyebrow": "看山的知识小刊 · 37",
+      "cover": "/illustrations/37/cover.webp",
+      "coverAlt": "三星堆的青铜面孔 · 看山情境插画",
+      "issue": "37",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "三星堆那些青铜人头像，出土时脸上是什么样的？"
+    },
+    "options": [
+      "它本身残留的金或颜料",
+      "今天展柜的光色",
+      "别的器物上任意一种颜色"
+    ],
+    "question": "什么最能支持某件头像的颜色复原？",
+    "answer": 0,
+    "stages": [
+      {
+        "title": "展柜里的青绿",
+        "text": "青铜埋藏后表面会发生变化，展柜里看到的青绿色常来自腐蚀层。要辨认原貌，还需要看实物残留。",
+        "image": "/illustrations/37/story-1.webp",
+        "alt": "展柜里的青绿"
+      },
+      {
+        "title": "有些脸上留有金和颜料",
+        "text": "三星堆有青铜头像保存了金面罩，也有头像报告眼部彩绘痕迹。这些证据分别属于具体的出土器物。",
+        "image": "/illustrations/37/story-2.webp",
+        "alt": "有些脸上留有金和颜料"
+      },
+      {
+        "title": "复原依赖证据",
+        "text": "残留物能支持部分色彩复原。贴金和彩绘的具体用途，仍需结合出土环境和其他器物来讨论。",
+        "image": "/illustrations/37/story-3.webp",
+        "alt": "复原依赖证据"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "三星堆遗址再次惊艳世界，神秘金面具出土 — 文保在身边",
+        "url": "https://zhuanlan.zhihu.com/p/360226153"
+      },
+      {
+        "citation": "三星堆文物亮相安徽博物院，都有哪些文物？— 思迪SssD",
+        "url": "https://www.zhihu.com/question/597338455/answer/2998190574"
+      }
+    ],
+    "english": {
+      "title": "What did the bronze heads of Sanxingdui originally look like?",
+      "shortTitle": "The Faces of Sanxingdui",
+      "hook": "What did the bronze heads of Sanxingdui originally look like?",
+      "summary": "Gold face coverings and pigment traces can help reconstruct the appearance of different heads.",
+      "stages": [
+        {
+          "title": "The Green Seen Today",
+          "text": "Bronze surfaces change during burial. The green seen today often comes from corrosion, so surviving materials offer better clues to the original appearance."
+        },
+        {
+          "title": "Gold and Pigment Survive",
+          "text": "Some bronze heads retain gold face coverings, while painted eyes have been reported on others. Each trace belongs to a particular excavated object."
+        },
+        {
+          "title": "Reconstruct Only What the Evidence Supports",
+          "text": "Surviving traces support parts of a color reconstruction. What the gold and paint meant requires archaeological context and other evidence."
+        }
+      ],
+      "category": "Objects in Their Original Context",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "What best supports the reconstruction of a particular head?",
+          "options": {
+            "low": "Its own surviving gold or pigment",
+            "optimal": "The color of today's display lights",
+            "high": "Any color found on another object"
+          },
+          "resultBody": "Gold face coverings and pigment traces can help reconstruct the appearance of different heads."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 208,
+    "grade": "speculative",
+    "title": "西汉一只漆杯，当时大概值多少？",
+    "summary": "工序繁多让精品漆器昂贵，粮价只能提供有条件的比较。",
+    "category": "文物原貌",
+    "editorial": {
+      "shortTitle": "一只西汉漆耳杯",
+      "eyebrow": "看山的知识小刊 · 38",
+      "cover": "/illustrations/38/cover.webp",
+      "coverAlt": "一只西汉漆耳杯 · 看山情境插画",
+      "issue": "38",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "西汉一只漆杯，当时大概值多少？"
+    },
+    "options": [
+      "所有漆杯的统一售价",
+      "精确的现代工资",
+      "有条件的购买力参照"
+    ],
+    "question": "用粮价折算漆杯，结果说明什么？",
+    "answer": 2,
+    "stages": [
+      {
+        "title": "从胎体到纹样",
+        "text": "高档漆器需要制胎、反复上漆和装饰。部分器物的工匠铭文也留下了制造分工的线索。",
+        "image": "/illustrations/38/story-1.webp",
+        "alt": "从胎体到纹样"
+      },
+      {
+        "title": "拿粮食当尺子",
+        "text": "假如一只杯子值一千钱，一石粮值一百钱，这只杯子就约抵十石粮。两项价格都是折算的前提。",
+        "image": "/illustrations/38/story-2.webp",
+        "alt": "拿粮食当尺子"
+      },
+      {
+        "title": "账会随时间地点改变",
+        "text": "工艺等级、地域、年代和粮价都会改变结果。推断某一件杯子的价格，要找尽可能接近当时当地的记录。",
+        "image": "/illustrations/38/story-3.webp",
+        "alt": "账会随时间地点改变"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "一杯万民血——从马王堆云纹漆杯看西汉统治阶级的奢靡 — 金锦",
+        "url": "https://zhuanlan.zhihu.com/p/2045904594769798691"
+      },
+      {
+        "citation": "我国古代的漆器是如何发展的？— 珠宝设计师Echo",
+        "url": "https://www.zhihu.com/question/2071225320427074976/answer/2090894383038125629"
+      }
+    ],
+    "english": {
+      "title": "What might a fine Western Han lacquer cup have cost?",
+      "shortTitle": "The Price of a Han Lacquer Cup",
+      "hook": "What might a fine Western Han lacquer cup have cost?",
+      "summary": "Fine lacquerware took many steps to make. Grain prices provide only a conditional comparison.",
+      "stages": [
+        {
+          "title": "From Core to Pattern",
+          "text": "Fine lacquerware required a crafted core, repeated coats, and decoration. Inscriptions on some pieces also record the division of labor."
+        },
+        {
+          "title": "Using Grain as a Yardstick",
+          "text": "If a cup cost a thousand cash and grain cost a hundred cash per shi, the cup would be worth about ten shi of grain. Both prices are assumptions in the comparison."
+        },
+        {
+          "title": "Prices Vary by Time and Place",
+          "text": "Quality, region, date, and grain prices can all change the result. Estimating the price of a particular cup calls for records close to its time and place."
+        }
+      ],
+      "category": "Objects in Their Original Context",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "What does comparing a lacquer cup with grain prices give us?",
+          "options": {
+            "low": "A single price for all lacquer cups",
+            "optimal": "An exact modern wage",
+            "high": "A purchasing-power benchmark with assumptions"
+          },
+          "resultBody": "Fine lacquerware took many steps to make. Grain prices provide only a conditional comparison."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 209,
+    "grade": "verified",
+    "title": "唐三彩是用来做什么的？",
+    "summary": "许多唐三彩俑是随葬明器，具体用途要结合出土环境。",
+    "category": "文物原貌",
+    "editorial": {
+      "shortTitle": "唐三彩马的去处",
+      "eyebrow": "看山的知识小刊 · 39",
+      "cover": "/illustrations/39/cover.webp",
+      "coverAlt": "唐三彩马的去处 · 看山情境插画",
+      "issue": "39",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "唐三彩是用来做什么的？"
+    },
+    "options": [
+      "某个釉色特别亮",
+      "出土位置和同出的器物",
+      "恰好有三种颜色"
+    ],
+    "question": "判断三彩马用途，什么证据更直接？",
+    "answer": 1,
+    "stages": [
+      {
+        "title": "釉色在表面交融",
+        "text": "唐三彩属于低温铅釉陶器。不同着色成分与釉在烧制中的流动，让浓淡相间的颜色交融在一起。",
+        "image": "/illustrations/39/story-1.webp",
+        "alt": "釉色在表面交融"
+      },
+      {
+        "title": "墓里成组出现的陶俑",
+        "text": "三彩马、骆驼和人物俑常在唐代墓葬中与其他器物一同出土。摆放位置与组合是用途线索。",
+        "image": "/illustrations/39/story-2.webp",
+        "alt": "墓里成组出现的陶俑"
+      },
+      {
+        "title": "带着现场信息判断",
+        "text": "三彩有多种器形和釉色。理解某一件器物需要一起看形态、磨损、出土位置和同出器。",
+        "image": "/illustrations/39/story-3.webp",
+        "alt": "带着现场信息判断"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "考古如何判断挖出来的器物是「真用过」还是「陪葬物」？— 执戟郎（89 赞）",
+        "url": "https://www.zhihu.com/question/2024911720095768786/answer/2026082368411150154"
+      },
+      {
+        "citation": "一口奶茶，穿越千年的盛唐华彩 — 妞咕月亮湾",
+        "url": "https://zhuanlan.zhihu.com/p/1987867361311737258"
+      }
+    ],
+    "english": {
+      "title": "What were Tang sancai ceramic figures used for?",
+      "shortTitle": "What Sancai Horses Were For",
+      "hook": "What were Tang sancai ceramic figures used for?",
+      "summary": "Many Tang sancai figures were grave goods. The find context helps explain how a specific one was used.",
+      "stages": [
+        {
+          "title": "Blended Glaze Colors",
+          "text": "Tang sancai is low-fired, lead-glazed earthenware. Different coloring ingredients and the movement of glaze during firing create blended patches of color."
+        },
+        {
+          "title": "Figures Found in Groups",
+          "text": "Sancai horses, camels, and human figures often appear with other objects in Tang tombs. Their placement and associations help explain their use."
+        },
+        {
+          "title": "Read the Find Context",
+          "text": "Sancai comes in many forms and colors. Understanding a particular piece means looking at its shape, wear, placement, and associated objects together."
+        }
+      ],
+      "category": "Objects in Their Original Context",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "What is the most direct clue to how a sancai horse was used?",
+          "options": {
+            "low": "One glaze is particularly bright",
+            "optimal": "Its placement and associated objects",
+            "high": "It has exactly three colors"
+          },
+          "resultBody": "Many Tang sancai figures were grave goods. The find context helps explain how a specific one was used."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 210,
+    "grade": "verified",
+    "title": "唐长安、汉长安的城墙，是我们今天看到的青砖大城吗？",
+    "summary": "汉唐长安城墙主体是夯土，后世包砖城墙不能直接照搬。",
+    "category": "文物原貌",
+    "editorial": {
+      "shortTitle": "长安的夯土城墙",
+      "eyebrow": "看山的知识小刊 · 40",
+      "cover": "/illustrations/40/cover.webp",
+      "coverAlt": "长安的夯土城墙 · 看山情境插画",
+      "issue": "40",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "唐长安、汉长安的城墙，是我们今天看到的青砖大城吗？"
+    },
+    "options": [
+      "夯土",
+      "通体青砖",
+      "混凝土"
+    ],
+    "question": "汉唐长安城墙主体是什么？",
+    "answer": 0,
+    "stages": [
+      {
+        "title": "熟悉的青砖印象",
+        "text": "今天一提古城墙，很多人先想到青砖。要知道汉唐长安的样貌，需要找到并辨认对应年代的遗存。",
+        "image": "/illustrations/40/story-1.webp",
+        "alt": "熟悉的青砖印象"
+      },
+      {
+        "title": "一层层捣实的土",
+        "text": "汉唐长安的城墙主体是夯土。工匠在模板之间逐层填土、夯实，剖面可能留下清楚的层理。",
+        "image": "/illustrations/40/story-2.webp",
+        "alt": "一层层捣实的土"
+      },
+      {
+        "title": "后世修造也留痕",
+        "text": "后来的城墙常在土墙外包砖。看材料、墙体层位和断代记录，可以区分眼前看到的是哪次修造。",
+        "image": "/illustrations/40/story-3.webp",
+        "alt": "后世修造也留痕"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "为什么中国古代只发展出了夯土、包砖城墙？— 咖啡因（169 赞）",
+        "url": "https://www.zhihu.com/question/63352950/answer/2881326953"
+      },
+      {
+        "citation": "中国古代建筑中的墙文化 — 古建家园（6 赞）",
+        "url": "https://zhuanlan.zhihu.com/p/106196995"
+      }
+    ],
+    "english": {
+      "title": "Were the walls of Han and Tang Chang'an made from dark brick?",
+      "shortTitle": "The Rammed-Earth Walls of Chang'an",
+      "hook": "Were the walls of Han and Tang Chang'an made from dark brick?",
+      "summary": "Han and Tang Chang'an chiefly used rammed-earth walls. Later brick-faced walls look quite different.",
+      "stages": [
+        {
+          "title": "The Familiar Brick Wall",
+          "text": "Dark brick comes to mind when many people picture an old Chinese city wall. To reconstruct Han and Tang Chang'an, archaeologists identify remains from the relevant periods."
+        },
+        {
+          "title": "Earth Packed in Layers",
+          "text": "The walls of Han and Tang Chang'an were primarily rammed earth. Builders compacted successive layers between forms, sometimes leaving visible strata."
+        },
+        {
+          "title": "Later Work Leaves a Record",
+          "text": "Later walls were often faced with brick over an earth core. Materials, layers, and dating records distinguish different phases of construction."
+        }
+      ],
+      "category": "Objects in Their Original Context",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "What made up most of the walls of Han and Tang Chang'an?",
+          "options": {
+            "low": "Rammed earth",
+            "optimal": "Solid brick throughout",
+            "high": "Concrete"
+          },
+          "resultBody": "Han and Tang Chang'an chiefly used rammed-earth walls. Later brick-faced walls look quite different."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 211,
+    "grade": "consensus",
+    "title": "爱因斯坦小时候，数学真的只考 1 分吗？",
+    "summary": "读旧成绩单得先确认评分规则。现存档案显示，爱因斯坦擅长数学。",
+    "category": "错误常识",
+    "editorial": {
+      "shortTitle": "爱因斯坦的数学成绩",
+      "eyebrow": "看山的知识小刊 · 41",
+      "cover": "/illustrations/41/cover.webp",
+      "coverAlt": "爱因斯坦的数学成绩 · 看山情境插画",
+      "issue": "41",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "爱因斯坦小时候，数学真的只考 1 分吗？"
+    },
+    "options": [
+      "光看数字大小",
+      "换成现代百分比",
+      "学校当时的评分尺度"
+    ],
+    "question": "读旧成绩单，应先确认什么？",
+    "answer": 2,
+    "stages": [
+      {
+        "title": "见到数字 1",
+        "text": "只看数字，很容易套用熟悉的规则。有些评分体系里的 1 恰好是最高等级。",
+        "image": "/illustrations/41/story-1.webp",
+        "alt": "见到数字 1"
+      },
+      {
+        "title": "评分方向也会变",
+        "text": "爱因斯坦在瑞士阿劳的毕业成绩单以 6 为最高分。他在代数、几何等科目表现很好。",
+        "image": "/illustrations/41/story-2.webp",
+        "alt": "评分方向也会变"
+      },
+      {
+        "title": "档案胜过传闻",
+        "text": "学校、年份和评分表放在一起，才能判断成绩。现存记录并不支持他小时候数学很差的说法。",
+        "image": "/illustrations/41/story-3.webp",
+        "alt": "档案胜过传闻"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "有没有什么颠覆认知的历史冷知识？— 梧桐树下的约定",
+        "url": "https://www.zhihu.com/question/14221335567/answer/2111684032006198437"
+      },
+      {
+        "citation": "在西方有哪些曾被人误当成历史事实的传说？— 杨沐梓（110 赞）",
+        "url": "https://www.zhihu.com/question/1926605976020165162/answer/2101360219037213394"
+      },
+      {
+        "citation": "Albert Einstein | Aarau",
+        "url": "https://einstein-website.de/en/aarau/"
+      }
+    ],
+    "english": {
+      "title": "Was Einstein bad at math as a child?",
+      "shortTitle": "Einstein's Math Grades",
+      "hook": "Was Einstein bad at math as a child?",
+      "summary": "Check the grading scale before reading an old report card. The surviving record shows Einstein was strong in mathematics.",
+      "stages": [
+        {
+          "title": "What Does a 1 Mean?",
+          "text": "A familiar grading scale can lead you astray. In some systems, 1 is the highest mark."
+        },
+        {
+          "title": "Scales Can Run in Opposite Directions",
+          "text": "Einstein's graduation report from Aarau, Switzerland, used a scale topped by 6. He received strong grades in subjects including algebra and geometry."
+        },
+        {
+          "title": "Check the Record",
+          "text": "The school, date, and grading scale give the numbers meaning. The available records do not support the story that he was poor at mathematics."
+        }
+      ],
+      "category": "Common Misconceptions",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "What should you check first on an old report card?",
+          "options": {
+            "low": "The size of the number alone",
+            "optimal": "A conversion to a modern percentage",
+            "high": "The school's grading scale at the time"
+          },
+          "resultBody": "Check the grading scale before reading an old report card. The surviving record shows Einstein was strong in mathematics."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 212,
+    "grade": "consensus",
+    "title": "瓦特看着水壶盖被顶起，就发明了蒸汽机？",
+    "summary": "分离式冷凝器减少了气缸反复冷却和升温的热损失。",
+    "category": "错误常识",
+    "editorial": {
+      "shortTitle": "瓦特改进了什么",
+      "eyebrow": "看山的知识小刊 · 42",
+      "cover": "/illustrations/42/cover.webp",
+      "coverAlt": "瓦特改进了什么 · 看山情境插画",
+      "issue": "42",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "瓦特看着水壶盖被顶起，就发明了蒸汽机？"
+    },
+    "options": [
+      "用水壶替换锅炉",
+      "让蒸汽在独立容器冷凝",
+      "造出第一台蒸汽机"
+    ],
+    "question": "瓦特的关键改良是什么？",
+    "answer": 1,
+    "stages": [
+      {
+        "title": "矿井机器已经在运转",
+        "text": "瓦特着手研究时，纽科门蒸汽机已经用于矿井抽水。早期机器每个循环都要冷却和再加热气缸。",
+        "image": "/illustrations/42/story-1.webp",
+        "alt": "矿井机器已经在运转"
+      },
+      {
+        "title": "把冷凝移到别处",
+        "text": "瓦特让蒸汽在独立的容器中冷凝，工作气缸就能保持较热，下一循环不必从那么低的温度重新加热。",
+        "image": "/illustrations/42/story-2.webp",
+        "alt": "把冷凝移到别处"
+      },
+      {
+        "title": "回到零件与专利",
+        "text": "水壶故事容易传播。纽科门的机器、瓦特的实验和专利能更准确地说明改良发生在哪里。",
+        "image": "/illustrations/42/story-3.webp",
+        "alt": "回到零件与专利"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "18 世纪的欧洲，瓦特怎么就能通过观察烧开水发明出蒸汽机呢？— 家电百晓生（461 赞）",
+        "url": "https://www.zhihu.com/question/1949390558100422849/answer/2047611180055803227"
+      },
+      {
+        "citation": "1782 年英国人瓦特发明蒸汽机是一种怎样的机器？— 史晓雷（45 赞）",
+        "url": "https://www.zhihu.com/question/396081965/answer/1955789553425163405"
+      }
+    ],
+    "english": {
+      "title": "Did a kettle inspire Watt to invent the steam engine?",
+      "shortTitle": "What Watt Changed",
+      "hook": "Did a kettle inspire Watt to invent the steam engine?",
+      "summary": "A separate condenser reduced the heat wasted in repeatedly cooling and reheating the cylinder.",
+      "stages": [
+        {
+          "title": "Engines Were Already Pumping Mines",
+          "text": "By the time Watt began his work, Newcomen engines were already pumping mines. Their cylinders cooled and reheated on each cycle."
+        },
+        {
+          "title": "A Separate Place to Condense Steam",
+          "text": "Watt moved condensation into a separate vessel. The working cylinder could stay hotter and did not have to be reheated from such a low temperature."
+        },
+        {
+          "title": "Read the Machinery and Patents",
+          "text": "The kettle story is memorable. Newcomen's machine, Watt's experiments, and patents show more precisely what he improved."
+        }
+      ],
+      "category": "Common Misconceptions",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "What was Watt's key improvement?",
+          "options": {
+            "low": "Replacing the boiler with a kettle",
+            "optimal": "Condensing steam in a separate vessel",
+            "high": "Building the very first steam engine"
+          },
+          "resultBody": "A separate condenser reduced the heat wasted in repeatedly cooling and reheating the cylinder."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 213,
+    "grade": "verified",
+    "title": "\"瞎得像蝙蝠\"——蝙蝠真的看不见吗？",
+    "summary": "许多蝙蝠同时利用视觉和回声定位，各有擅长的任务。",
+    "category": "错误常识",
+    "editorial": {
+      "shortTitle": "蝙蝠也能看见",
+      "eyebrow": "看山的知识小刊 · 43",
+      "cover": "/illustrations/43/cover.webp",
+      "coverAlt": "蝙蝠也能看见 · 看山情境插画",
+      "issue": "43",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "\"瞎得像蝙蝠\"——蝙蝠真的看不见吗？"
+    },
+    "options": [
+      "可以，提供不同线索",
+      "会回声定位就一定看不见",
+      "所有蝙蝠都完全靠视觉"
+    ],
+    "question": "回声定位与视觉能同时使用吗？",
+    "answer": 0,
+    "stages": [
+      {
+        "title": "声音能在黑暗中探路",
+        "text": "许多蝙蝠发出叫声，通过返回的回声判断猎物或障碍物的方向与距离。",
+        "image": "/illustrations/43/story-1.webp",
+        "alt": "声音能在黑暗中探路"
+      },
+      {
+        "title": "眼睛提供另一些线索",
+        "text": "蝙蝠的眼睛能够工作，光线和远处地标可以帮助导航。视觉和回声定位也能相互补充。",
+        "image": "/illustrations/43/story-2.webp",
+        "alt": "眼睛提供另一些线索"
+      },
+      {
+        "title": "不同种也有不同办法",
+        "text": "一些果蝠特别依赖视觉和嗅觉寻找水果。某一种蝙蝠的习惯不能代表整个类群。",
+        "image": "/illustrations/43/story-3.webp",
+        "alt": "不同种也有不同办法"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "有哪些小时候的科学常识现在被证实是伪知识？— 芝了",
+        "url": "https://www.zhihu.com/question/6364037251/answer/2083110678383026914"
+      },
+      {
+        "citation": "那些我们从小深信不疑的生物学常识，有哪些其实是错误的？— 离觞",
+        "url": "https://www.zhihu.com/question/2021899527754380721/answer/2070478675531788910"
+      }
+    ],
+    "english": {
+      "title": "Are bats really blind?",
+      "shortTitle": "Bats Can See",
+      "hook": "Are bats really blind?",
+      "summary": "Many bats use both vision and echolocation, with different senses suited to different tasks.",
+      "stages": [
+        {
+          "title": "Sound Maps the Dark",
+          "text": "Many bats use echoes from their calls to estimate the distance and direction of prey or obstacles."
+        },
+        {
+          "title": "Eyes Reveal Other Clues",
+          "text": "Bats have functional eyes. Light and distant landmarks help them navigate, and vision can complement echolocation."
+        },
+        {
+          "title": "Different Species, Different Strategies",
+          "text": "Some fruit bats rely heavily on sight and smell to find fruit. The habits of one species do not represent all bats."
+        }
+      ],
+      "category": "Common Misconceptions",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "Can bats use echolocation and vision together?",
+          "options": {
+            "low": "Yes, they provide different clues",
+            "optimal": "A bat that echolocates must be blind",
+            "high": "All bats rely entirely on sight"
+          },
+          "resultBody": "Many bats use both vision and echolocation, with different senses suited to different tasks."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 214,
+    "grade": "consensus",
+    "title": "真正溺水的人，是什么样子？",
+    "summary": "看见有人无法浮稳、无法回应或突然沉下，立刻呼叫救生员或当地紧急救援。",
+    "category": "错误常识",
+    "editorial": {
+      "shortTitle": "溺水可能很安静",
+      "eyebrow": "看山的知识小刊 · 44",
+      "cover": "/illustrations/44/cover.webp",
+      "coverAlt": "溺水可能很安静 · 看山情境插画",
+      "issue": "44",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "真正溺水的人，是什么样子？"
+    },
+    "options": [
+      "一定要等到挥手",
+      "水花小就没有危险",
+      "可能，应重视异常并求助"
+    ],
+    "question": "水里的人没喊也可能遇险吗？",
+    "answer": 2,
+    "stages": [
+      {
+        "title": "留意水面上的异常",
+        "text": "有人反复浮沉、口鼻难以露出，或身体直立却几乎无法前进时，可能正在遇险。",
+        "image": "/illustrations/44/story-1.webp",
+        "alt": "留意水面上的异常"
+      },
+      {
+        "title": "喊叫未必来得及",
+        "text": "有人会拍水或喊叫，也有人没有机会发声。发现异常时就应引起注意。",
+        "image": "/illustrations/44/story-2.webp",
+        "alt": "喊叫未必来得及"
+      },
+      {
+        "title": "第一时间求助",
+        "text": "通知救生员或拨打当地紧急电话，并指出确切位置。可以从安全位置伸出救生杆或抛浮具，避免自己陷入险境。",
+        "image": "/illustrations/44/story-3.webp",
+        "alt": "第一时间求助"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "11 岁男孩在游泳馆学习游泳时不幸溺亡 — free（787 赞）",
+        "url": "https://www.zhihu.com/question/1934211280949998039/answer/1939372071030334268"
+      },
+      {
+        "citation": "溺水者有可能出现直立且表现平静的情况吗？— 梦觉（197 赞）",
+        "url": "https://www.zhihu.com/question/24165634/answer/27295277"
+      },
+      {
+        "citation": "American Red Cross | Water Safety",
+        "url": "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/water-safety.html"
+      }
+    ],
+    "english": {
+      "title": "What might drowning look like in real life?",
+      "shortTitle": "Drowning Can Be Quiet",
+      "hook": "What might drowning look like in real life?",
+      "summary": "If someone cannot stay afloat, fails to respond, or suddenly goes under, alert a lifeguard or call local emergency services right away.",
+      "stages": [
+        {
+          "title": "Notice Trouble at the Surface",
+          "text": "Repeated bobbing, difficulty keeping the mouth and nose above water, or an upright person making little progress can indicate trouble."
+        },
+        {
+          "title": "Someone May Be Unable to Shout",
+          "text": "Some people splash or call out; others are unable to make a sound. Treat signs of distress seriously as soon as you notice them."
+        },
+        {
+          "title": "Call for Help Right Away",
+          "text": "Alert a lifeguard or call local emergency services and point out the exact location. From a safe position, use a reaching aid or throw flotation without putting yourself in danger."
+        }
+      ],
+      "category": "Common Misconceptions",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "Can someone be in trouble in water without shouting?",
+          "options": {
+            "low": "Always wait for a wave",
+            "optimal": "Small splashes mean there is no danger",
+            "high": "Yes, take unusual behavior seriously and get help"
+          },
+          "resultBody": "If someone cannot stay afloat, fails to respond, or suddenly goes under, alert a lifeguard or call local emergency services right away."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 215,
+    "grade": "verified",
+    "title": "北极熊的毛是白色的吗？",
+    "summary": "无色毛发成束散射可见光，覆盖深色皮肤也能显白。",
+    "category": "错误常识",
+    "editorial": {
+      "shortTitle": "北极熊为什么显白",
+      "eyebrow": "看山的知识小刊 · 45",
+      "cover": "/illustrations/45/cover.webp",
+      "coverAlt": "北极熊为什么显白 · 看山情境插画",
+      "issue": "45",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "北极熊的毛是白色的吗？"
+    },
+    "options": [
+      "皮肤是白色的",
+      "成束毛发散射光",
+      "单根毛富含白色色素"
+    ],
+    "question": "北极熊整片毛皮为什么显白？",
+    "answer": 1,
+    "stages": [
+      {
+        "title": "成片毛发看着白",
+        "text": "雪地里的北极熊常显白色或奶油色，观感随光线和毛发状态变化。",
+        "image": "/illustrations/45/story-1.webp",
+        "alt": "成片毛发看着白"
+      },
+      {
+        "title": "微观下看一根",
+        "text": "单根护毛没有白色色素，中央有空隙。成束的毛发和空气界面散射可见光，整层毛皮因此发白。",
+        "image": "/illustrations/45/story-2.webp",
+        "alt": "微观下看一根"
+      },
+      {
+        "title": "毛下面是深色皮肤",
+        "text": "皮肤和毛发是不同的两层。毛发像光纤那样导光给皮肤供暖的旧解释，缺少足够证据。",
+        "image": "/illustrations/45/story-3.webp",
+        "alt": "毛下面是深色皮肤"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "有哪些难以想象的冷知识？— 忍冬",
+        "url": "https://www.zhihu.com/question/364148034/answer/2098228237562398174"
+      },
+      {
+        "citation": "动物有哪些冷知识？— Rara（384 赞）",
+        "url": "https://www.zhihu.com/question/315085919/answer/2226076902"
+      }
+    ],
+    "english": {
+      "title": "Is polar bear fur really white?",
+      "shortTitle": "Why Polar Bears Look White",
+      "hook": "Is polar bear fur really white?",
+      "summary": "Bundles of unpigmented hairs scatter visible light and can look white over dark skin.",
+      "stages": [
+        {
+          "title": "A White-Looking Coat",
+          "text": "A polar bear often looks white or creamy in the snow. Its appearance varies with lighting and the condition of its coat."
+        },
+        {
+          "title": "Look at One Hair",
+          "text": "A single guard hair lacks white pigment and has a hollow core. Many hair-air boundaries scatter visible light, giving the coat its pale appearance."
+        },
+        {
+          "title": "Dark Skin Under the Coat",
+          "text": "The skin and fur are different layers. There is insufficient evidence for the old claim that hairs act like optical fibers to warm the skin."
+        }
+      ],
+      "category": "Common Misconceptions",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "Why does a polar bear's coat look white?",
+          "options": {
+            "low": "The skin is white",
+            "optimal": "The coat scatters light",
+            "high": "Each hair is rich in white pigment"
+          },
+          "resultBody": "Bundles of unpigmented hairs scatter visible light and can look white over dark skin."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 216,
+    "grade": "consensus",
+    "title": "古代的\"一斤\"，和今天的 500 克一样吗？",
+    "summary": "秦汉、隋唐和明清的斤重各有差异，今天一市斤才是五百克。",
+    "category": "古代生活",
+    "editorial": {
+      "shortTitle": "古代一斤有多重",
+      "eyebrow": "看山的知识小刊 · 46",
+      "cover": "/illustrations/46/cover.webp",
+      "coverAlt": "古代一斤有多重 · 看山情境插画",
+      "issue": "46",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "古代的\"一斤\"，和今天的 500 克一样吗？"
+    },
+    "options": [
+      "确认时代、地区和衡制",
+      "一律乘五百克",
+      "取不同朝代的平均数"
+    ],
+    "question": "换算古书里的斤，第一步是什么？",
+    "answer": 0,
+    "stages": [
+      {
+        "title": "同一袋米上秤",
+        "text": "市场里一市斤是五百克。同一袋米放到其他时代的秤上，读数可能变化。",
+        "image": "/illustrations/46/story-1.webp",
+        "alt": "同一袋米上秤"
+      },
+      {
+        "title": "出土衡器怎么说",
+        "text": "秦汉一斤常约二百五十克。隋唐见到六百克以上的标准，明清常见标准约六百克，仍有地域和用途差异。",
+        "image": "/illustrations/46/story-2.webp",
+        "alt": "出土衡器怎么说"
+      },
+      {
+        "title": "先找到年代和衡制",
+        "text": "古书里的斤要结合文书年代、地区和衡制再换算。单位名称沿用，并不意味着重量也沿用。",
+        "image": "/illustrations/46/story-3.webp",
+        "alt": "先找到年代和衡制"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "我国的\"斤\"用了上千年，为何和国际接轨后恰好是 500 克？— 仙剑尊者（23 赞）",
+        "url": "https://www.zhihu.com/question/666172030/answer/1943444706768959139"
+      },
+      {
+        "citation": "中国的\"斤\"用了 3000 年，为什么恰好等于 500 克？— 落纸生花（139 赞）",
+        "url": "https://zhuanlan.zhihu.com/p/2063264724503078651"
+      }
+    ],
+    "english": {
+      "title": "Did a historical jin weigh 500 grams?",
+      "shortTitle": "How Heavy Was a Historical Jin?",
+      "hook": "Did a historical jin weigh 500 grams?",
+      "summary": "The weight of a jin varied across dynasties. A modern mainland Chinese market jin is 500 grams.",
+      "stages": [
+        {
+          "title": "The Same Bag of Rice",
+          "text": "A modern market jin is 500 grams. The same bag of rice could give different readings on scales from other historical periods."
+        },
+        {
+          "title": "What Surviving Weights Tell Us",
+          "text": "A Qin or Han jin was often around 250 grams. Some Sui and Tang standards exceeded 600 grams, and many Ming and Qing standards were around 600 grams, with regional and functional variation."
+        },
+        {
+          "title": "Date the Unit Before Converting",
+          "text": "Convert a jin in an old text only after establishing its date, region, and weighing system. A familiar name can survive a change in weight."
+        }
+      ],
+      "category": "Life in the Past",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "What's the first step in converting a historical jin?",
+          "options": {
+            "low": "Identify the period, region, and weighing system",
+            "optimal": "Always multiply by 500 grams",
+            "high": "Use an average across dynasties"
+          },
+          "resultBody": "The weight of a jin varied across dynasties. A modern mainland Chinese market jin is 500 grams."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 217,
+    "grade": "consensus",
+    "title": "明代乡试的录取率，大概是多少？",
+    "summary": "一项明代乡试样本的平均录取率约为 3.78%，各地各科会波动。",
+    "category": "古代生活",
+    "editorial": {
+      "shortTitle": "明代乡试有多难",
+      "eyebrow": "看山的知识小刊 · 47",
+      "cover": "/illustrations/47/cover.webp",
+      "coverAlt": "明代乡试有多难 · 看山情境插画",
+      "issue": "47",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "明代乡试的录取率，大概是多少？"
+    },
+    "options": [
+      "每省每科的固定录取率",
+      "全体人口的应考比例",
+      "特定历史样本的平均录取率"
+    ],
+    "question": "3.78% 代表什么？",
+    "answer": 2,
+    "stages": [
+      {
+        "title": "参加之前还有门槛",
+        "text": "考生要先满足资格和选拔要求。站在考场门口的人，已经过了一轮筛选。",
+        "image": "/illustrations/47/story-1.webp",
+        "alt": "参加之前还有门槛"
+      },
+      {
+        "title": "榜上名额很少",
+        "text": "一项汇集明代 24 科乡试的统计给出约 3.78% 的平均录取率，约相当于每百名应试者四人录取。",
+        "image": "/illustrations/47/story-2.webp",
+        "alt": "榜上名额很少"
+      },
+      {
+        "title": "平均数的边界",
+        "text": "省份、年代、应试人数和名额都会影响比率。一场乡试的具体情况仍要查这场的资料。",
+        "image": "/illustrations/47/story-3.webp",
+        "alt": "平均数的边界"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "明代的科举制度到底有多「卷」？— wenwU（106 赞）",
+        "url": "https://www.zhihu.com/question/1996915261261964178/answer/1997635107327070401"
+      },
+      {
+        "citation": "古代科举考试为什么这么难？— 十八掌（54 赞）",
+        "url": "https://www.zhihu.com/question/652933542/answer/1971167839026143898"
+      }
+    ],
+    "english": {
+      "title": "How many candidates passed the Ming provincial exams?",
+      "shortTitle": "How Selective Were Ming Provincial Exams?",
+      "hook": "How many candidates passed the Ming provincial exams?",
+      "summary": "One sample found an average pass rate of about 3.78 percent, with variation by region and sitting.",
+      "stages": [
+        {
+          "title": "Selection Begins Before the Exam",
+          "text": "Candidates had to meet eligibility and selection requirements. The people at the exam gate had already passed an earlier filter."
+        },
+        {
+          "title": "Few Names Made the List",
+          "text": "One study covering 24 Ming provincial exam sittings reported an average rate of around 3.78 percent, or roughly four successful candidates per hundred."
+        },
+        {
+          "title": "Read the Denominator",
+          "text": "Province, date, candidate numbers, and quotas all matter. Use the records of an individual sitting to find its actual rate."
+        }
+      ],
+      "category": "Life in the Past",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "What does 3.78 percent represent?",
+          "options": {
+            "low": "A fixed rate for every province and sitting",
+            "optimal": "The share of the population sitting the exam",
+            "high": "An average admission rate for a historical sample"
+          },
+          "resultBody": "One sample found an average pass rate of about 3.78 percent, with variation by region and sitting."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 218,
+    "grade": "consensus",
+    "title": "\"退避三舍\"，到底退了多远？",
+    "summary": "按传统注释，一舍为三十古里，三舍是九十古里。",
+    "category": "古代生活",
+    "editorial": {
+      "shortTitle": "退避三舍有多远",
+      "eyebrow": "看山的知识小刊 · 48",
+      "cover": "/illustrations/48/cover.webp",
+      "coverAlt": "退避三舍有多远 · 看山情境插画",
+      "issue": "48",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "\"退避三舍\"，到底退了多远？"
+    },
+    "options": [
+      "三步",
+      "九十古里",
+      "三公里"
+    ],
+    "question": "按传统注释，三舍是多远？",
+    "answer": 1,
+    "stages": [
+      {
+        "title": "回到行军现场",
+        "text": "晋军在城濮之战前退避三舍。这里的舍是可以用里程理解的行军间隔。",
+        "image": "/illustrations/48/story-1.webp",
+        "alt": "回到行军现场"
+      },
+      {
+        "title": "把三段路加起来",
+        "text": "传统注释把一舍算作三十里，三舍便是九十里。图里的营地和远处山头用来表现这段距离。",
+        "image": "/illustrations/48/story-2.webp",
+        "alt": "把三段路加起来"
+      },
+      {
+        "title": "保留古人的单位",
+        "text": "春秋时期的里与今天的里不同。精确换成公里需要额外说明采用哪套衡量。",
+        "image": "/illustrations/48/story-3.webp",
+        "alt": "保留古人的单位"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "古代行军的正常速度是多少？— 独孤月1990（124 赞）",
+        "url": "https://www.zhihu.com/question/22003651/answer/2725043416"
+      },
+      {
+        "citation": "戚继光《纪效新书》中的步兵行军速度估算 — 泰寶（116 赞）",
+        "url": "https://zhuanlan.zhihu.com/p/681397997"
+      }
+    ],
+    "english": {
+      "title": "How far did the Jin army go when it withdrew three she?",
+      "shortTitle": "How Far Is Three She?",
+      "hook": "How far did the Jin army go when it withdrew three she?",
+      "summary": "In the traditional reckoning, a she was 30 historical li, making three she equal to 90.",
+      "stages": [
+        {
+          "title": "Back to the March",
+          "text": "Before the Battle of Chengpu, the Jin army withdrew three she. A she here is a stage of marching that can be expressed as a distance."
+        },
+        {
+          "title": "Adding Three Stages",
+          "text": "Traditional commentary reckons one she as 30 li, adding up to 90 li for three. The camps and ridges evoke the scale of that distance."
+        },
+        {
+          "title": "Keep the Historical Unit",
+          "text": "The li of the Spring and Autumn period differed from the modern unit. A precise conversion to kilometers would need a stated historical standard."
+        }
+      ],
+      "category": "Life in the Past",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "In the traditional reckoning, how far were three she?",
+          "options": {
+            "low": "Three steps",
+            "optimal": "Ninety historical li",
+            "high": "Three kilometers"
+          },
+          "resultBody": "In the traditional reckoning, a she was 30 historical li, making three she equal to 90."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 219,
+    "grade": "speculative",
+    "title": "唐代夏天的冰，普通人买得到吗？",
+    "summary": "冬冰可以留到夏天。唐代有售卖线索，具体售价还需同时代证据。",
+    "category": "古代生活",
+    "editorial": {
+      "shortTitle": "唐代夏天买得到冰吗",
+      "eyebrow": "看山的知识小刊 · 49",
+      "cover": "/illustrations/49/cover.webp",
+      "coverAlt": "唐代夏天买得到冰吗 · 看山情境插画",
+      "issue": "49",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "唐代夏天的冰，普通人买得到吗？"
+    },
+    "options": [
+      "有售卖线索，售价要另查",
+      "人人都能天天买",
+      "夏天一定没有冰"
+    ],
+    "question": "有卖冰的记载，可以推出什么？",
+    "answer": 0,
+    "stages": [
+      {
+        "title": "把冬冰存下来",
+        "text": "古人冬季采冰，把冰存入冰窖以延缓融化。遗址和文献都留下了这种供给方式的线索。",
+        "image": "/illustrations/49/story-1.webp",
+        "alt": "把冬冰存下来"
+      },
+      {
+        "title": "冰出现在城市",
+        "text": "早期器物显示冰可用来冷却饮品。唐代城市生活的记载也出现冰和冷食的售卖线索。",
+        "image": "/illustrations/49/story-2.webp",
+        "alt": "冰出现在城市"
+      },
+      {
+        "title": "有市场，价格另算",
+        "text": "冰食有储存、运输和制作成本。一碗酥山值多少、普通人能否经常吃，要把同地同时的物价和收入摆在一起。",
+        "image": "/illustrations/49/story-3.webp",
+        "alt": "有市场，价格另算"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "有哪些你没有想到的历史冷知识呢？— 小鱼666（14 赞）",
+        "url": "https://www.zhihu.com/question/1938255379994777063/answer/2034346404366259076"
+      },
+      {
+        "citation": "古代没有冰箱，食物如何保存？— 枕雨听澜",
+        "url": "https://zhuanlan.zhihu.com/p/2023895063248291187"
+      },
+      {
+        "citation": "你知道哪些关于夏天的冷知识？— 城西小绿（115 赞）",
+        "url": "https://www.zhihu.com/question/1916168939970471771/answer/1921147180271507388"
+      }
+    ],
+    "english": {
+      "title": "Could ordinary people buy ice in a Tang summer?",
+      "shortTitle": "Ice in a Tang Summer",
+      "hook": "Could ordinary people buy ice in a Tang summer?",
+      "summary": "Winter ice could be stored into summer. There is evidence of Tang-era sales, but specific prices require more records.",
+      "stages": [
+        {
+          "title": "Store Winter Ice",
+          "text": "People harvested ice in winter and stored it in icehouses to slow melting. Archaeological sites and texts record this form of supply."
+        },
+        {
+          "title": "Ice Reaches the City",
+          "text": "Early vessels show that ice could chill drinks. Accounts of Tang city life also point to the sale of ice and chilled foods."
+        },
+        {
+          "title": "A Market Does Not Set the Price",
+          "text": "Chilled desserts involved storage, transport, and preparation costs. Figuring out what a bowl of sushan cost and who could afford it requires local price and income records."
+        }
+      ],
+      "category": "Life in the Past",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "What does a record of ice sales establish?",
+          "options": {
+            "low": "There is evidence of sales; prices require separate evidence",
+            "optimal": "Everyone could buy it every day",
+            "high": "There was no ice in summer"
+          },
+          "resultBody": "Winter ice could be stored into summer. There is evidence of Tang-era sales, but specific prices require more records."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 220,
+    "grade": "speculative",
+    "title": "白居易\"月俸百千\"，能直接折成今天的月薪吗？",
+    "summary": "比较古今薪资，要对齐年代、职位、俸禄构成和参照物价。",
+    "category": "古代生活",
+    "editorial": {
+      "shortTitle": "白居易的俸禄账",
+      "eyebrow": "看山的知识小刊 · 50",
+      "cover": "/illustrations/50/cover.webp",
+      "coverAlt": "白居易的俸禄账 · 看山情境插画",
+      "issue": "50",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "白居易\"月俸百千\"，能直接折成今天的月薪吗？"
+    },
+    "options": [
+      "所有朝代最低的米价",
+      "今天的货币汇率",
+      "尽可能同地同时的米价"
+    ],
+    "question": "比古人的买米能力，哪种取价更合适？",
+    "answer": 2,
+    "stages": [
+      {
+        "title": "俸禄不只一笔钱",
+        "text": "唐代官员的待遇可能包含禄米、职田收入和现金。只看一项钱数，会遗漏其他组成。",
+        "image": "/illustrations/50/story-1.webp",
+        "alt": "俸禄不只一笔钱"
+      },
+      {
+        "title": "职位换了，数目也会变",
+        "text": "白居易在不同职位记录过不同数额。晚年的月俸百千，不能当成他初入仕时每个月所领。",
+        "image": "/illustrations/50/story-2.webp",
+        "alt": "职位换了，数目也会变"
+      },
+      {
+        "title": "要找同地同时的价格",
+        "text": "用米价作参照，要尽量采用同地同时期资料。能买多少米，也只是该商品的购买力，无法直接换出今天的综合薪资。",
+        "image": "/illustrations/50/story-3.webp",
+        "alt": "要找同地同时的价格"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "唐朝京官工资单：九品官和宰相差多少倍 — 含嘉仓的守仓人",
+        "url": "https://zhuanlan.zhihu.com/p/2092007388547175547"
+      },
+      {
+        "citation": "五朝皇帝内帑与百官俸禄考，兼论古今购买力折算 — 华书童",
+        "url": "https://zhuanlan.zhihu.com/p/2070912875921772802"
+      }
+    ],
+    "english": {
+      "title": "Can Bai Juyi's salary be translated into a modern monthly wage?",
+      "shortTitle": "How to Read Bai Juyi's Salary",
+      "hook": "Can Bai Juyi's salary be translated into a modern monthly wage?",
+      "summary": "Comparing old and modern pay requires matching the period, job, compensation, and purchasing-power benchmark.",
+      "stages": [
+        {
+          "title": "What Was Included?",
+          "text": "Tang officials' compensation could include grain, income from assigned land, and cash. Focusing on one cash figure misses the other components."
+        },
+        {
+          "title": "Different Jobs, Different Pay",
+          "text": "Bai Juyi recorded different amounts in different jobs. The hundred thousand cash he mentioned late in life did not describe his starting salary."
+        },
+        {
+          "title": "Compare Prices from the Same Place and Time",
+          "text": "A rice comparison needs prices from roughly the same place and time. Even then, it measures purchasing power for rice rather than a modern salary across all living expenses."
+        }
+      ],
+      "category": "Life in the Past",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "Which rice price best supports a comparison of historical purchasing power?",
+          "options": {
+            "low": "The lowest rice price across all dynasties",
+            "optimal": "Modern currency exchange rates",
+            "high": "Rice prices from roughly the same place and time"
+          },
+          "resultBody": "Comparing old and modern pay requires matching the period, job, compensation, and purchasing-power benchmark."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 221,
+    "grade": "verified",
+    "title": "为什么挠别人会痒，挠自己却不痒？",
+    "summary": "大脑预测自己动作带来的触感，减弱符合预期的刺激。",
+    "category": "身体机制",
+    "editorial": {
+      "shortTitle": "为什么挠自己不容易笑",
+      "eyebrow": "看山的知识小刊 · 51",
+      "cover": "/illustrations/51/cover.webp",
+      "coverAlt": "为什么挠自己不容易笑 · 看山情境插画",
+      "issue": "51",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "为什么挠别人会痒，挠自己却不痒？"
+    },
+    "options": [
+      "皮肤会暂时失去感觉",
+      "大脑更容易预测触感",
+      "自己的手一定更轻"
+    ],
+    "question": "为什么同样的触碰，自己挠自己没那么痒？",
+    "answer": 1,
+    "stages": [
+      {
+        "title": "同一种触碰，两种感觉",
+        "text": "看山碰自己脚心时，知道手什么时候落下。换成同伴来，接触的时间和位置就更难预料。",
+        "image": "/illustrations/51/story-1.webp",
+        "alt": "同一种触碰，两种感觉"
+      },
+      {
+        "title": "触感可以先被预测",
+        "text": "大脑发出动作指令时，也能估计动作造成的触感。真实触感与预测相符时，感觉反应会减弱。",
+        "image": "/illustrations/51/story-2.webp",
+        "alt": "触感可以先被预测"
+      },
+      {
+        "title": "把时机错开一点",
+        "text": "实验可以延迟自己控制的触碰，或改变方向。触感偏离预期时，就更容易感觉被挠痒。",
+        "image": "/illustrations/51/story-3.webp",
+        "alt": "把时机错开一点"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "为什么别人挠自己会痒，而自己挠就不会？— 耗子领袖（171 赞）",
+        "url": "https://www.zhihu.com/question/27579371/answer/1791009706"
+      },
+      {
+        "citation": "脚底的哪个部位最怕痒？怎么自己挠就没那么痒了呢？— 万物杂志（133 赞）",
+        "url": "https://zhuanlan.zhihu.com/p/501073765"
+      }
+    ],
+    "english": {
+      "title": "Why is it hard to tickle yourself?",
+      "shortTitle": "Predictable Touch",
+      "hook": "Why is it hard to tickle yourself?",
+      "summary": "The brain predicts touch caused by its own actions and dampens the expected sensation.",
+      "stages": [
+        {
+          "title": "One Touch, Two Sensations",
+          "text": "Kanshan knows when his hand will touch his own foot. With a friend doing the same thing, the timing and location are harder to predict."
+        },
+        {
+          "title": "Predicting the Touch",
+          "text": "As the brain sends a movement command, it can estimate the touch that will result. The sensory response can be reduced when the touch matches the prediction."
+        },
+        {
+          "title": "Shift the Timing",
+          "text": "Experiments can delay or redirect a self-controlled touch. It can feel more ticklish when the sensation differs from the prediction."
+        }
+      ],
+      "category": "How the Body Works",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "Why is the same touch less ticklish when you produce it?",
+          "options": {
+            "low": "Your skin temporarily stops sensing",
+            "optimal": "The brain can predict the touch more easily",
+            "high": "Your own hand is always lighter"
+          },
+          "resultBody": "The brain predicts touch caused by its own actions and dampens the expected sensation."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 222,
+    "grade": "verified",
+    "title": "听自己的录音总觉得陌生，哪个才是别人听到的我？",
+    "summary": "开口时既有空气传导，也有骨传导。播放录音时，这两条途径的贡献不同了。",
+    "category": "身体机制",
+    "editorial": {
+      "shortTitle": "录音里的声音",
+      "eyebrow": "看山的知识小刊 · 52",
+      "cover": "/illustrations/52/cover.webp",
+      "coverAlt": "录音里的声音 · 看山情境插画",
+      "issue": "52",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "听自己的录音总觉得陌生，哪个才是别人听到的我？"
+    },
+    "options": [
+      "空气传导与骨传导的贡献变了",
+      "录音会固定降低每个人的音高",
+      "只取决于自己说话的口型"
+    ],
+    "question": "为什么回放与平时听到的自己不同？",
+    "answer": 0,
+    "stages": [
+      {
+        "title": "说一句给手机听",
+        "text": "一部分声音经空气传进耳朵。头骨和周围组织的振动也会参与自己听到声音的过程。",
+        "image": "/illustrations/52/story-1.webp",
+        "alt": "说一句给手机听"
+      },
+      {
+        "title": "播放时的路径变了",
+        "text": "手机主要收录和播放经空气传播的声音，这通常更接近别人听到的路径。麦克风、扬声器和房间仍会改变听感。",
+        "image": "/illustrations/52/story-2.webp",
+        "alt": "播放时的路径变了"
+      },
+      {
+        "title": "轻轻盖住耳朵再说",
+        "text": "外面的声音变弱了，自己说话仍可以通过身体振动被部分听见。两种听感来自同一次发声经过不同路径。",
+        "image": "/illustrations/52/story-3.webp",
+        "alt": "轻轻盖住耳朵再说"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "听自己的录音时，为什么会觉得自己的声音陌生？— 子鱼（304 赞）",
+        "url": "https://www.zhihu.com/question/19772686/answer/959279739"
+      },
+      {
+        "citation": "同一问题 — 科言君（869 赞）",
+        "url": "https://www.zhihu.com/question/19772686/answer/98230456"
+      },
+      {
+        "citation": "Orepic et al. | Bone conduction and perception of one’s voice",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9929504/"
+      }
+    ],
+    "english": {
+      "title": "Why does your voice sound unfamiliar on a recording?",
+      "shortTitle": "The Voice on the Recording",
+      "hook": "Why does your voice sound unfamiliar on a recording?",
+      "summary": "While you speak, you hear yourself through both air and bone conduction. Playback changes that balance.",
+      "stages": [
+        {
+          "title": "Say Something into the Phone",
+          "text": "Some of your voice reaches your ears through the air. Vibrations in your skull and nearby tissues also contribute to what you hear."
+        },
+        {
+          "title": "Playback Changes the Path",
+          "text": "A phone mainly records and plays back airborne sound. That generally resembles how other people hear you, though the microphone, speaker, and room can change the sound."
+        },
+        {
+          "title": "Cover Your Ears and Try Again",
+          "text": "Outside sounds grow quieter, but some of your voice still reaches you through vibrations in your body. The same sound can reach you by different paths."
+        }
+      ],
+      "category": "How the Body Works",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "Why does playback sound different from the voice you hear while speaking?",
+          "options": {
+            "low": "The balance of air and bone conduction changes",
+            "optimal": "Recordings always lower everyone's pitch",
+            "high": "It depends only on mouth shape"
+          },
+          "resultBody": "While you speak, you hear yourself through both air and bone conduction. Playback changes that balance."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 223,
+    "grade": "verified",
+    "title": "眼前飘的那些小黑影，是在眼睛外面还是里面？",
+    "summary": "常见飞蚊来自玻璃体里细丝或团块在视网膜上形成的影子。",
+    "category": "身体机制",
+    "editorial": {
+      "shortTitle": "眼前的飞蚊",
+      "eyebrow": "看山的知识小刊 · 53",
+      "cover": "/illustrations/53/cover.webp",
+      "coverAlt": "眼前的飞蚊 · 看山情境插画",
+      "issue": "53",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "眼前飘的那些小黑影，是在眼睛外面还是里面？"
+    },
+    "options": [
+      "眼睛外面的小虫",
+      "所有飞蚊都是镜片划痕",
+      "眼内结构投到视网膜上的影子"
+    ],
+    "question": "常见飞蚊从哪儿来？",
+    "answer": 2,
+    "stages": [
+      {
+        "title": "浅色天空里的一点灰",
+        "text": "面对天空或白墙时，漂浮小点和细线更容易被注意到。它们有时会随目光转动而漂移。",
+        "image": "/illustrations/53/story-1.webp",
+        "alt": "浅色天空里的一点灰"
+      },
+      {
+        "title": "伸手也抓不到",
+        "text": "常见的飞蚊源于眼内。玻璃体发生变化时，其中细丝有时会聚集。眼球转动时，这些结构也可以漂动。",
+        "image": "/illustrations/53/story-2.webp",
+        "alt": "伸手也抓不到"
+      },
+      {
+        "title": "眼睛里面的投影",
+        "text": "光穿过玻璃体时，细丝可能在视网膜上投下影子。如果突然出现大量新飞蚊、闪光或幕布般的遮挡，应尽快就医。",
+        "image": "/illustrations/53/story-3.webp",
+        "alt": "眼睛里面的投影"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "飞蚊症有哪些不同类型？有什么区别？— 腾讯医典",
+        "url": "https://zhuanlan.zhihu.com/p/2011714883356476262"
+      },
+      {
+        "citation": "眼睛里的\"小黑影\"飞来飞去，怎么办？— 腾讯医典（6 赞）",
+        "url": "https://zhuanlan.zhihu.com/p/2021863372921029059"
+      },
+      {
+        "citation": "National Eye Institute | Floaters",
+        "url": "https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/floaters"
+      }
+    ],
+    "english": {
+      "title": "Are those drifting specks inside your eyes or outside them?",
+      "shortTitle": "Shadows in Your Vision",
+      "hook": "Are those drifting specks inside your eyes or outside them?",
+      "summary": "Common floaters occur when strands or clumps in the vitreous cast shadows on the retina.",
+      "stages": [
+        {
+          "title": "A Fleck Against the Sky",
+          "text": "Floating flecks and threads are easier to see against the sky or a white wall. They may drift as your eyes move."
+        },
+        {
+          "title": "Just Out of Reach",
+          "text": "Common floaters originate inside the eye. As the vitreous changes, some of its fine strands can clump and move when the eye moves."
+        },
+        {
+          "title": "A Shadow Inside the Eye",
+          "text": "As light crosses the vitreous, strands can cast shadows on the retina. Seek urgent eye care if you suddenly see many new floaters, flashes, or a curtain-like shadow."
+        }
+      ],
+      "category": "How the Body Works",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "Where do common floaters come from?",
+          "options": {
+            "low": "Insects outside the eye",
+            "optimal": "All floaters are scratches in eyeglasses",
+            "high": "Shadows cast on the retina by structures inside the eye"
+          },
+          "resultBody": "Common floaters occur when strands or clumps in the vitreous cast shadows on the retina."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 224,
+    "grade": "verified",
+    "title": "\"辣\"是一种味道吗？",
+    "summary": "辣椒素激活参与感受热和化学刺激的受体，引起灼热感。",
+    "category": "身体机制",
+    "editorial": {
+      "shortTitle": "辣是一种味道吗",
+      "eyebrow": "看山的知识小刊 · 54",
+      "cover": "/illustrations/54/cover.webp",
+      "coverAlt": "辣是一种味道吗 · 看山情境插画",
+      "issue": "54",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "\"辣\"是一种味道吗？"
+    },
+    "options": [
+      "只有舌尖能感到辣",
+      "化学刺激激活感觉受体",
+      "辣椒实际把口腔加热到高温"
+    ],
+    "question": "辣椒的灼热感来自什么？",
+    "answer": 1,
+    "stages": [
+      {
+        "title": "辣椒也有风味",
+        "text": "辣椒可以有香气和甜味。咬下去时感到的灼热，是这一口带来的另一种感觉。",
+        "image": "/illustrations/54/story-1.webp",
+        "alt": "辣椒也有风味"
+      },
+      {
+        "title": "像热起来一样",
+        "text": "辣椒素能激活 TRPV1，这类受体也会响应较高温度。所以辣椒即使没有加热，也会让口腔觉得灼热。",
+        "image": "/illustrations/54/story-2.webp",
+        "alt": "像热起来一样"
+      },
+      {
+        "title": "信号沿神经走",
+        "text": "口腔的感觉神经传递刺激。画面里的亮线示意神经信号，灼热感不代表温度升到了能点火的程度。",
+        "image": "/illustrations/54/story-3.webp",
+        "alt": "信号沿神经走"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "辣椒为什么是\"辣\"的：2021 年，找到身体感知冷热和压力的开关 — 岳文昌",
+        "url": "https://zhuanlan.zhihu.com/p/2051495107065557348"
+      },
+      {
+        "citation": "Caterina et al. | Capsaicin and TRPV1",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/9349813/"
+      }
+    ],
+    "english": {
+      "title": "Why does a chili burn even at room temperature?",
+      "shortTitle": "Is Spicy a Taste?",
+      "hook": "Why does a chili burn even at room temperature?",
+      "summary": "Capsaicin activates a receptor involved in sensing heat and chemical irritation, producing a burning sensation.",
+      "stages": [
+        {
+          "title": "A Pepper Has Its Own Flavor",
+          "text": "A chili can have aroma and sweetness. The burning sensation is another part of the experience."
+        },
+        {
+          "title": "It Feels Hot",
+          "text": "Capsaicin activates TRPV1, a receptor that also responds to sufficiently high temperatures. A chili can therefore feel hot even if it has not been heated."
+        },
+        {
+          "title": "Signals Travel Along Nerves",
+          "text": "Sensory nerves in the mouth relay the stimulus. The glowing line represents that signal, not a literal rise to flame temperature."
+        }
+      ],
+      "category": "How the Body Works",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "What causes the burning sensation of chili peppers?",
+          "options": {
+            "low": "Only the tip of the tongue senses it",
+            "optimal": "Chemical stimulation of sensory receptors",
+            "high": "The pepper raises mouth temperature considerably"
+          },
+          "resultBody": "Capsaicin activates a receptor involved in sensing heat and chemical irritation, producing a burning sensation."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 225,
+    "grade": "verified",
+    "title": "越挠越痒，是心理作用吗？",
+    "summary": "抓挠可以短暂压住痒感，刺激结束后仍可能在同一处复痒。",
+    "category": "身体机制",
+    "editorial": {
+      "shortTitle": "为什么越挠越痒",
+      "eyebrow": "看山的知识小刊 · 55",
+      "cover": "/illustrations/55/cover.webp",
+      "coverAlt": "为什么越挠越痒 · 看山情境插画",
+      "issue": "55",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "越挠越痒，是心理作用吗？"
+    },
+    "options": [
+      "抓挠可以暂时减弱痒信号",
+      "抓一下就会永久止痒",
+      "只由心情决定"
+    ],
+    "question": "为什么刚挠完舒服，过一会儿又痒？",
+    "answer": 0,
+    "stages": [
+      {
+        "title": "先有一处发痒",
+        "text": "看山的手臂发痒，忍不住挠了一下。抓挠给皮肤带来另一种机械刺激。",
+        "image": "/illustrations/55/story-1.webp",
+        "alt": "先有一处发痒"
+      },
+      {
+        "title": "短短的缓解",
+        "text": "抓挠带来的刺激可以暂时减弱痒信号的传递。这就能解释为什么刚挠过时舒服一点。",
+        "image": "/illustrations/55/story-2.webp",
+        "alt": "短短的缓解"
+      },
+      {
+        "title": "同一处又痒了",
+        "text": "暂缓之后痒感可能再回来。动物研究显示血清素通路也能调节痒感，相关机制不能直接套到每个人身上。反复抓挠还可能刺激皮肤。",
+        "image": "/illustrations/55/story-3.webp",
+        "alt": "同一处又痒了"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "人为什么会怕痒痒？— 万物杂志",
+        "url": "https://www.zhihu.com/question/20149591/answer/2769456626"
+      },
+      {
+        "citation": "痒觉属于痛、温、触、压觉中的哪种感觉？— 返朴",
+        "url": "https://www.zhihu.com/question/21159638/answer/1900854810175084197"
+      },
+      {
+        "citation": "Zhao et al. | Serotonergic control of itch in mice",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4254557/"
+      }
+    ],
+    "english": {
+      "title": "Why can an itch come back after you scratch it?",
+      "shortTitle": "Why the Itch Comes Back",
+      "hook": "Why can an itch come back after you scratch it?",
+      "summary": "Scratching can briefly suppress an itch, which may return in the same spot when the stimulation ends.",
+      "stages": [
+        {
+          "title": "An Itch in One Spot",
+          "text": "Kanshan notices an itch on his arm and scratches it. Scratching adds a different kind of mechanical stimulation to the skin."
+        },
+        {
+          "title": "Brief Relief",
+          "text": "Stimulation from scratching can briefly dampen itch signals, which helps explain the immediate relief."
+        },
+        {
+          "title": "The Same Spot Itches Again",
+          "text": "The itch can return after the relief fades. Animal studies find a role for serotonin in itch signaling, but this does not establish the same mechanism in everyone. Repeated scratching can also irritate the skin."
+        }
+      ],
+      "category": "How the Body Works",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "Why might an itch come back after scratching brings relief?",
+          "options": {
+            "low": "Scratching can dampen itch signals temporarily",
+            "optimal": "One scratch always stops the itch permanently",
+            "high": "Mood is the only factor"
+          },
+          "resultBody": "Scratching can briefly suppress an itch, which may return in the same spot when the stimulation ends."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 226,
+    "grade": "verified",
+    "title": "手机定位至少要几颗卫星？为什么？",
+    "summary": "通常至少四颗，以求三个位置坐标和一个接收机钟差。",
+    "category": "技术黑箱",
+    "editorial": {
+      "shortTitle": "手机怎么找到位置",
+      "eyebrow": "看山的知识小刊 · 56",
+      "cover": "/illustrations/56/cover.webp",
+      "coverAlt": "手机怎么找到位置 · 看山情境插画",
+      "issue": "56",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "手机定位至少要几颗卫星？为什么？"
+    },
+    "options": [
+      "两颗",
+      "一颗",
+      "四颗"
+    ],
+    "question": "独立卫星三维定位通常至少要几颗卫星？",
+    "answer": 2,
+    "stages": [
+      {
+        "title": "先听到卫星信号",
+        "text": "接收机从信号取得卫星发送时刻和轨道信息，并按传播时间估算到各卫星的距离线索。",
+        "image": "/illustrations/56/story-1.webp",
+        "alt": "先听到卫星信号"
+      },
+      {
+        "title": "手机时钟也有偏差",
+        "text": "手机和卫星的时间基准可能稍不一致。这一误差会进入每次距离估计，影响地图上的位置。",
+        "image": "/illustrations/56/story-2.webp",
+        "alt": "手机时钟也有偏差"
+      },
+      {
+        "title": "把钟差也解出来",
+        "text": "四颗卫星通常能提供足够的测量值，一起解出三个位置坐标与钟差。手机还可以用网络等信息辅助。",
+        "image": "/illustrations/56/story-3.webp",
+        "alt": "把钟差也解出来"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "GPS 只接收卫星信号，为什么还能算出地面位置？— 和芯星通unicore",
+        "url": "https://www.zhihu.com/question/2098379621041549885/answer/2101271241994810941"
+      },
+      {
+        "citation": "GPS 到底是如何工作的，为什么有时会定位不准？— 楚友马",
+        "url": "https://www.zhihu.com/question/1985666969337345523/answer/2073318935991271569"
+      },
+      {
+        "citation": "FAA | How GPS Works",
+        "url": "https://www.faa.gov/about/office_org/headquarters_offices/ato/service_units/techops/navservices/gnss/gps/howitworks"
+      }
+    ],
+    "english": {
+      "title": "How many satellites are needed for a standalone 3D GPS fix?",
+      "shortTitle": "How GPS Finds You",
+      "hook": "How many satellites are needed for a standalone 3D GPS fix?",
+      "summary": "Usually at least four: one set of measurements solves for three position coordinates and the receiver's clock offset.",
+      "stages": [
+        {
+          "title": "Listening to Satellites",
+          "text": "The receiver gets transmission times and orbit information from satellite signals, then uses travel time to estimate its range to each satellite."
+        },
+        {
+          "title": "The Receiver Clock Has an Offset",
+          "text": "The phone clock may be slightly out of sync with satellite time. The difference affects each range estimate and therefore the resulting position."
+        },
+        {
+          "title": "Solve for Time as Well",
+          "text": "Four satellites normally provide enough measurements to solve for the coordinates and clock offset together. Phones can also use networks or other information to assist positioning."
+        }
+      ],
+      "category": "Everyday Technology",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "How many satellites does standalone 3D positioning usually need at minimum?",
+          "options": {
+            "low": "Two",
+            "optimal": "One",
+            "high": "Four"
+          },
+          "resultBody": "Usually at least four: one set of measurements solves for three position coordinates and the receiver's clock offset."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 227,
+    "grade": "verified",
+    "title": "二维码被挡住一个角，为什么还能扫出来？",
+    "summary": "纠错可恢复部分数据，关键定位图案被遮挡则可能无法识别。",
+    "category": "技术黑箱",
+    "editorial": {
+      "shortTitle": "二维码挡住一角",
+      "eyebrow": "看山的知识小刊 · 57",
+      "cover": "/illustrations/57/cover.webp",
+      "coverAlt": "二维码挡住一角 · 看山情境插画",
+      "issue": "57",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "二维码被挡住一个角，为什么还能扫出来？"
+    },
+    "options": [
+      "只要挡的是角就一定能扫",
+      "遮挡位置、程度和纠错级别等",
+      "只看贴纸颜色"
+    ],
+    "question": "二维码被挡后能否扫出，取决于什么？",
+    "answer": 1,
+    "stages": [
+      {
+        "title": "先找到码的位置",
+        "text": "常见 QR 码左上、右上和左下有三个醒目的大方框，读码器靠它们寻找并定向。",
+        "image": "/illustrations/57/story-1.webp",
+        "alt": "先找到码的位置"
+      },
+      {
+        "title": "少量数据损失还能补",
+        "text": "如果只挡住少量数据区，纠错信息有机会帮忙恢复。结果取决于遮挡位置、大小、纠错级别和拍摄质量。",
+        "image": "/illustrations/57/story-2.webp",
+        "alt": "少量数据损失还能补"
+      },
+      {
+        "title": "换成挡住大方框",
+        "text": "遮住多个大定位图案，手机可能还没读取数据便找不到码。漫画中的图样只是例子。",
+        "image": "/illustrations/57/story-3.webp",
+        "alt": "换成挡住大方框"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "为什么二维码挡住三分之一，手机照样能扫出来？— 小盒子",
+        "url": "https://zhuanlan.zhihu.com/p/2098583113731523091"
+      },
+      {
+        "citation": "你觉得哪一项计算机技术被大众严重低估了？— Asher（1219 赞）",
+        "url": "https://www.zhihu.com/question/2078550836104394358/answer/2085495335057675415"
+      },
+      {
+        "citation": "DENSO WAVE | QR Code Error Correction",
+        "url": "https://www.qrcode.com/en/about/error_correction.html"
+      }
+    ],
+    "english": {
+      "title": "Why can a partly covered QR code still scan?",
+      "shortTitle": "A QR Code with a Corner Covered",
+      "hook": "Why can a partly covered QR code still scan?",
+      "summary": "Error correction can recover some data. Covering key finder patterns can prevent a scanner from recognizing the code.",
+      "stages": [
+        {
+          "title": "Find the Code First",
+          "text": "A standard QR code has three large finder squares, at the top left, top right, and bottom left. Scanners use them to find and orient the symbol."
+        },
+        {
+          "title": "Recover Some Missing Data",
+          "text": "If only a little of the data area is hidden, error correction may recover it. The result depends on the location, amount of damage, correction level, and image quality."
+        },
+        {
+          "title": "Cover the Finder Squares",
+          "text": "If several finder patterns are obscured, the scanner may fail to locate the code before reading any data. The panels give an illustrative example."
+        }
+      ],
+      "category": "Everyday Technology",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "What determines whether a partly covered QR code will scan?",
+          "options": {
+            "low": "A covered corner is always safe",
+            "optimal": "Factors such as coverage, location, and error-correction level",
+            "high": "Only the sticker's color"
+          },
+          "resultBody": "Error correction can recover some data. Covering key finder patterns can prevent a scanner from recognizing the code."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 228,
+    "grade": "verified",
+    "title": "戴手套点不动屏幕，是因为屏幕感不到压力吗？",
+    "summary": "常见电容屏检测电容变化，厚绝缘手套会削弱产生信号的耦合。",
+    "category": "技术黑箱",
+    "editorial": {
+      "shortTitle": "手套与电容屏",
+      "eyebrow": "看山的知识小刊 · 58",
+      "cover": "/illustrations/58/cover.webp",
+      "coverAlt": "手套与电容屏 · 看山情境插画",
+      "issue": "58",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "戴手套点不动屏幕，是因为屏幕感不到压力吗？"
+    },
+    "options": [
+      "电容的变化",
+      "按压带来的重量",
+      "手掌的颜色"
+    ],
+    "question": "常见手机电容屏主要检测什么？",
+    "answer": 0,
+    "stages": [
+      {
+        "title": "碰得到，却没反应",
+        "text": "厚手套触到屏幕时，手机可能没有响应。既然已经接触，再用力也未必有用。",
+        "image": "/illustrations/58/story-1.webp",
+        "alt": "碰得到，却没反应"
+      },
+      {
+        "title": "玻璃下的电极",
+        "text": "导电手指靠近屏幕时会改变局部电场，从而改变电容读数。较厚的绝缘层会让这种变化难以被传感器识别。",
+        "image": "/illustrations/58/story-2.webp",
+        "alt": "玻璃下的电极"
+      },
+      {
+        "title": "导电指尖帮上忙",
+        "text": "触屏手套可以在指尖加入导电材料，使触控传感器更容易感测到手指。轻轻一碰就可能够用。",
+        "image": "/illustrations/58/story-3.webp",
+        "alt": "导电指尖帮上忙"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "为什么手机屏幕隔着薄手套可以触屏厚手套却不行？— 甚远",
+        "url": "https://www.zhihu.com/question/641700168/answer/2055803105040659632"
+      },
+      {
+        "citation": "电容屏与电阻屏在工业现场的真实差异 — 友控科技",
+        "url": "https://zhuanlan.zhihu.com/p/2108566782365675659"
+      },
+      {
+        "citation": "Texas Instruments | Capacitive Touch",
+        "url": "https://www.ti.com/document-viewer/lit/html/SSZTBE0/GUID-893B66D4-E2AF-4F0B-8810-F97CC2CF8E05"
+      }
+    ],
+    "english": {
+      "title": "Why don't thick gloves work on some touchscreens?",
+      "shortTitle": "A Glove on a Touchscreen",
+      "hook": "Why don't thick gloves work on some touchscreens?",
+      "summary": "Typical capacitive screens detect a change in capacitance. Thick insulating gloves can weaken the coupling that produces the signal.",
+      "stages": [
+        {
+          "title": "Making Contact Without a Response",
+          "text": "A phone may not respond to a touch through a thick glove. Contact already occurs, so pressing harder may not help."
+        },
+        {
+          "title": "Electrodes Beneath the Glass",
+          "text": "A nearby conductive finger changes the local field and therefore the capacitance reading. A thick insulating layer can make this change harder to detect."
+        },
+        {
+          "title": "A Conductive Fingertip Helps",
+          "text": "Touchscreen gloves can use conductive material at the fingertips to make a touch easier to detect. A light tap can be enough."
+        }
+      ],
+      "category": "Everyday Technology",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "What does a typical capacitive phone screen detect?",
+          "options": {
+            "low": "A change in capacitance",
+            "optimal": "The weight of a press",
+            "high": "The color of the hand"
+          },
+          "resultBody": "Typical capacitive screens detect a change in capacitance. Thick insulating gloves can weaken the coupling that produces the signal."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 229,
+    "grade": "consensus",
+    "title": "家里 WiFi 的 5GHz 一定比 2.4GHz 快吗？",
+    "summary": "5 GHz 在合适条件下可以更快，距离、墙体和干扰都可能改变结果。",
+    "category": "技术黑箱",
+    "editorial": {
+      "shortTitle": "隔一堵墙的 Wi-Fi",
+      "eyebrow": "看山的知识小刊 · 59",
+      "cover": "/illustrations/59/cover.webp",
+      "coverAlt": "隔一堵墙的 Wi-Fi · 看山情境插画",
+      "issue": "59",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "家里 WiFi 的 5GHz 一定比 2.4GHz 快吗？"
+    },
+    "options": [
+      "只看频率数字大小",
+      "信号格一样就确定同速",
+      "在设备实际使用的位置对比"
+    ],
+    "question": "怎么判断你家哪个频段更好用？",
+    "answer": 2,
+    "stages": [
+      {
+        "title": "靠近路由器",
+        "text": "5 GHz 可以使用较宽的信道。近距离且干扰较小时，它常能提供更快的连接。",
+        "image": "/illustrations/59/story-1.webp",
+        "alt": "靠近路由器"
+      },
+      {
+        "title": "走进隔壁房间",
+        "text": "信号随距离衰减，墙也会削弱信号。其他条件相近时，2.4 GHz 通常比 5 GHz 更容易覆盖较远环境。",
+        "image": "/illustrations/59/story-2.webp",
+        "alt": "走进隔壁房间"
+      },
+      {
+        "title": "信号强度不是速率",
+        "text": "最后一幅的暖色代表 2.4 GHz，蓝色代表 5 GHz。信号格只能提供一条线索，实际速率还看频宽、拥塞、干扰和设备。",
+        "image": "/illustrations/59/story-3.webp",
+        "alt": "信号强度不是速率"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "为何家用 WiFi 总觉得 2.4G 反而快于 5G，这是我的错觉吗？— 来自皇后区的小子（28 赞）",
+        "url": "https://www.zhihu.com/question/2066457750947763567/answer/2087993648222946514"
+      },
+      {
+        "citation": "同一问题 — colaandice（18 赞）",
+        "url": "https://www.zhihu.com/question/2066457750947763567/answer/2067186881176065740"
+      },
+      {
+        "citation": "Cisco | Wireless RF Reference Guide",
+        "url": "https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/technical-reference/wireless-rf-reference-guide.html"
+      }
+    ],
+    "english": {
+      "title": "Is 5 GHz Wi-Fi always faster than 2.4 GHz?",
+      "shortTitle": "Wi-Fi Through a Wall",
+      "hook": "Is 5 GHz Wi-Fi always faster than 2.4 GHz?",
+      "summary": "5 GHz can be faster under suitable conditions. Distance, walls, and interference can change the result.",
+      "stages": [
+        {
+          "title": "Beside the Router",
+          "text": "The 5 GHz band can use wider channels and often offers fast connections at short range with little interference."
+        },
+        {
+          "title": "Into the Next Room",
+          "text": "Signals weaken with distance and when they cross walls. All else being similar, 2.4 GHz usually reaches farther than 5 GHz."
+        },
+        {
+          "title": "Signal Strength and Speed Differ",
+          "text": "Warm bars in the last panel depict 2.4 GHz and blue bars depict 5 GHz. Signal bars give only one clue; actual speed also depends on bandwidth, congestion, interference, and devices."
+        }
+      ],
+      "category": "Everyday Technology",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "How can you find which band works better at home?",
+          "options": {
+            "low": "Judge only by the frequency number",
+            "optimal": "Assume equal bars give equal speed",
+            "high": "Compare the bands where the device will be used"
+          },
+          "resultBody": "5 GHz can be faster under suitable conditions. Distance, walls, and interference can change the result."
+        }
+      }
+    }
+  },
+  {
+    "cardNo": 230,
+    "grade": "verified",
+    "title": "老教堂的玻璃下厚上薄，是因为玻璃在缓慢流动吗？",
+    "summary": "传统制片会留下厚薄差，室温下的流动慢到无法解释现存厚度差。",
+    "category": "技术黑箱",
+    "editorial": {
+      "shortTitle": "教堂玻璃会慢慢流吗",
+      "eyebrow": "看山的知识小刊 · 60",
+      "cover": "/illustrations/60/cover.webp",
+      "coverAlt": "教堂玻璃会慢慢流吗 · 看山情境插画",
+      "issue": "60",
+      "imageNote": "看山情境和原理图为示意，局部比例经过简化。",
+      "hook": "老教堂的玻璃下厚上薄，是因为玻璃在缓慢流动吗？"
+    },
+    "options": [
+      "所有旧玻璃本来都一样厚",
+      "手工制片留下厚薄差",
+      "室温下玻璃在数百年里明显下流"
+    ],
+    "question": "旧教堂窗片厚薄不均，主要原因是什么？",
+    "answer": 1,
+    "stages": [
+      {
+        "title": "坐在窗旁等一等",
+        "text": "有些旧窗片厚薄不一，也会让背后的景物看起来有波纹。仅看厚边位置，无法断定玻璃如何变成这个形状。",
+        "image": "/illustrations/60/story-1.webp",
+        "alt": "坐在窗旁等一等"
+      },
+      {
+        "title": "室温下的时间尺度",
+        "text": "古玻璃的成分研究表明，室温下的流动极慢。在教堂使用的几百年里，流动不足以造成肉眼观察到的厚薄差。",
+        "image": "/illustrations/60/story-2.webp",
+        "alt": "室温下的时间尺度"
+      },
+      {
+        "title": "回到手工制片现场",
+        "text": "传统工艺会做出厚薄不完全一致的平玻璃。比如，把中空玻璃筒剖开摊平，可能留下厚度差和光学波纹。",
+        "image": "/illustrations/60/story-3.webp",
+        "alt": "回到手工制片现场"
+      }
+    ],
+    "sources": [
+      {
+        "citation": "「长城在太空肉眼可见」……还有哪些完全经不起\"算账\"的伪常识？— 平流层散步者（14 赞）",
+        "url": "https://www.zhihu.com/question/2069941856503440917/answer/2070106066197788076"
+      },
+      {
+        "citation": "有什么人们不知道原理就投入使用的产品？— 北冥有鱼（1350 赞）",
+        "url": "https://www.zhihu.com/question/395036820/answer/2032804242054959985"
+      },
+      {
+        "citation": "哪些科学知识颠覆了你的三观？— KingDraw（11 赞）",
+        "url": "https://www.zhihu.com/question/327141696/answer/3595596803"
+      },
+      {
+        "citation": "Gulbiten et al. | Viscous flow of medieval cathedral glass",
+        "url": "https://ceramics.onlinelibrary.wiley.com/doi/10.1111/jace.15092"
+      }
+    ],
+    "english": {
+      "title": "Why are some old cathedral panes thicker at the bottom?",
+      "shortTitle": "Does Cathedral Glass Flow?",
+      "hook": "Why are some old cathedral panes thicker at the bottom?",
+      "summary": "Traditional manufacturing leaves thickness variations. Room-temperature flow is far too slow to explain the differences we see.",
+      "stages": [
+        {
+          "title": "Waiting by the Window",
+          "text": "Some old panes vary in thickness and distort the scene behind them. The thick edge alone cannot establish how a pane acquired its shape."
+        },
+        {
+          "title": "Timescales at Room Temperature",
+          "text": "Studies of old glass compositions show that room-temperature flow is far too slow to explain visible thickness variations over a cathedral's centuries of use."
+        },
+        {
+          "title": "Back in the Workshop",
+          "text": "Traditional methods can leave uneven thickness. Opening and flattening a blown glass cylinder, for example, can leave thickness variations and optical waviness."
+        }
+      ],
+      "category": "Everyday Technology",
+      "imageNote": "Kanshan’s scenes and the diagrams are illustrative and simplify some proportions.",
+      "polls": {
+        "2": {
+          "question": "What mainly explains uneven thickness in old church windows?",
+          "options": {
+            "low": "All old panes began perfectly uniform",
+            "optimal": "Variations from traditional manufacture",
+            "high": "Visible downward flow over a few centuries"
+          },
+          "resultBody": "Traditional manufacturing leaves thickness variations. Room-temperature flow is far too slow to explain the differences we see."
+        }
+      }
+    }
   }
 ]

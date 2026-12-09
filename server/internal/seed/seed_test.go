@@ -31,8 +31,8 @@ func loadStories(t *testing.T) []storySpec {
 	return stories
 }
 
-// 两批共 30 张插画卡，当日池序号连续；连续启动幂等。
-func TestLoadSeedsThirtyPresetCards(t *testing.T) {
+// 三批共 60 张插画卡，当日池序号连续；连续启动幂等。
+func TestLoadSeedsSixtyPresetCards(t *testing.T) {
 	r := newSeedRepo(t)
 	ctx := context.Background()
 	const bizDate = "2026-12-05"
@@ -61,6 +61,9 @@ func TestLoadSeedsThirtyPresetCards(t *testing.T) {
 		want := int32(101 + i)
 		if i >= 15 {
 			want = int32(81 + i - 15)
+		}
+		if i >= 30 {
+			want = int32(201 + i - 30)
 		}
 		if card.CardNo != want {
 			t.Fatalf("pool[%d] card_no = %d, want %d", i, card.CardNo, want)
@@ -128,7 +131,7 @@ func TestUpgradePreservesOriginalCardAndRead(t *testing.T) {
 	}
 	verifyEnglish(t, ctx, r, originalID)
 	pool, err := r.DailyPool(ctx, "2026-12-06")
-	if err != nil || len(pool) != 30 || pool[0].BizDate != oldDate {
+	if err != nil || len(pool) != presetCardCount || pool[0].BizDate != oldDate {
 		t.Fatalf("expected active preset pool expanded in place: len=%d err=%v", len(pool), err)
 	}
 }
@@ -261,8 +264,8 @@ func TestLoadKeepsConflictingPresetPool(t *testing.T) {
 	if err := Load(ctx, r, bizDate); err != nil {
 		t.Fatal(err)
 	}
-	if n, _ := r.CardCount(ctx); n != 30 {
-		t.Fatalf("expected 30 stored cards, got %d", n)
+	if n, _ := r.CardCount(ctx); n != presetCardCount {
+		t.Fatalf("expected %d stored cards, got %d", presetCardCount, n)
 	}
 	pool, err := r.DailyPool(ctx, bizDate)
 	if err != nil || len(pool) != 2 {
@@ -303,4 +306,125 @@ func TestLoadRepairsPartialPresetPool(t *testing.T) {
 	if len(pool) != presetCardCount {
 		t.Fatalf("want %d pool cards after repair, got %d", presetCardCount, len(pool))
 	}
+}
+
+// 线上现状是 30 张预置池：升级只补 201–230 的 30 个池位，原有卡与阅读记录不动。
+func TestUpgradeExtendsThirtyCardPoolToSixty(t *testing.T) {
+	ctx := context.Background()
+	r := newSeedRepo(t)
+	const oldDate = "2026-12-04"
+	stories := loadStories(t)
+	var firstID int64
+	for i, spec := range stories[:30] {
+		id, err := insertStory(r, spec)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if i == 0 {
+			firstID = id
+		}
+		if err := r.PutPoolEntry(ctx, oldDate, int16(i+1), id, 1); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := r.PublishPool(ctx, oldDate); err != nil {
+		t.Fatal(err)
+	}
+	reader, err := r.CreateGuest(ctx, "reader-30")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.RecordRead(ctx, reader.ID, firstID, oldDate, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+
+	for i := 0; i < 2; i++ {
+		if err := Load(ctx, r, "2026-12-05"); err != nil {
+			t.Fatalf("load #%d: %v", i+1, err)
+		}
+	}
+
+	pool, err := r.DailyPool(ctx, "2026-12-05")
+	if err != nil || len(pool) != presetCardCount {
+		t.Fatalf("pool: len=%d err=%v", len(pool), err)
+	}
+	if pool[0].BizDate != oldDate {
+		t.Fatalf("pool date = %s, want in-place %s", pool[0].BizDate, oldDate)
+	}
+	for i := 30; i < presetCardCount; i++ {
+		card, err := r.GetCardByID(ctx, pool[i].CardID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := int32(201 + i - 30); card.CardNo != want {
+			t.Fatalf("pool[%d] = %d, want %d", i, card.CardNo, want)
+		}
+	}
+	card, err := r.GetCard(ctx, 101)
+	if err != nil || card.ID != firstID {
+		t.Fatalf("original card changed: %+v %v", card, err)
+	}
+	reads, err := r.ReadCardIDs(ctx, reader.ID)
+	if err != nil || !reads[firstID] {
+		t.Fatalf("read was not preserved: %v %v", reads, err)
+	}
+}
+
+// 内容稿的证据等级必须是系统枚举；208/219/220 由 speculation 修正为 speculative。
+func TestSeedContentGradesAndQuestions(t *testing.T) {
+	stories := loadStories(t)
+	byNo := make(map[int32]storySpec, len(stories))
+	for _, spec := range stories {
+		byNo[spec.CardNo] = spec
+		if !spec.Grade.Valid() {
+			t.Fatalf("card %d has invalid grade %q", spec.CardNo, spec.Grade)
+		}
+		if spec.English == nil || len(spec.English.Stages) != 3 || spec.English.Summary == "" {
+			t.Fatalf("card %d has incomplete English content", spec.CardNo)
+		}
+		if spec.CardNo >= 201 && spec.CardNo <= 230 && spec.Question == "" {
+			t.Fatalf("card %d is missing its pre-reading question", spec.CardNo)
+		}
+	}
+	for _, no := range []int32{208, 219, 220} {
+		if got := byNo[no].Grade; got != domain.GradeSpeculative {
+			t.Fatalf("card %d grade = %q, want speculative", no, got)
+		}
+	}
+	if len(stories) != presetCardCount {
+		t.Fatalf("want %d stories, got %d", presetCardCount, len(stories))
+	}
+}
+
+// 新版内容稿的猜题问句来自 question 字段，不再回落到标题。
+func TestLoadUsesAuthoredPollQuestion(t *testing.T) {
+	ctx := context.Background()
+	r := newSeedRepo(t)
+	if err := Load(ctx, r, "2026-12-05"); err != nil {
+		t.Fatal(err)
+	}
+	card, err := r.GetCard(ctx, 201)
+	if err != nil {
+		t.Fatal(err)
+	}
+	blocks, err := r.CardBlocks(ctx, card.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, block := range blocks {
+		if block.Type != "inline_poll" {
+			continue
+		}
+		var payload struct {
+			Question string `json:"question"`
+		}
+		if err := json.Unmarshal(block.Payload, &payload); err != nil {
+			t.Fatal(err)
+		}
+		if payload.Question == card.Title || payload.Question == "" {
+			t.Fatalf("poll question = %q, expected authored question", payload.Question)
+		}
+		return
+	}
+	t.Fatal("card 201 has no inline poll")
 }

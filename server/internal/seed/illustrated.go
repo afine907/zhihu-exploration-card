@@ -15,16 +15,28 @@ import (
 var illustratedJSON []byte
 
 const (
-	// PresetCardCount includes the original 15 cards and the 15 supplemental cards.
-	PresetCardCount         = 30
-	presetCardCount         = PresetCardCount
+	// PresetCardCount 是预置内容总数：NO.101–115（刊号 01–15）、
+	// NO.081–095（刊号 16–30）与 NO.201–230（刊号 31–60）。
+	PresetCardCount = 60
+	presetCardCount = PresetCardCount
+	// 补充卡号区间：这些卡由内容稿整卡写入，已存在时允许补齐缺失区块。
 	supplementalMinNo int32 = 81
 	supplementalMaxNo int32 = 95
+	// 第二批补充卡号区间（刊号 31–60）。
+	supplemental2MinNo int32 = 201
+	supplemental2MaxNo int32 = 230
 	// legacyPresetMinNo/MaxNo 旧版默认内容卡号区间：
 	// NO.039–041 历史卡 + NO.042–061 每日池。只清这一段，绝不碰 101–115 与编排生成的卡。
 	legacyPresetMinNo int32 = 39
 	legacyPresetMaxNo int32 = 61
 )
+
+// isSupplemental 判断卡号是否属于「由内容稿整卡写入」的补充区间。
+// 这些卡在库中已存在时允许补齐缺失区块，旧卡（101–115）则只补英文与池条目。
+func isSupplemental(no int32) bool {
+	return (no >= supplementalMinNo && no <= supplementalMaxNo) ||
+		(no >= supplemental2MinNo && no <= supplemental2MaxNo)
+}
 
 type storySpec struct {
 	Reflection struct {
@@ -33,11 +45,13 @@ type storySpec struct {
 		Answer      int      `json:"answer"`
 		Explanation string   `json:"explanation"`
 	} `json:"reflection"`
-	CardNo    int32                        `json:"cardNo"`
-	Grade     domain.Grade                 `json:"grade"`
-	Title     string                       `json:"title"`
-	Summary   string                       `json:"summary"`
-	Category  string                       `json:"category"`
+	CardNo   int32        `json:"cardNo"`
+	Grade    domain.Grade `json:"grade"`
+	Title    string       `json:"title"`
+	Summary  string       `json:"summary"`
+	Category string       `json:"category"`
+	// Question 是文初猜题的问句；早期内容稿缺省时回落到 title。
+	Question  string                       `json:"question"`
 	Editorial domain.Editorial             `json:"editorial"`
 	English   *domain.EditorialTranslation `json:"english"`
 	Options   []string                     `json:"options"`
@@ -54,7 +68,7 @@ type storySpec struct {
 	} `json:"sources"`
 }
 
-// Load 装载默认预置内容（NO.101–115 和 NO.081–095）。
+// Load 装载默认预置内容（NO.101–115、NO.081–095 与 NO.201–230，共 60 张）。
 //
 // 启动时先下线旧版预置卡（NO.039–061）及其抽卡/阅读/收藏/投票/评论记录；
 // 用户、登录会话与知乎绑定保留。随后补齐预置卡并扩充当前预置池。
@@ -71,7 +85,7 @@ func Load(ctx context.Context, repo store.Seeder, bizDate string) error {
 		if len(spec.Options) != 3 || spec.Answer < 0 || spec.Answer >= 3 || len(spec.Stages) != 3 {
 			return fmt.Errorf("插画卡 %d 格式不正确", spec.CardNo)
 		}
-		if spec.CardNo < supplementalMinNo || spec.CardNo > supplementalMaxNo {
+		if !isSupplemental(spec.CardNo) {
 			continue
 		}
 		card, err := repo.GetCard(ctx, spec.CardNo)
@@ -138,7 +152,7 @@ func Load(ctx context.Context, repo store.Seeder, bizDate string) error {
 		card, err := repo.GetCard(ctx, spec.CardNo)
 		var id int64
 		status := domain.CardApproved
-		supplemental := spec.CardNo >= supplementalMinNo && spec.CardNo <= supplementalMaxNo
+		supplemental := isSupplemental(spec.CardNo)
 		if err == nil {
 			id = card.ID
 			status = card.Status
@@ -281,7 +295,12 @@ func writeStory(ctx context.Context, repo store.Seeder, id int64, spec storySpec
 	for i, label := range spec.Options {
 		options = append(options, map[string]string{"key": keys[i], "label": label})
 	}
-	if err := add("inline_poll", map[string]any{"eyebrow": "阅读前，先猜一次", "question": spec.Title,
+	// 新版内容稿带有独立的猜题问句；早期内容稿没有，回落到标题。
+	pollQuestion := spec.Question
+	if pollQuestion == "" {
+		pollQuestion = spec.Title
+	}
+	if err := add("inline_poll", map[string]any{"eyebrow": "阅读前，先猜一次", "question": pollQuestion,
 		"options": options, "correctKey": keys[spec.Answer], "resultTitle": "沿着故事找答案", "resultBody": spec.Summary}); err != nil {
 		return err
 	}
