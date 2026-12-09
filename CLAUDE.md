@@ -67,7 +67,7 @@ domain：纯实体、枚举、错误，不依赖 Gin/DB
 - **端口/适配器**：`internal/store/store.go` 定义唯一的 `Repo` 接口，`postgres` 与 `sqlite` 两套实现；service 与 transport 只依赖端口，换库不改上层。SQLite 用纯 Go 驱动（真实 SQL/唯一约束/事务），不是 mock。
 - **装配**：`cmd/api/main.go` 的 `buildStack` 按 `STORAGE` 选适配器，并把会话与幂等存储一起切换：PG 模式用 `NewPGSessionStore` / `NewPGIdemStore`（多副本、重启不丢），SQLite 模式退化为进程内实现。
 - **迁移**：PG 适配器在启动时执行内嵌 schema + 幂等 `schema_migrations`（`internal/store/postgres/repo.go`）。
-- **种子**：`internal/seed` 在 `SEED=true`（默认）时装载 **30 张双语插画预置卡**：`NO.101–115` 保留原卡号/中文正文与全部用户记录，只补写 `editorial_en` 英文区块（`card_blocks.seq=90`）；`NO.081–095`（刊号 16–30）整卡插入。若当前池是预置顺序（无 `priority=1` 卡），把池从 15 原地扩到 30；若是 curator 编排则只补内容、不写池。启动时先清理旧版演示卡（`NO.039–061`）及其抽卡/阅读/收藏/投票/评论记录（用户与会话保留），清理只认卡号区间。
+- **种子**：`internal/seed` 在 `SEED=true`（默认）时装载 **60 张双语插画预置卡**：`NO.101–115` 保留原卡号/中文正文与全部用户记录，只补写 `editorial_en` 英文区块（`card_blocks.seq=90`）；`NO.081–095`（刊号 16–30）与 `NO.201–230`（刊号 31–60）整卡插入。若当前池是预置顺序（无 `priority=1` 卡），把池原地扩到 60；若是 curator 编排则只补内容、不写池。启动时先清理旧版演示卡（`NO.039–061`）及其抽卡/阅读/收藏/投票/评论记录（用户与会话保留），清理只认卡号区间。
 
 ### 前端（`web/`，React 18 + TS + Vite + Tailwind）
 

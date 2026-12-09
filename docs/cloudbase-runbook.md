@@ -125,7 +125,7 @@ tcb cloudrun logs process  --env-id "$TCB_ENV_ID" --run-id <RunId>  # 编排日�
 | 换数据库 | 只改 `deploy/.env.cloudbase` 的 `DATABASE_URL` |
 | 调整实例规格/副本 | 控制台「服务设置」，或改 `--min-num/--max-num` |
 | 回滚 | `tcb cloudrun traffic rollback -e <env> -s <svc>`，或重新部署旧构建 |
-| 刷表（升级预置内容） | 见第 11 节：先备份，再部署；启动时自动清理旧卡、补英文、插 81–95 并把池扩到 30 张 |
+| 刷表（升级预置内容） | 见第 11 节：先备份，再部署；启动时自动清理旧卡、补英文、插 201–230 并把池扩到 60 张 |
 | 看某次构建镜像 | `tcb cloudrun record list` 取 BuildId/RunId |
 
 **部署不会丢数据**：数据在 Neon，容器是无状态的。可以随时重发。
@@ -193,27 +193,29 @@ TZ=Asia/Shanghai
    不在腾讯云 VPC 内，因此**不要**在库里存放敏感信息。
 4. 仓库根 `cloudbaserc.json` 固定了 envId 与服务名，可以提交；`.neon`、`.env.local` 不要提交。
 
-## 11. 刷表：把默认预置内容升级到 30 张双语卡
+## 11. 刷表：把默认预置内容升级到 60 张双语卡
 
-当前默认预置内容是 30 张双语插画卡：`NO.101–115`（刊号 01–15）+ `NO.081–095`（刊号 16–30）。
-从 15 张升级时，启动过程会原地保留 101–115 的卡 ID 与阅读/投票/评论/收藏记录，只补写英文区块；
-再插入 81–95 并把当前预置池从 15 扩到 30。首次从旧版升级时还会清理演示卡 `NO.039–061` 及其记录
-（用户、登录会话、知乎绑定保留）。**先备份再部署**。
+当前默认预置内容是 60 张双语插画卡：`NO.101–115`（刊号 01–15）+ `NO.081–095`（刊号 16–30）
++ `NO.201–230`（刊号 31–60）。从 30 张升级时，启动过程会原地保留 101–115、81–95 的卡 ID
+与阅读/投票/评论/收藏记录，只补写缺失区块；再插入 201–230 并把当前预置池从 30 扩到 60。
+首次从旧版升级时还会清理演示卡 `NO.039–061` 及其记录（用户、登录会话、知乎绑定保留）。
+扩展只发生在「池是按预置顺序排列」的情况下；若当期池含 `priority=1` 的 Agent 卡，
+`seed.Load` 只补内容、不写池。**先备份再部署**。
 
 ### 11.1 部署前：备份 + 预检
 
 ```bash
 # 1) 引用 URL / 密码都用环境变量，不要写进命令文本
 #    Neon 控制台 → Restores/Branches 建还原点/分支（最快，回滚直接切）；或：
-neon branches create --project-id <project-id> --name backup-before-30-<date> \
+neon branches create --project-id <project-id> --name backup-before-60-<date> \
   --parent production --no-compute --no-secrets
 
-# 2) 预检：确认当前还是 15 张预置池（101–115），且没有占用 81–95
+# 2) 预检：确认当前是 30 张预置池（101–115 + 81–95），且没有占用 201–230
 curl -s -b <jar> "$D/api/v1/today" | python -c "import json,sys;d=json.load(sys.stdin)['data'];print(d['poolSize'],d['drawnCount'])"
 ```
 
-- 期望池 15 张、抽到的卡号在 101–115；若已出现 81–95 或 Agent 卡，先确认没有别的编排再继续。
-- 需要 SQL 预检时用 `neon` / 控制台查询：`cards` 应有 101–115、`daily_pool` 15 条、`cards.priority` 全为 0。
+- 期望池 30 张、`cardBack` 为 `NO. ???`；若已出现 201–230 或 Agent 卡，先确认没有别的编排再继续。
+- 需要 SQL 预检时用 `neon` / 控制台查询：`cards` 应有 30 行、`daily_pool` 30 条、`cards.priority` 全为 0。
 
 ### 11.2 部署（触发内容升级 + 扩池）
 
@@ -223,8 +225,7 @@ printf '\n' | tcb cloudrun deploy -e "$TCB_ENV_ID" -s "$SERVICE_NAME" \
 ```
 
 - 不传 `--env-params` 时线上环境变量保持不变（不会丢 `DATABASE_URL`/`SEED`）。
-- 新容器启动时执行 `seed.Load`：先清理旧卡，再补英文、插入 81–95、把现有预置池扩到 30 并发布。
-- **发布完成前不要重启旧版本实例**：旧代码在 30 条池上会启动失败。
+- 新容器启动时执行 `seed.Load`：先清理旧卡，再补英文、插入 201–230、把现有预置池扩到 60 并发布。
 - 启动失败会直接退出，不会留下半套池；按日志处理后再重试。
 
 ### 11.3 验收
@@ -232,22 +233,25 @@ printf '\n' | tcb cloudrun deploy -e "$TCB_ENV_ID" -s "$SERVICE_NAME" \
 ```bash
 D=https://zhihu-exploration-card-360818-10-1550628308.sh.run.tcloudbase.com
 curl -s -o /dev/null -w "readyz=%{http_code}\n" "$D/readyz"
-bash scripts/e2e_smoke.sh "$D"          # 期望 32 项全绿
+bash scripts/e2e_smoke.sh "$D"          # 期望全部通过（脚本末尾打印通过/失败数）
 ```
 
 ```sql
-SELECT count(*) FROM cards;                                            -- 30
-SELECT count(*) FROM card_blocks WHERE type='editorial_en';            -- 30
-SELECT count(*) FROM daily_pool;                                       -- 30
+SELECT count(*) FROM cards;                                            -- 60
+SELECT count(*) FROM card_blocks WHERE type='editorial_en';            -- 60
+SELECT count(*) FROM daily_pool;                                       -- 60
 SELECT count(*) FROM cards WHERE card_no BETWEEN 39 AND 61;            -- 0
+SELECT card_no, grade FROM cards WHERE card_no IN (208,219,220);        -- 三行均为 speculative
 ```
 
-页面上：`/today` 池 30 张（`remaining=10`）；抽一张后能打开阅读页（3 图 + 2 题），
-切到 English 标题/导语/故事/结语变英文，切回中文不重复记阅读；`/illustrations/16…30` 图片 200。
+页面上：`/today` 池 60 张（`remaining` 受每日 10 张与游客 3 张限制）；
+抽一张新卡（如 `NO.205`）后能打开阅读页（3 图 + 文初猜题），
+切到 English 标题/导语/故事/结语变英文，切回中文不重复记阅读；`/illustrations/31…60` 图片 200。
 
 ### 11.4 回滚
 
 - Neon 控制台切回 11.1 的还原点/分支；
 - 控制台把服务流量回滚到上一版镜像（`tcb cloudrun traffic rollback`）；
-- **先恢复数据库再回滚镜像**：30 条池会让旧版 15 张 loader 拒绝启动。
+- **先恢复数据库再回滚镜像**：旧版 loader 遇到 60 条池会跳过池写入，但库里会残留新增卡，
+  以恢复备份为准。
 - 新增卡与英文区块本身是追加数据；没有备份时无法自动撤销。
